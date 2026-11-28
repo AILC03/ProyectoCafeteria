@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/client';
 import { useSession, useSessionManager } from '../../../shared/auth/SessionProvider';
 import { formatMxnCents } from '../../../shared/utils/money';
-import { changeFavorite, checkedPreview, getFavorites, getOrder, getOrders, getPreview, getProfile, patchProfile, type Favorite, type OrderDetail, type OrderSummary, type Page, type Profile } from './accountApi';
+import { changeFavorite, checkedPreview, getFavorites, getOrder, getOrders, getPreview, getProfile, patchProfile, requestRecoveryEmail, type Favorite, type OrderDetail, type OrderSummary, type Page, type Profile } from './accountApi';
 import { clientCartStore } from '../cart/clientCartStore';
 
 const message = (error: unknown) => error instanceof ApiError && error.status === 404
@@ -26,6 +26,10 @@ export function ClientAccountPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [favoritesCursor, setFavoritesCursor] = useState<string | null>(null);
   const [favoritesLoading, setFavoritesLoading] = useState(true);
@@ -52,6 +56,7 @@ export function ClientAccountPage() {
       active.current?.abort();
       setProfile(null); setName(''); setPhone(''); setPin(''); setFavorites([]); setOrders([]);
       setDetail(null); setRepeatError(null); setProfileNotice(null); setFavoriteNotice(null);
+      setEmail(''); setEmailBusy(false); setEmailError(null); setEmailNotice(null);
     };
     const unregister = manager.registerPrivateStateCleaner(clear);
     // Actor replacement via refresh-complete can bypass private-state cleaners.
@@ -78,7 +83,7 @@ export function ClientAccountPage() {
     const valid = () => !controller.signal.aborted && revision === epoch.current;
     setProfileError(null); setFavoritesError(null); setOrdersError(null);
     setProfileLoading(true); setFavoritesLoading(true); setOrdersLoading(true);
-    void getProfile(controller.signal).then((value) => { if (valid()) { setProfile(value); setName(value.name); setPhone(value.phone); } })
+    void getProfile(controller.signal).then((value) => { if (valid()) { setProfile(value); setName(value.name); setPhone(value.phone); setEmail(value.recoveryEmail ?? ''); } })
       .catch((e: unknown) => { if (valid()) setProfileError(message(e)); }).finally(() => { if (valid()) setProfileLoading(false); });
     void getFavorites(undefined, controller.signal).then((value) => { if (valid()) { setFavorites(value.data); setFavoritesCursor(value.page.nextCursor); } })
       .catch((e: unknown) => { if (valid()) setFavoritesError(message(e)); }).finally(() => { if (valid()) setFavoritesLoading(false); });
@@ -177,6 +182,26 @@ export function ClientAccountPage() {
     }
   }
 
+  async function saveRecoveryEmail(event: FormEvent) {
+    event.preventDefault();
+    if (emailBusy) return;
+    const value = email.trim().toLowerCase();
+    if (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setEmailError('Introduce un correo electrónico válido.');
+      setEmailNotice(null);
+      return;
+    }
+    setEmailBusy(true); setEmailError(null); setEmailNotice(null);
+    try {
+      await requestRecoveryEmail(value);
+      setEmailNotice('Si el correo es válido, recibirás un enlace para verificarlo. Revisa también la carpeta de spam.');
+    } catch (error) {
+      setEmailError(message(error));
+    } finally {
+      setEmailBusy(false);
+    }
+  }
+
   return <section aria-labelledby="account-title" className="client-account">
     <h1 id="account-title">Cuenta</h1>
     <section aria-labelledby="profile-title"><h2 id="profile-title">Perfil propio</h2>
@@ -191,6 +216,18 @@ export function ClientAccountPage() {
         <button disabled={profileSaving || name.trim() === profile.name && phone === profile.phone}>Guardar perfil</button>
       </form></>}
       {!profileLoading && !profile && !profileError && <p>No hay perfil disponible.</p>}
+    </section>
+    <section aria-labelledby="recovery-email-title">
+      <h2 id="recovery-email-title">Correo de recuperación</h2>
+      <p className="field-hint">Se usa para verificar tu correo y recuperar el NIP. Debe ser un correo al que tengas acceso.</p>
+      {profile?.recoveryEmail && <p role="status">{profile.recoveryEmailVerifiedAt ? `Correo verificado: ${profile.recoveryEmail}` : `Correo pendiente de verificación: ${profile.recoveryEmail}`}</p>}
+      {!profile?.recoveryEmail && <p>Aún no tienes un correo de recuperación.</p>}
+      <form onSubmit={(event) => { void saveRecoveryEmail(event); }}>
+        <label>Correo electrónico <input type="email" value={email} maxLength={254} autoComplete="email" onChange={(event) => setEmail(event.target.value)} /></label>
+        <button type="submit" disabled={emailBusy || email.trim().length === 0}>{emailBusy ? 'Enviando…' : 'Guardar y enviar verificación'}</button>
+      </form>
+      {emailError !== null && <p role="alert">{emailError}</p>}
+      {emailNotice !== null && <p role="status">{emailNotice}</p>}
     </section>
     <section aria-labelledby="favorites-title"><h2 id="favorites-title">Favoritos</h2>
       <p className="field-hint">Marca productos con la estrella desde el menú. Aquí puedes revisarlos o quitarlos.</p>

@@ -288,10 +288,11 @@ export class AccountsService {
     if (!this.mail) throw unavailable();
     const reference = `customer:${userId}:${randomUUID()}`;
     // Fragmento: no se envía al servidor ni como query; frontend lo borra al capturar.
+    const path = kind === 'verification' ? 'cliente/verificar-correo' : 'cliente/recuperar-nip';
     const value = {
       to: email,
       subject: kind === 'verification' ? 'Verifica tu correo' : 'Recupera tu NIP',
-      text: `${this.mail.frontendOrigin}/${kind === 'verification' ? 'verificar-correo' : 'recuperar-nip'}#token=${token}`,
+      text: `${this.mail.frontendOrigin}/${path}#token=${token}`,
     };
     await tx.outboxMessage.create({
       data: {

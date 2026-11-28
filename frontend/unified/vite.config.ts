@@ -7,6 +7,12 @@ export default defineConfig(({ mode }) => {
   const target = env.VITE_API_PROXY_TARGET || 'http://localhost:3000';
   const origin = env.VITE_API_PROXY_ORIGIN || 'http://localhost:5173';
   const referer = env.VITE_API_PROXY_REFERER || 'http://localhost:5173/';
+  const configuredHosts = (env.VITE_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+  const ngrokHost = (env.VITE_NGROK_HOST || '').trim();
+  const hmrPort = env.VITE_HMR_CLIENT_PORT ? Number(env.VITE_HMR_CLIENT_PORT) : undefined;
 
   return {
     plugins: [react()],
@@ -34,6 +40,18 @@ export default defineConfig(({ mode }) => {
       ],
     },
     server: {
+      host: true,
+      // Vite bloquea hosts desconocidos. Permitimos el dominio configurado y
+      // los dominios gratuitos de ngrok usados para probar la cámara en iPad.
+      allowedHosts: [
+        ...new Set([
+          ...configuredHosts,
+          ...(ngrokHost ? [ngrokHost] : []),
+          '.ngrok-free.app',
+          '.ngrok.app',
+        ]),
+      ],
+      ...(hmrPort ? { hmr: { clientPort: hmrPort, protocol: 'wss' as const } } : {}),
       port: 5173,
       proxy: {
         '/api': {

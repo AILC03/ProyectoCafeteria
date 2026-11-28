@@ -158,4 +158,22 @@ describe('customer account', () => {
     await screen.findByRole('button', { name: 'Ver orden A000013' });
     expect(cursors).toEqual(['opaque+/==', 'opaque+/==']);
   });
+
+  test('requests a recovery email and shows the generic confirmation', async () => {
+    mockAccount();
+    let body: unknown;
+    server.use(
+      http.post('/api/v1/customers/me/recovery-email', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ data: { accepted: true } }, { status: 202 });
+      }),
+    );
+    mount();
+    fireEvent.change(await screen.findByLabelText('Correo electrónico'), {
+      target: { value: 'qa+customer@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y enviar verificación' }));
+    expect(await screen.findByText(/Si el correo es válido/)).toBeInTheDocument();
+    expect(body).toEqual({ email: 'qa+customer@example.com' });
+  });
 });

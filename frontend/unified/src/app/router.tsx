@@ -14,6 +14,8 @@ import { TicketRegistrationPage } from '../features/clientes/registration/Ticket
 import { exitGuestMode, useGuestSession } from '../features/clientes/auth/guestSession';
 import { ClientCatalogPage } from '../features/clientes/catalog/ClientCatalogPage';
 import { ClientAccountPage } from '../features/clientes/account/ClientAccountPage';
+import { EmailVerificationPage } from '../features/clientes/account/EmailVerificationPage';
+import { PinRecoveryPage } from '../features/clientes/account/PinRecoveryPage';
 import { ClientLayout } from '../layouts/ClientLayout';
 import { TerminalLayout } from '../layouts/TerminalLayout';
 import { TerminalAuthPage } from '../features/terminal/auth/TerminalAuthPage';
@@ -125,6 +127,8 @@ export const appRoutes: RouteObject[] = [
       { index: true, element: <Navigate to="menu" replace /> },
        { path: 'iniciar-sesion', element: <ClientAuthPage /> },
        { path: 'registro-ticket', element: <TicketRegistrationPage /> },
+       { path: 'verificar-correo', element: <EmailVerificationPage /> },
+       { path: 'recuperar-nip', element: <PinRecoveryPage /> },
       { element: <ClientPublicGuard />, children: [{ path: 'menu', element: <ClientCatalogPage /> }] },
        { element: <ClientAccessGuard />, children: [{ path: 'cuenta', element: <ClientAccountPage /> }] },
       { path: '*', element: <section className="status-page status-page-inline" aria-labelledby="page-title"><div className="status-card"><NotFoundContent area="client" /></div></section> },

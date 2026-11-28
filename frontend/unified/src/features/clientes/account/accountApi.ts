@@ -21,6 +21,16 @@ export const getOrders = (cursor?: string, signal?: AbortSignal) => apiFetch<Pag
 export const getOrder = (id: string, signal?: AbortSignal) => apiFetch<Envelope<OrderDetail>>(`/orders/${idPath(id)}`, { signal }).then((r) => r.data);
 export const getPreview = (id: string, signal?: AbortSignal) => apiFetch<Envelope<Preview>>(`/customers/me/orders/${idPath(id)}/repeat-preview`, { method: 'POST', body: {}, signal }).then((r) => r.data);
 
+export const requestRecoveryEmail = (email: string) =>
+  apiFetch<Envelope<{ accepted: true }>>('/customers/me/recovery-email', { method: 'POST', body: { email } });
+export const confirmEmail = (token: string) =>
+  apiFetch<void>('/auth/email-verification', { method: 'POST', body: { token } });
+export const requestPinRecovery = (identifier: string) =>
+  apiFetch<Envelope<{ accepted: true }>>('/auth/pin-recovery', { method: 'POST', body: { identifier } });
+export const confirmPinRecovery = (token: string, newPin: string) =>
+  apiFetch<void>('/auth/pin-recovery/confirm', { method: 'POST', body: { token, newPin } });
+
+
 export function checkedPreview(preview: Preview, sourceId: string): CartDraftItem[] {
   if (preview.sourceOrderId !== sourceId || !preview.canCreateOrder || preview.totalCents === null
     || preview.warnings.some((warning) => warning.blocking) || preview.items.length < 1 || preview.items.length > 50
