@@ -14,6 +14,11 @@ lectura y exclusivo de ADMINISTRADOR. No concede cobro, cancelación, cambio de
 estado ni acceso a datos personales en la lista; el detalle reutiliza
 `GET /api/v1/orders/{id}` con los permisos operativos existentes.
 
+La consulta administrativa de cliente (`GET /api/v1/admin/customers/{id}`) devuelve
+solo identidad, nombre, teléfono y última venta pagada para corrección o reset
+presencial. No expone correo, NIP, favoritos ni historial personal; corregir y
+restablecer NIP siguen exigiendo CSRF, motivo y auditoría.
+
 ## Continuidad FIN-01 — 2026-11-10
 
 La matriz inferior se mantiene. FIN-01 implementa edición propia con NIP para
@@ -56,6 +61,7 @@ propiedad y estado en backend, nunca solo controles del frontend.
 | Confirmar Stripe                             | No                   | No                          | No                              | No                   | No                   | No: proceso Backend                         |
 | Consultar ventas e historial operativo       | No                   | Solo órdenes propias        | Sí                              | No                   | Sí (supervisión)     | Sí                                          |
 | Consultar listado administrativo de pedidos  | No                   | No                          | No                              | No                   | No                   | Sí, solo lectura                            |
+| Consultar cliente para corrección/reset      | No                   | No                          | No                              | No                   | No                   | Sí, datos mínimos y última venta            |
 | Consultar cocina / preparación de órdenes    | No                   | No                          | Sí                              | Solo EN_PREPARACION  | No                   | Sí                                          |
 | Ajustes y configuración del sistema          | No                   | No                          | No                              | No                   | No                   | Sí                                          |
 | Marcar LISTO                                 | No                   | No                          | Desde EN_PREPARACION            | Desde EN_PREPARACION | No                   | Desde EN_PREPARACION                        |

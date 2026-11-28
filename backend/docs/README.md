@@ -5,7 +5,8 @@
 Este índice resume implementación en `dev`, no despliegue ni aprobación humana de
 integración. La entrega del 2026-11-27 añade el historial administrativo de cajas
 (`GET /api/v1/admin/cash-sessions`), el listado administrativo de pedidos
-(`GET /api/v1/admin/orders`), exige caja propia abierta para
+(`GET /api/v1/admin/orders`), la consulta mínima de clientes para corrección y reset
+de NIP, exige caja propia abierta para
 `POST /api/v1/cashier/orders` y permite al cajero abrir su caja desde el POS; el
 frontend unificado ya integra carrito lateral, favoritos, repetición, QR CASH,
 supervisión de caja y pedidos. FIN-01 completa el backlog funcional previo en pruebas.
@@ -15,21 +16,22 @@ Ver [entrega y evidencia FIN-01](tasks/FIN-01-backend-completion.md),
 Las continuidades inferiores conservan evidencia histórica de cada entrega.
 Stripe real no habilitado en server/worker.
 
-| Área                    | Implementación presente                                                                                                      | Límites y pendientes                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Base y catálogo         | Persistencia, infraestructura HTTP, lecturas y administración                                                                | Revisar integración con frontend; no implica preparación de producción.                                |
-| Auth/admin              | Login, sesiones, refresh, CSRF, credenciales, recuperación/reset y CRUD de empleados                                         | Correo exige clave/transporte/worker; Cloudinary real no autorizado.                                   |
-| Órdenes y preparación   | Creación móvil/caja, snapshots, idempotencia, asociación mínima, historial propio, preparación/LISTO y expiración por worker | Stripe solo expira tras conciliación; no hay consulta de invitado ni cancelación.                      |
-| CASH-01/02/03           | Caja, cobro, pago/venta, ticket protegido y QR CASH opt-in/emisión/reimpresión/escaneo                                       | Frontend unificado integrado; revisión humana, cámara física/HTTPS y pruebas externas pendientes.      |
-| Caja administrativa     | Historial de solo lectura con filtros, resumen de faltantes/sobrantes y cursor; apertura de caja desde Administración o POS  | Revisión humana/integración; no abre ni cierra desde el historial.                                     |
-| Pedidos administrativos | Listado de solo lectura por periodo, estado, origen y pago, con cursor; detalle por ID mediante `/orders/{id}`               | Revisión humana/integración; no cobra, cancela ni modifica estados; sin datos personales en la lista.  |
-| AUTH-02                 | Alta de invitado con QR pagado, asociación exclusiva y consumo único transaccional                                           | Solo registro QR: sin sesión automática, recuperación ni correo; revisión/integración pendientes.      |
-| Tickets                 | QR de registro/AUTH-02 y TKT-02: emisión/reemisión y lectura limitada de comprobante CASH con token independiente            | Impresión CASH integrada; visor digital de invitado sin canal; revisión/integración TKT-02 pendientes. |
-| Clientes                | Perfil/historial, edición propia y corrección administrativa auditada, ticket propio y búsqueda mínima de caja               | Teléfono propio exige NIP; personal no accede a favoritos ni historial privado.                        |
-| FAV-01                  | Favoritos propios de producto y preview revisable de repetición con precios actuales/avisos                                  | UI integrada (favoritos y repetición directa al carrito); revisión/integración humana pendientes.      |
-| FIN-01                  | Ventas/resumen; worker con leases/reintentos/outbox cifrada; Stripe Checkout/eventos/reconciliación/refund; tickets Stripe   | Proveedores simulados en pruebas; sin Stripe runtime ni servicios remotos configurados.                |
+| Área                     | Implementación presente                                                                                                      | Límites y pendientes                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Base y catálogo          | Persistencia, infraestructura HTTP, lecturas y administración                                                                | Revisar integración con frontend; no implica preparación de producción.                                |
+| Auth/admin               | Login, sesiones, refresh, CSRF, credenciales, recuperación/reset y CRUD de empleados                                         | Correo exige clave/transporte/worker; Cloudinary real no autorizado.                                   |
+| Órdenes y preparación    | Creación móvil/caja, snapshots, idempotencia, asociación mínima, historial propio, preparación/LISTO y expiración por worker | Stripe solo expira tras conciliación; no hay consulta de invitado ni cancelación.                      |
+| CASH-01/02/03            | Caja, cobro, pago/venta, ticket protegido y QR CASH opt-in/emisión/reimpresión/escaneo                                       | Frontend unificado integrado; revisión humana, cámara física/HTTPS y pruebas externas pendientes.      |
+| Caja administrativa      | Historial de solo lectura con filtros, resumen de faltantes/sobrantes y cursor; apertura de caja desde Administración o POS  | Revisión humana/integración; no abre ni cierra desde el historial.                                     |
+| Pedidos administrativos  | Listado de solo lectura por periodo, estado, origen y pago, con cursor; detalle por ID mediante `/orders/{id}`               | Revisión humana/integración; no cobra, cancela ni modifica estados; sin datos personales en la lista.  |
+| Clientes administrativos | Consulta mínima por ID, corrección auditada y reset presencial de NIP con última venta pagada verificada                     | Revisión humana/integración; sin correo, NIP, favoritos ni historial personal.                         |
+| AUTH-02                  | Alta de invitado con QR pagado, asociación exclusiva y consumo único transaccional                                           | Solo registro QR: sin sesión automática, recuperación ni correo; revisión/integración pendientes.      |
+| Tickets                  | QR de registro/AUTH-02 y TKT-02: emisión/reemisión y lectura limitada de comprobante CASH con token independiente            | Impresión CASH integrada; visor digital de invitado sin canal; revisión/integración TKT-02 pendientes. |
+| Clientes                 | Perfil/historial, edición propia y corrección administrativa auditada, ticket propio y búsqueda mínima de caja               | Teléfono propio exige NIP; personal no accede a favoritos ni historial privado.                        |
+| FAV-01                   | Favoritos propios de producto y preview revisable de repetición con precios actuales/avisos                                  | UI integrada (favoritos y repetición directa al carrito); revisión/integración humana pendientes.      |
+| FIN-01                   | Ventas/resumen; worker con leases/reintentos/outbox cifrada; Stripe Checkout/eventos/reconciliación/refund; tickets Stripe   | Proveedores simulados en pruebas; sin Stripe runtime ni servicios remotos configurados.                |
 
-Contrato actual: [OpenAPI 0.13.0](api/openapi.yaml). ADR 0001–0013 aceptados;
+Contrato actual: [OpenAPI 0.14.0](api/openapi.yaml). ADR 0001–0013 aceptados;
 aceptación, implementación, evidencia de pruebas e integración son estados distintos.
 No se deduce integración/publicación por un árbol limpio o por la rama local.
 CUS-01 no añade migraciones, secretos ni dependencias; se limita a consultas propias.

@@ -8,8 +8,10 @@ faltantes/sobrantes. `POST /api/v1/cashier/orders` exige una caja abierta del pr
 empleado; el cajero puede abrirla desde el POS y el administrador conserva el panel
 completo en Administración → Caja. Se añade `GET /api/v1/admin/orders`, listado de
 pedidos de solo lectura por periodo, estado, origen y método, con detalle por ID y
-sin datos personales en la lista. OpenAPI 0.13.0. Frontend unificado integrado con
-carrito lateral, favoritos, repetición, QR, pedidos y supervisión de caja. Pendientes:
+sin datos personales en la lista. Se añade consulta mínima de cliente por ID para
+corrección auditada y reset presencial de NIP, con última venta pagada como
+verificación. OpenAPI 0.14.0. Frontend unificado integrado con carrito lateral,
+favoritos, repetición, QR, pedidos, clientes y supervisión de caja. Pendientes:
 revisión humana, cámara física/HTTPS, migraciones y validación externa.
 
 ## FIN-01 — 2026-11-10

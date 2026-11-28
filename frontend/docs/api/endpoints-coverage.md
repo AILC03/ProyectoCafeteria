@@ -11,6 +11,7 @@
 | Caja | `GET /cash-sessions/current`, `POST /cash-sessions`, `GET /cash-sessions/{id}`, `POST /cash-sessions/{id}/close` | Conectado; apertura desde POS o Administración y cierre según responsable. |
 | Supervisión de caja | `GET /admin/cash-sessions` | Conectado en Administración → Caja → Historial; solo lectura y solo `ADMINISTRADOR`. |
 | Supervisión de pedidos | `GET /admin/orders`, `GET /orders/{id}` | Conectado en Administración → Pedidos; listado mínimo con filtros/cursor y detalle autorizado, sin escribir. |
+| Administración de clientes | `POST /cashier/customers/search`, `GET /admin/customers/{id}`, `PATCH /admin/customers/{id}`, `POST /admin/customers/{id}/pin-reset` | Conectado en Administración → Clientes; búsqueda exacta, corrección auditada y reset con última venta; nunca devuelve NIP. |
 | Cobro y tickets | `POST /payments/cash`, `GET /sales/{id}/ticket`, `POST /cashier/orders/{id}/cash-qr`, `POST /cashier/orders/scan-cash-qr` | Conectado; escanear no cobra y el ticket se imprime desde snapshots. |
 | Cocina, ventas y administración | `GET /preparation/orders`, `POST /orders/{id}/ready`, `GET /sales`, `GET /sales/summary`, dashboard, catálogo, empleados y clientes | Conectado según rol; Stripe/Cloudinary/correo reales siguen fuera de alcance. |
 

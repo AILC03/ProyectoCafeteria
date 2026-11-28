@@ -3,8 +3,9 @@
 ## Continuidad caja - 2026-11-27
 
 La entrega del 2026-11-27 añade el historial administrativo de cajas, el listado
-administrativo de pedidos y exige caja propia abierta para `POST /cashier/orders`;
-el cajero puede abrirla desde el POS. OpenAPI 0.13.0. Las referencias inferiores a QR de cobro/escaneo, favoritos,
+administrativo de pedidos, la consulta mínima de clientes para corrección y reset de
+NIP, y exige caja propia abierta para `POST /cashier/orders`; el cajero puede abrirla
+desde el POS. OpenAPI 0.14.0. Las referencias inferiores a QR de cobro/escaneo, favoritos,
 historial, ticket digital o frontend pendientes corresponden a cortes anteriores.
 Ver [conciliación DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md).
 

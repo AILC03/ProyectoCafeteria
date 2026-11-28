@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.13.0
+  version: 0.14.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
     tickets, clientes, favoritos, ventas, supervisión administrativa de caja y worker. Registro
     exclusivamente por QR pagado. La entrega del 2026-11-27 añade el historial administrativo de
-    cajas, el listado administrativo de órdenes y exige caja propia abierta para tomar órdenes de
-    caja; FIN-01 se verificó con proveedores simulados, sin llamadas reales autorizadas, despliegue
-    ni certificación de producción.'
+    cajas, el listado administrativo de órdenes, la consulta mínima de clientes para corrección y
+    reset de NIP, y exige caja propia abierta para tomar órdenes de caja; FIN-01 se verificó con
+    proveedores simulados, sin llamadas reales autorizadas, despliegue ni certificación de
+    producción.'
 paths:
   /api/v1/health:
     get:
@@ -7869,6 +7870,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
   /api/v1/admin/customers/{id}:
+    get:
+      x-contract-status: approved-2026-11-27
+      tags:
+        - Customers
+      operationId: getAdminCustomer
+      summary: getAdminCustomer
+      description: >-
+        Solo ADMINISTRADOR. Consulta mínima para corrección y reset presencial: identidad,
+        número de cliente, nombre, teléfono y última venta pagada asociada (id, folio y
+        fecha) si existe. No devuelve correo, NIP, favoritos, historial de pedidos ni
+        direcciones. Sin efectos ni escrituras. Respuesta privada no-store/no-referrer.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+      responses:
+        '200':
+          description: Datos mínimos del cliente activo y su última venta pagada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store
+            Referrer-Policy:
+              schema:
+                type: string
+              example: no-referrer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminCustomerDetail'
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED / ORIGIN_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Cliente activo no disponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
     patch:
       tags:
         - FIN-01
@@ -11174,6 +11254,41 @@ components:
                 type: string
                 pattern: ^[1-9][0-9]{0,18}$
                 nullable: true
+    AdminCustomerDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a26
+        customerNumber:
+          type: string
+          pattern: ^C[0-9]{1,19}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^\+52[0-9]{10}$
+        recentSale:
+          type: object
+          nullable: true
+          additionalProperties: false
+          properties:
+            id: *a26
+            saleNumber:
+              type: string
+              pattern: ^V[0-9]{6,}$
+            soldAt: *a87
+          required:
+            - id
+            - saleNumber
+            - soldAt
+      required:
+        - id
+        - customerNumber
+        - name
+        - phone
+        - recentSale
     CustomerProfile:
       type: object
       additionalProperties: false

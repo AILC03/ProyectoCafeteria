@@ -3,8 +3,9 @@
 > **Estado reconciliado — 2026-11-27.** ADR 0001–0013 aceptados. FIN-01 completa
 > implementación funcional en pruebas sobre el avance previo, incluidos Stripe,
 > recuperación, worker/correo, clientes/favoritos y ventas. La entrega del
-> 2026-11-27 añade caja administrativa, listado administrativo de pedidos y gate de
-> caja propia en POS; el frontend unificado ya integra esos flujos. Proveedores simulados; Stripe runtime
+> 2026-11-27 añade caja administrativa, listado administrativo de pedidos, consulta
+> mínima de clientes y gate de caja propia en POS; el frontend unificado ya integra
+> esos flujos. Proveedores simulados; Stripe runtime
 > deshabilitado, migraciones recientes no aplicadas a bases del proyecto.
 > Pendientes revisión humana, configuración, cámara física/HTTPS y validación
 > externa autorizadas. Ver [índice vigente](README.md), [operación FIN-01](backend-completion.md)

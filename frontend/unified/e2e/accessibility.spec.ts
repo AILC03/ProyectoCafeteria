@@ -28,6 +28,12 @@ const product = {
 };
 
 const salesSummary = { count: '1', totalCents: '6500', cashCents: '6500', stripeCents: '0' };
+const adminCustomer = { id: '10', name: 'Ana', customerNumber: 'C000010' };
+const adminCustomerDetail = {
+  ...adminCustomer,
+  phone: '+526641234567',
+  recentSale: { id: '9', saleNumber: 'V000009', soldAt: '2026-11-27T18:00:00.000Z' },
+};
 const adminOrder = {
   id: '7',
   folio: 'A000007',
@@ -122,6 +128,12 @@ async function mockApi(context: BrowserContext, actor: MockActor | null) {
     if (path === '/api/v1/admin/orders' && request.method() === 'GET') {
       return json({ data: [adminOrder], page: { limit: 20, nextCursor: null } });
     }
+    if (path === '/api/v1/cashier/customers/search' && request.method() === 'POST') {
+      return json({ data: adminCustomer });
+    }
+    if (path === '/api/v1/admin/customers/10' && request.method() === 'GET') {
+      return json({ data: adminCustomerDetail });
+    }
     if (path === '/api/v1/cash-sessions/current' && request.method() === 'GET') {
       return json({ data: null });
     }
@@ -195,6 +207,15 @@ test.describe('Automated accessibility (axe-core, WCAG 2.1 A/AA)', () => {
     await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'A000007' })).toBeVisible();
     await expectNoA11yViolations(page, '/terminal/administracion/pedidos (ADMINISTRADOR)');
+  });
+
+  test('administration customers has no WCAG A/AA violations with an ADMINISTRADOR session', async ({ page, context }) => {
+    await mockApi(context, ADMINISTRADOR);
+    await page.goto('/terminal/administracion/clientes');
+    await page.getByLabel('Teléfono o número de cliente').fill('C000010');
+    await page.getByRole('button', { name: 'Buscar cliente' }).click();
+    await expect(page.getByRole('heading', { name: 'Cliente C000010' })).toBeVisible();
+    await expectNoA11yViolations(page, '/terminal/administracion/clientes (ADMINISTRADOR)');
   });
 
   test('administration dashboard has no WCAG A/AA violations with an ADMINISTRADOR session', async ({ page, context }) => {

@@ -72,6 +72,7 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 - BR-USR-011: verificar correo por enlace de un uso de 30 minutos; conservar anterior hasta verificar nuevo.
 - BR-USR-012: reset administrativo presencial con datos de cuenta y compra reciente; auditoría con administrador, fecha y motivo sin NIP.
 - BR-USR-013: administrador corrige nombre/teléfono con auditoría; no altera compras ni crea cuenta sin QR.
+- BR-USR-014: la consulta administrativa de cliente para corrección/reset muestra solo identidad, nombre, teléfono y última venta pagada; nunca correo, NIP, favoritos ni historial personal. El NIP temporal no se devuelve, no se registra en auditoría y se limpia de la interfaz tras el reset.
 - BR-SCOPE-001: fuera inventario, descuentos, promociones, propinas, factura fiscal y devoluciones generales; se mantiene reembolso excepcional.
 
 Las decisiones restantes se enumeran en [cuestionario resuelto](questionnaire-decisions.md). Cloudinary Free aprobado para carga desde panel administrador dentro de cuota; correo de pruebas aprobado, proveedor final antes del despliegue.

@@ -1,6 +1,15 @@
 # Estado del contrato y operaciones por completar
 
-## Contrato vigente — 2026-11-27 (E3-01)
+## Contrato vigente — 2026-11-27 (E4-01/E4-03)
+
+OpenAPI **0.14.0** añade `GET /api/v1/admin/customers/{id}`, consulta mínima para
+ADMINISTRADOR con número de cliente, nombre, teléfono y última venta pagada (id,
+folio y fecha) para corrección auditada y reset presencial. No expone correo, NIP,
+favoritos ni historial personal; reutiliza `PATCH /admin/customers/{id}` y
+`POST /admin/customers/{id}/pin-reset` existentes.
+[Tarea](../tasks/ADM-CUS-01-admin-customers.md).
+
+## Continuidad pedidos — 2026-11-27 (E3-01)
 
 OpenAPI **0.13.0** añade `GET /api/v1/admin/orders`, listado de solo lectura para
 Administración → Pedidos con filtros por creación UTC, estado, origen y método,

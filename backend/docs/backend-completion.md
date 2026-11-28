@@ -1,8 +1,8 @@
 # FIN-01 — Backend funcional en pruebas
 
 > **Corte FIN-01 (2026-11-10).** La entrega del 2026-11-27 añade caja administrativa,
-> historial de solo lectura, listado administrativo de pedidos y el gate de caja propia
-> en POS (OpenAPI 0.13.0). Este
+> historial de solo lectura, listado administrativo de pedidos, consulta mínima de
+> clientes y el gate de caja propia en POS (OpenAPI 0.14.0). Este
 > documento conserva la evidencia y límites de FIN-01; el estado vigente está en el
 > [índice](README.md) y en la [conciliación DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md).
 

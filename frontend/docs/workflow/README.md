@@ -10,7 +10,7 @@ con el contrato del backend, equivalente al
 1. Revisar `git status --short` y la rama actual (`dev` para trabajo continuo, `main` estable).
 2. Consultar:
    - [Índice del frontend](../README.md) y [cobertura de endpoints](../api/endpoints-coverage.md).
-   - [OpenAPI 0.13.0](../../../backend/docs/api/openapi.yaml) y [guía de integración del backend](../../../backend/docs/frontend-integration.md).
+   - [OpenAPI 0.14.0](../../../backend/docs/api/openapi.yaml) y [guía de integración del backend](../../../backend/docs/frontend-integration.md).
    - [Reglas de negocio](../business-rules.md) y [matriz de permisos](../permissions.md).
 3. No inventar endpoints, campos JSON ni estados de orden que no figuren en `openapi.yaml`. Si una pantalla necesita un campo nuevo, acordarlo primero con el responsable del backend (**Ángel**).
 

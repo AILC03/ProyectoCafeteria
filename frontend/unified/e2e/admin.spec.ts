@@ -36,6 +36,12 @@ const adminOrderDetail = {
   readyByEmployeeId: null,
   items: [{ id: '1', productId: '2', productName: 'Café', basePriceCents: '4500', unitPriceCents: '4500', quantity: 1, lineTotalCents: '4500', options: [] }],
 };
+const adminCustomer = { id: '10', name: 'Ana', customerNumber: 'C000010' };
+const adminCustomerDetail = {
+  ...adminCustomer,
+  phone: '+526641234567',
+  recentSale: { id: '9', saleNumber: 'V000009', soldAt: '2026-11-24T18:00:00.000Z' },
+};
 const sale = {
   id: '9',
   saleNumber: 'V000009',
@@ -104,6 +110,8 @@ async function mock(context: BrowserContext, actor = administrator) {
       if (path === '/api/v1/admin/employees') return json({ data: employee }, 201);
       if (path === '/api/v1/admin/option-groups') return json({ data: group }, 201);
       if (path === '/api/v1/admin/option-groups/4/values') return json({ data: value }, 201);
+      if (path === '/api/v1/cashier/customers/search') return json({ data: adminCustomer });
+      if (path === '/api/v1/admin/customers/10/pin-reset') return route.fulfill({ status: 204 });
       if (path.endsWith('/configuration')) return json({ data: config });
       return json({}, 404);
     }
@@ -123,6 +131,7 @@ async function mock(context: BrowserContext, actor = administrator) {
       return json({ data: categoryParticipationForUrl(request.url()) });
     }
     if (path === '/api/v1/admin/orders') return json({ data: [adminOrder], page: { limit: 20, nextCursor: null } });
+    if (path === '/api/v1/admin/customers/10') return json({ data: adminCustomerDetail });
     if (path === '/api/v1/orders/7') return json({ data: adminOrderDetail });
     if (path === '/api/v1/cash-sessions/current') return json({ data: null });
     if (path === '/api/v1/sales') return json({ data: [sale], page: { limit: 5, nextCursor: null } });
@@ -236,6 +245,30 @@ test.describe('TASK-19 administrative workspace', () => {
     await expect(detail.getByText('Invitado: Ana')).toBeVisible();
     await expect(detail.getByText('1 × Café')).toBeVisible();
     expect(writes).toEqual([]);
+  });
+
+  test('finds a customer and resets the NIP with the verified recent sale', async ({ page, context }) => {
+    const writes = await mock(context);
+    await page.goto('/terminal/administracion/clientes');
+    await page.getByLabel('Teléfono o número de cliente').fill('C000010');
+    await page.getByRole('button', { name: 'Buscar cliente' }).click();
+    await expect(page.getByRole('heading', { name: 'Cliente C000010' })).toBeVisible();
+    await expect(page.getByText('+526641234567')).toBeVisible();
+    await page.getByLabel('NIP temporal', { exact: true }).fill('0073');
+    await page.getByLabel('Confirmar NIP temporal').fill('0073');
+    await page.getByLabel('Verificación presencial').fill('Identidad y compra contrastadas');
+    await page.getByLabel('Motivo del reset').fill('Olvido de NIP');
+    await page.getByRole('button', { name: 'Restablecer NIP' }).click();
+    await expect(page.getByText('NIP restablecido. El cliente deberá cambiarlo al iniciar sesión.')).toBeVisible();
+    await expect(page.getByLabel('NIP temporal', { exact: true })).toHaveValue('');
+    const reset = writes.find((entry) => entry.path.endsWith('/admin/customers/10/pin-reset'));
+    expect(reset?.body).toEqual({
+      temporaryPin: '0073',
+      reason: 'Olvido de NIP',
+      verificationSummary: 'Identidad y compra contrastadas',
+      recentSaleId: '9',
+    });
+    expect(reset?.csrf).toBe('e2e-admin-csrf');
   });
 
   test('CAJERO and PREPARACION cannot call administrative routes', async ({ browser }) => {

@@ -43,7 +43,7 @@ El actor se resuelve mediante `GET /auth/me` y las respuestas de API. Las guarda
 | Supervisión de caja | `GET /admin/cash-sessions` | Solo ADMINISTRADOR; historial de solo lectura con filtros UTC, cursor y resumen separado de faltantes/sobrantes. No abre ni cierra cajas. |
 | Cocina | `GET /preparation/orders`, `POST /orders/{id}/ready` | PREPARACION/CAJERO/ADMINISTRADOR; sólo orden pagada en `EN_PREPARACION`. |
 | Ventas | `GET /sales`, `GET /sales/summary` | CAJERO/ADMINISTRADOR; no exponer PII de clientes. |
-| Administración | `/admin/categories`, `/admin/products`, opciones, empleados, clientes y `/admin/orders` | ADMINISTRADOR; CAJERO sólo usa disponibilidad donde contrato lo permite. `/admin/orders` es listado de solo lectura con filtros/cursor; el detalle usa `/orders/{id}`. |
+| Administración | `/admin/categories`, `/admin/products`, opciones, empleados, `/admin/orders` y `/admin/customers/{id}` | ADMINISTRADOR; CAJERO sólo usa disponibilidad donde contrato lo permite. `/admin/orders` es listado de solo lectura; `/admin/customers/{id}` permite consulta mínima, corrección y reset con última venta. |
 
 ## 4. QR, tickets y tokens — separación obligatoria
 

@@ -4,9 +4,10 @@
 
 FIN-01 completa el backlog funcional en pruebas sobre CASH-03, CUS-01 y FAV-01:
 ventas/resumen, edición/corrección de cuentas y empleados, correo/recuperación/reset,
-worker/expiración y Stripe/conciliación/refund con tickets. OpenAPI **0.13.0**;
+worker/expiración y Stripe/conciliación/refund con tickets. OpenAPI **0.14.0**;
 la entrega del 2026-11-27 añade historial administrativo de cajas, listado
-administrativo de pedidos y gate de caja propia en el POS.
+administrativo de pedidos, consulta mínima de clientes para corrección/reset y gate
+de caja propia en el POS.
 Stripe se verifica con proveedor simulado inyectado; no habilitado en server/worker.
 No se migraron bases del proyecto ni se configuraron proveedores reales. Pendientes
 revisión humana, coordinación frontend y operación/validación externa autorizadas.

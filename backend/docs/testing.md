@@ -8,7 +8,8 @@ resumen separado de faltantes/sobrantes, solo ADMINISTRADOR) y el rechazo
 cubre el listado administrativo E3-01: rango/filtros/cursor, DTO mínimo sin datos
 personales, detalle autorizado y ausencia de escrituras. En frontend, la suite
 unificada cubre apertura de caja por el cajero desde POS, cierre, caja ajena,
-supervisión administrativa y Administración → Pedidos. Los conteos de esta entrega se registran en
+supervisión administrativa, Administración → Pedidos y Administración → Clientes
+(consulta mínima, corrección y reset sin persistir el NIP). Los conteos de esta entrega se registran en
 [DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md) y en el estado
 del frontend; `npm test` sigue omitiendo integraciones de base de datos.
 

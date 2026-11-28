@@ -207,6 +207,22 @@ export class AccountsService {
       return { data: { ...data, role: data.role.name } };
     });
   }
+  customerDetail(actor: Principal, id: bigint) {
+    return this.repository.transaction(async (tx) => {
+      await this.actor(tx, actor, 'ADMINISTRADOR');
+      const user = await tx.user.findFirst({
+        where: { id, accountType: 'CUSTOMER', isActive: true, role: { name: 'CLIENTE' } },
+        select: customerFields,
+      });
+      if (!user) throw notFound();
+      const recentSale = await tx.sale.findFirst({
+        where: { order: { customerId: id }, payment: { status: 'SUCCEEDED' } },
+        orderBy: [{ soldAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, saleNumber: true, soldAt: true },
+      });
+      return { data: { ...user, recentSale } };
+    });
+  }
   correctCustomer(actor: Principal, id: bigint, body: z.infer<typeof input.customerUpdate>) {
     return this.unique(() =>
       this.repository.transaction(async (tx) => {

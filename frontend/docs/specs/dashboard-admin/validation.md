@@ -2219,3 +2219,21 @@ Evidencia ejecutada:
 | `npm run build` (frontend/unified) | Correcto; aviso preexistente de chunk >500 kB. |
 
 Límites: sin V-REAL contra backend/BD reales y sin aceptación humana. No se ejecutaron migraciones ni proveedores reales. No se añadió la tarea a STATUS de unificación por regla de DA-001. Revisión independiente: se detectaron y corrigieron dos bloqueantes (tipo real de `quantity` y pérdida de microsegundos en cursor/rango); la re-revisión no encontró bloqueantes restantes. Riesgo residual: no existe índice compuesto `(created_at,id)`; medir coste con volumen representativo antes de producción y aprobar cualquier migración por separado.
+
+## E4-01/E4-02/E4-03 — Clientes administrativos (2026-11-27)
+
+Implementada la consulta mínima, corrección auditada y reset presencial de NIP. `GET /api/v1/admin/customers/{id}` devuelve solo identidad, nombre, teléfono y última venta pagada; la búsqueda reutiliza `POST /api/v1/cashier/customers/search` y nunca expone correo, NIP, favoritos ni historial. La corrección usa el `PATCH` existente con motivo; el reset usa el `POST` existente con NIP temporal, motivo, verificación y el ID de la venta mostrada. La interfaz limpia el NIP tras el reset, no lo persiste y bloquea la operación si no existe venta pagada reciente.
+
+Evidencia ejecutada:
+
+| Comprobación | Resultado |
+| --- | --- |
+| `npm run api:validate` (backend) | OpenAPI válido; 77 ejemplos conformes. |
+| `npm test` (backend) | 204/204 unitarias/HTTP; 212 integraciones omitidas por diseño. |
+| `npm run test:integration` (backend) | 212/212 en PostgreSQL aislado. |
+| `npm run lint` / `typecheck` (frontend/unified) | Correctos. |
+| `npm test` (frontend/unified) | 833/833 en 55 archivos. |
+| `npm run test:e2e` (frontend/unified) | 99/99. |
+| `npm run build` (frontend/unified) | Correcto; aviso preexistente de chunk >500 kB. |
+
+Límites: sin V-REAL contra backend/BD reales y sin aceptación humana. No se ejecutaron migraciones ni proveedores reales. El listado general de clientes, la auditoría y las incidencias siguen pendientes. Revisión independiente: se corrigieron el riesgo de respuestas asíncronas aplicadas al cliente equivocado, el solapamiento corrección/reset y la limpieza del NIP ante error. Riesgos residuales: el reset no es idempotente —ante red incierta debe reconsultarse el cliente— y la auditoría histórica no guarda el `recentSaleId` verificado.

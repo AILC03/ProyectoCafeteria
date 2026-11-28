@@ -952,6 +952,52 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     alice = await session(user.id, 'CLIENTE');
     expect((await request(app).get('/api/v1/sales').set('Cookie', alice.cookie)).status).toBe(403);
   });
+  it('consulta mínima de cliente para administración sin exponer datos privados', async () => {
+    const sale = await db.sale.findFirstOrThrow({
+      where: { order: { customerId: alice.principal.userId } },
+      orderBy: [{ soldAt: 'desc' }, { id: 'desc' }],
+    });
+    const response = await request(app)
+      .get(`/api/v1/admin/customers/${alice.principal.userId}`)
+      .set('Cookie', admin.cookie);
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['referrer-policy']).toBe('no-referrer');
+    conform('/api/v1/admin/customers/{id}', 'get', '200', response.body);
+    expect(Object.keys(response.body.data)).toEqual([
+      'id',
+      'customerNumber',
+      'name',
+      'phone',
+      'recentSale',
+    ]);
+    expect(response.body.data.recentSale.id).toBe(sale.id.toString());
+    expect(JSON.stringify(response.body)).not.toMatch(/pin|email|favorite/i);
+    for (const actor of [cashier, prep, alice])
+      expect(
+        (
+          await request(app)
+            .get(`/api/v1/admin/customers/${alice.principal.userId}`)
+            .set('Cookie', actor.cookie)
+        ).status,
+      ).toBe(403);
+    expect(
+      (await request(app).get(`/api/v1/admin/customers/${alice.principal.userId}`)).status,
+    ).toBe(401);
+    expect(
+      (await request(app).get('/api/v1/admin/customers/999999999').set('Cookie', admin.cookie))
+        .status,
+    ).toBe(404);
+  });
+  it('consulta mínima devuelve recentSale nulo para cliente sin compras', async () => {
+    const noSales = await identity('no-sales', 'CLIENTE', '+526641119998');
+    const response = await request(app)
+      .get(`/api/v1/admin/customers/${noSales.principal.userId}`)
+      .set('Cookie', admin.cookie);
+    expect(response.status).toBe(200);
+    expect(response.body.data.recentSale).toBeNull();
+    expect(response.body.data.customerNumber).toMatch(/^C[0-9]+$/);
+  });
   it('worker: SKIP LOCKED, recuperación de lease y fencing de finalización', async () => {
     await db.job.updateMany({ data: { status: 'SUCCEEDED' } });
     const job = await db.job.create({

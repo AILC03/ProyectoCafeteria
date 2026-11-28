@@ -4,6 +4,7 @@ import { formatMxnCents } from '../../../shared/utils/money';
 import { DashboardSummary } from './dashboard/DashboardSummary';
 import { AdminCashPage } from './cash/AdminCashPage';
 import { AdminOrdersPage } from './orders/AdminOrdersPage';
+import { AdminCustomersPage } from './customers/AdminCustomersPage';
 import { SessionSettings } from './SessionSettings';
 import {
   deleteAdmin, formatAdminError, formatAdminMutationError, getConfiguration, isUncertainAdminMutation,
@@ -280,6 +281,7 @@ export function AdminPage() {
   const configuration = section === 'configuracion';
   const cash = section === 'caja';
   const orders = section === 'pedidos';
+  const customers = section === 'clientes';
   const kind: AdminKind | 'dashboard' = section === 'catalogo' ? 'products'
     : section === 'categorias' ? 'categories' : section === 'grupos' ? 'option-groups'
       : section === 'valores' ? 'option-values' : section === 'personal' ? 'employees' : 'dashboard';
@@ -293,6 +295,7 @@ export function AdminPage() {
             <li><NavLink end to="/terminal/administracion">Inicio</NavLink></li>
             <li><NavLink to="/terminal/historial">Ventas</NavLink></li>
             <li><NavLink to="/terminal/administracion/pedidos">Pedidos</NavLink></li>
+            <li><NavLink to="/terminal/administracion/clientes">Clientes</NavLink></li>
             <li><NavLink to="/terminal/administracion/caja">Caja</NavLink></li>
           </ul>
         </div>
@@ -320,6 +323,8 @@ export function AdminPage() {
         <SessionSettings />
       ) : orders ? (
         <AdminOrdersPage />
+      ) : customers ? (
+        <AdminCustomersPage />
       ) : cash ? (
         <AdminCashPage />
       ) : kind === 'dashboard' ? (
