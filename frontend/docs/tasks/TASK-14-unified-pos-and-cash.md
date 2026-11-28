@@ -7,6 +7,13 @@
 - Rama de trabajo: `feat/frontend-task-14`
 - Estado: implementada y verificada; pendiente de revisión humana y PR
 
+> **Continuidad 2026-11-27.** Este registro conserva el alcance original de TASK-14.
+> `CashSessionsPage.tsx` fue renombrado a `CashSessionPanel.tsx`, la ruta
+> `/terminal/caja` redirige a `/terminal/pos` y el panel completo vive en
+> `/terminal/administracion/caja`. La apertura desde POS y el historial administrativo
+> se documentan en [FE-CASH-ADMIN](../specs/frontend-unification/FRONTEND-UNIFICATION-STATUS.md)
+> y en la tarea [FE-CASH-OPEN](./FE-CASH-OPEN-pos-cashier-open.md).
+
 ## Objetivo y fuentes
 
 Migrar la toma de orden de caja, la búsqueda/asociación mínima de cliente y la

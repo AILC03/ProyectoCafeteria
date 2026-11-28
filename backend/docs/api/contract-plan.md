@@ -1,6 +1,24 @@
 # Estado del contrato y operaciones por completar
 
-## Contrato vigente FIN-01 — 2026-11-10
+## Contrato vigente — 2026-11-27 (E3-01)
+
+OpenAPI **0.13.0** añade `GET /api/v1/admin/orders`, listado de solo lectura para
+Administración → Pedidos con filtros por creación UTC, estado, origen y método,
+cursor y resumen mínimo sin datos personales ni líneas. El detalle reutiliza
+`GET /api/v1/orders/{id}`. No cobra, cancela ni modifica estados. Contrato aprobado
+por el responsable el 2026-11-27. [Tarea](../tasks/ADM-ORD-01-admin-order-list.md).
+
+## Continuidad caja — 2026-11-27
+
+OpenAPI **0.12.0** añade `GET /api/v1/admin/cash-sessions`, historial de cajas de
+solo lectura para ADMINISTRADOR con filtros por apertura UTC, estado, diferencia y
+responsable, cursor y resumen separado de faltantes/sobrantes. También documenta
+que `POST /api/v1/cashier/orders` exige una caja abierta del propio empleado
+(409 `ORDER_CONFLICT` sin ella). No cambia rutas existentes ni permisos de cobro,
+cierre o ticket. [Guía de caja](../cash-implementation.md) y
+[guía frontend](../frontend-integration.md).
+
+## Continuidad FIN-01 — 2026-11-10
 
 OpenAPI **0.11.0** completa ventas/resumen, edición de perfil, empleados/correcciones,
 verificación/recuperación/reset de NIP, Checkout/webhook Stripe y ticket propio.
@@ -83,16 +101,16 @@ La tabla distingue operaciones restantes de las ya presentes en OpenAPI 0.6.0;
 no anuncia nuevas rutas disponibles. Convenciones aceptadas en ADR 0006;
 validar esquemas y casos de error antes de implementar cada operación pendiente.
 
-| Módulo    | Operaciones a especificar                                                                         | Criterios                                        |
-| --------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| auth      | Recuperación por correo y reset administrativo; login/sesión/cambio ya disponibles                | AC-16/17                                         |
-| catalog   | Cloudinary real; lecturas y CRUD administrativo ya disponibles                                    | ADR 0010: JPEG/PNG/WebP, una por producto, 5 MiB |
-| orders    | Expiración automática e historial; crear/consultar/asociar/LISTO ya disponibles                   | AC-01/02/10                                      |
-| payments  | Crear/reutilizar Checkout y webhook con cuerpo raw; efectivo ya disponible                        | AC-03/05/07/08/09                                |
-| cash      | Caja y cierre ya disponibles; revisar/integrar entrega local                                      | AC-04; responsable y cierre excepcional auditado |
-| customers | Perfil/historial; búsqueda y consumo de token ticket ya disponibles                               | AC-11/12/13/14                                   |
-| customers | Favoritos y repetir selección con catálogo actual                                                 | AC-19/21                                         |
-| tickets   | Revisar/integrar TKT-02; acceso digital limitado y ticket CASH protegido implementados localmente | QR de cobro/escaneo y canal frontend pendientes  |
+| Módulo    | Operaciones a especificar                                                                         | Criterios                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| auth      | Recuperación por correo y reset administrativo; login/sesión/cambio ya disponibles                | AC-16/17                                                                            |
+| catalog   | Cloudinary real; lecturas y CRUD administrativo ya disponibles                                    | ADR 0010: JPEG/PNG/WebP, una por producto, 5 MiB                                    |
+| orders    | Expiración automática e historial; crear/consultar/asociar/LISTO ya disponibles                   | AC-01/02/10                                                                         |
+| payments  | Crear/reutilizar Checkout y webhook con cuerpo raw; efectivo ya disponible                        | AC-03/05/07/08/09                                                                   |
+| cash      | Caja, cierre e historial administrativo disponibles; revisar/integrar entrega local               | AC-04; responsable, cierre excepcional e historial de solo lectura                  |
+| customers | Perfil/historial; búsqueda y consumo de token ticket ya disponibles                               | AC-11/12/13/14                                                                      |
+| customers | Favoritos y repetir selección con catálogo actual                                                 | AC-19/21                                                                            |
+| tickets   | Revisar/integrar TKT-02; acceso digital limitado y ticket CASH protegido implementados localmente | QR de cobro/escaneo y renderizado integrados en frontend; revisión humana pendiente |
 
 Para cada operación: rol y propiedad, body/query/path, campos obligatorios y límites,
 respuesta/códigos/ejemplos, idempotencia, regla y prueba. El ticket digital de invitado

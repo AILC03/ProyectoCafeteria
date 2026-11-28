@@ -90,7 +90,7 @@ Cada task cerrada incluye fila STATUS con evidencia real, decisiones, revisores,
 
 - [x] **HYB-09 — Portar pantalla de caja** (U, sensible).
   - Requisitos adicionales: CA-03. Dependencia: HYB-08.
-  - Archivo: `SRC/features/terminal/cash/CashSessionsPage.tsx`; fuente `ShiftWorkspace.jsx`.
+  - Archivo: `SRC/features/terminal/cash/CashSessionPanel.tsx` (antes `CashSessionsPage.tsx`); fuente `ShiftWorkspace.jsx`.
   - Pausa previa: aprobar adaptación propia/ajena, apertura/cierre, motivo excepcional e incertidumbre; capturar sólo lo necesario para resolver diferencias.
   - Hecho cuando adicional: importes/acciones fieles con autoridad API, sin cálculo/cierre local ni apertura por montaje; adaptación y resultado aceptados separadamente.
 

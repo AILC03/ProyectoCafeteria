@@ -34,6 +34,13 @@ export function ordersController(service: OrdersService) {
       jsonValue(await service.get(principal(response), BigInt(idSchema.parse(request.params.id)))),
     );
   };
+  const adminList: RequestHandler = async (request, response) => {
+    response.json(
+      jsonValue(
+        await service.adminList(principal(response), input.adminOrdersQuery.parse(request.query)),
+      ),
+    );
+  };
   const preparation: RequestHandler = async (request, response) => {
     response.json(
       jsonValue(
@@ -94,6 +101,7 @@ export function ordersController(service: OrdersService) {
     createMobile,
     createCashier,
     get,
+    adminList,
     preparation,
     searchCustomer,
     associate,

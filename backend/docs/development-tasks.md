@@ -1,6 +1,14 @@
 # Backlog de desarrollo posterior a la aprobación
 
-## Estado vigente FIN-01 — 2026-11-10
+## Continuidad caja - 2026-11-27
+
+La entrega del 2026-11-27 añade el historial administrativo de cajas, el listado
+administrativo de pedidos y exige caja propia abierta para `POST /cashier/orders`;
+el cajero puede abrirla desde el POS. OpenAPI 0.13.0. Las referencias inferiores a QR de cobro/escaneo, favoritos,
+historial, ticket digital o frontend pendientes corresponden a cortes anteriores.
+Ver [conciliación DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md).
+
+## Estado vigente FIN-01 - 2026-11-10
 
 El backlog funcional enumerado más abajo tiene implementación para pruebas,
 incluidos SALES-01, edición/administración de cuentas y empleados, AUTH-02 restante,
@@ -70,25 +78,25 @@ no recuperación/correo/reset administrativo. El alta final del QR de CASH ya es
 implementada; ticket digital invitado, QR de cobro e impresión frontend siguen
 pendientes. [Tarea y verificación AUTH-02](tasks/AUTH-02-ticket-qr-registration.md).
 
-| ID                      | Objetivo/alcance                                           | Exclusiones y dependencias                                       | Aceptación verificable / pruebas                                                                                         |
-| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| CAT-01 [hecha]          | GET categorías y productos paginados; filtros aprobados    | Sin CRUD; requiere esquema/OpenAPI aprobados                     | Ocultar bajas; agotados visibles; cursor estable; limit=101 → 400; sin resultados → 200 vacío. Contrato/integración test |
-| CAT-02 [hecha]          | GET detalle y opciones con recargo efectivo                | Sin modificación de catálogo; depende CAT-01                     | 404 dados de baja; GLOBAL o PER_PRODUCT resuelto backend. Contract tests                                                 |
-| ADM-01 [parcial]        | Roles, admin y mantenimiento de catálogo / Cloudinary      | Sin compras; depende AUTH-01, CAT-01/02 y ADR 0010               | CRUD y controles implementados; proveedor Cloudinary real pendiente.                                                     |
-| AUTH-01 [parcial]       | Login clientes/personal, refresh, rotación/revocación      | Sin frontend; depende modelo/session                             | Sesiones, JWT, cookies, CSRF, roles y revocación implementados; recuperación queda en AUTH-02.                           |
-| AUTH-02 [parcial local] | Registro QR, recuperación correo, NIP temporal y auditoría | Alta QR implementada; recuperación depende OPS-01/02             | QR 24h, uso único, transacción, carreras y hash cubiertos; correo/reset siguen pendientes.                               |
-| ORD-01 [hecha]          | Crear orden inmutable de hasta 50 líneas                   | Sin cobro; depende catálogo y autenticación                      | Snapshots y precios servidor; total ≤9999900; método fijo; idempotencia 48h. Tests transaccionales                       |
-| CASH-01 [local]         | Apertura/cierre de caja y auditoría                        | Sin Stripe; depende AUTH-01                                      | Implementado/probado: una abierta, diferencias, responsable y excepción admin; pendiente integración.                    |
-| CASH-02 [parcial local] | Cobro CASH, venta y preparación                            | Sin pago mixto; depende CASH-01 y ORD-01                         | Cobro por ID/ticket implementados y probados; QR de cobro/escaneo pendiente.                                             |
-| STR-01                  | Checkout Stripe persistente y webhook idempotente          | Sin cajero; depende ORD-01                                       | Una sesión abierta, proveedor conciliado, duplicados no duplican venta. Tests mocks/integración                          |
-| STR-02                  | Reconciliación, expiración, refund e incidencias           | Depende STR-01 y OPS-01; sin venta automática excepcional        | Pagado oportuno comunicado tarde se reconoce; pago posterior excepcional se reembolsa y audita. Tests edge               |
-| OPS-01                  | Infraestructura worker/outbox y limpieza segura            | Solo persistencia aprobada; no depende de AUTH-02/STR-02         | Lease, dedupe, reintentos, reinicio seguro y payload cifrado; pruebas aisladas                                           |
-| OPS-02                  | Transporte de correo de pruebas y handlers                 | Depende OPS-01; sin SMTP de producción                           | Reintento no duplica efecto; secretos no registrados; fake transport comprobable                                         |
-| PREP-01 [cubierta]      | Listar EN_PREPARACION y marcar LISTO con actor             | Cubierta por ORD-01 y validación CASH; sin cancelar ni entregar  | Permisos/transición/lista/histórico probados en ORD-01; coherencia pago/venta CASH cubierta en CASH-02.                  |
-| TKT-01 [parcial local]  | Ticket JSON y token QR de registro                         | CASH-02; sin estado de invitado                                  | Emisión/reimpresión y alta QR implementadas; ticket digital invitado/impresión frontend pendientes.                      |
-| CUS-01 [parcial]        | Perfil, historial y búsqueda mínima para caja              | Búsqueda mínima cubierta por ORD-01; perfil/historial pendientes | Solo propietario; búsqueda mínima por teléfono/número ya implementada, sin exposición a invitados.                       |
-| FAV-01                  | Favoritos y repetir selección                              | CUS-01 y CAT-02                                                  | Sin duplicados, precio actual y aviso de opciones retiradas                                                              |
-| SALES-01                | Consultar ventas y resumen                                 | AUTH-01 y CASH-02; Stripe amplía después                         | Permisos, filtros, totales coherentes y paginación                                                                       |
+| ID                      | Objetivo/alcance                                           | Exclusiones y dependencias                                       | Aceptación verificable / pruebas                                                                                          |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| CAT-01 [hecha]          | GET categorías y productos paginados; filtros aprobados    | Sin CRUD; requiere esquema/OpenAPI aprobados                     | Ocultar bajas; agotados visibles; cursor estable; limit=101 → 400; sin resultados → 200 vacío. Contrato/integración test  |
+| CAT-02 [hecha]          | GET detalle y opciones con recargo efectivo                | Sin modificación de catálogo; depende CAT-01                     | 404 dados de baja; GLOBAL o PER_PRODUCT resuelto backend. Contract tests                                                  |
+| ADM-01 [parcial]        | Roles, admin y mantenimiento de catálogo / Cloudinary      | Sin compras; depende AUTH-01, CAT-01/02 y ADR 0010               | CRUD y controles implementados; proveedor Cloudinary real pendiente.                                                      |
+| AUTH-01 [parcial]       | Login clientes/personal, refresh, rotación/revocación      | Sin frontend; depende modelo/session                             | Sesiones, JWT, cookies, CSRF, roles y revocación implementados; recuperación queda en AUTH-02.                            |
+| AUTH-02 [parcial local] | Registro QR, recuperación correo, NIP temporal y auditoría | Alta QR implementada; recuperación depende OPS-01/02             | QR 24h, uso único, transacción, carreras y hash cubiertos; correo/reset siguen pendientes.                                |
+| ORD-01 [hecha]          | Crear orden inmutable de hasta 50 líneas                   | Sin cobro; depende catálogo y autenticación                      | Snapshots y precios servidor; total ≤9999900; método fijo; idempotencia 48h. Tests transaccionales                        |
+| CASH-01 [local]         | Apertura/cierre de caja y auditoría                        | Sin Stripe; depende AUTH-01                                      | Implementado/probado: una abierta, diferencias, responsable y excepción admin; pendiente integración.                     |
+| CASH-02 [parcial local] | Cobro CASH, venta y preparación                            | Sin pago mixto; depende CASH-01 y ORD-01                         | Cobro por ID/ticket, QR y escaneo implementados; revisión humana/cámara física pendientes.                                |
+| STR-01                  | Checkout Stripe persistente y webhook idempotente          | Sin cajero; depende ORD-01                                       | Una sesión abierta, proveedor conciliado, duplicados no duplican venta. Tests mocks/integración                           |
+| STR-02                  | Reconciliación, expiración, refund e incidencias           | Depende STR-01 y OPS-01; sin venta automática excepcional        | Pagado oportuno comunicado tarde se reconoce; pago posterior excepcional se reembolsa y audita. Tests edge                |
+| OPS-01                  | Infraestructura worker/outbox y limpieza segura            | Solo persistencia aprobada; no depende de AUTH-02/STR-02         | Lease, dedupe, reintentos, reinicio seguro y payload cifrado; pruebas aisladas                                            |
+| OPS-02                  | Transporte de correo de pruebas y handlers                 | Depende OPS-01; sin SMTP de producción                           | Reintento no duplica efecto; secretos no registrados; fake transport comprobable                                          |
+| PREP-01 [cubierta]      | Listar EN_PREPARACION y marcar LISTO con actor             | Cubierta por ORD-01 y validación CASH; sin cancelar ni entregar  | Permisos/transición/lista/histórico probados en ORD-01; coherencia pago/venta CASH cubierta en CASH-02.                   |
+| TKT-01 [parcial local]  | Ticket JSON y token QR de registro                         | CASH-02; sin estado de invitado                                  | Emisión/reimpresión, alta QR y ticket digital implementados; impresión/renderizado integrados; revisión humana pendiente. |
+| CUS-01 [parcial]        | Perfil, historial y búsqueda mínima para caja              | Búsqueda mínima cubierta por ORD-01; perfil/historial pendientes | Solo propietario; búsqueda mínima por teléfono/número ya implementada, sin exposición a invitados.                        |
+| FAV-01                  | Favoritos y repetir selección                              | CUS-01 y CAT-02                                                  | Sin duplicados, precio actual y aviso de opciones retiradas                                                               |
+| SALES-01                | Consultar ventas y resumen                                 | AUTH-01 y CASH-02; Stripe amplía después                         | Permisos, filtros, totales coherentes y paginación                                                                        |
 
 **Formato para cada implementación posterior**: registrar módulos/archivos concretos
 en la tarea. `src/modules` ya contiene catálogo, auth, orders, cash, payments,

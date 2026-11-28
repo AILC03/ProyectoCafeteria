@@ -1,5 +1,11 @@
 # FIN-01 — Backend funcional en pruebas
 
+> **Corte FIN-01 (2026-11-10).** La entrega del 2026-11-27 añade caja administrativa,
+> historial de solo lectura, listado administrativo de pedidos y el gate de caja propia
+> en POS (OpenAPI 0.13.0). Este
+> documento conserva la evidencia y límites de FIN-01; el estado vigente está en el
+> [índice](README.md) y en la [conciliación DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md).
+
 Entrega 2026-11-10, contrato OpenAPI **0.11.0**. Complementa los módulos existentes,
 no sustituye revisión humana ni acredita despliegue. Autorización y matriz:
 [FIN-01](tasks/FIN-01-backend-completion.md).
@@ -13,7 +19,7 @@ no sustituye revisión humana ni acredita despliegue. Autorización y matriz:
 | Recuperación | Correo verificado, tokens 30 minutos de un uso, reset presencial auditado              | Outbox cifrada, clave externa; buzón SMTP local opcional, no correo comercial                 |
 | Worker       | SKIP LOCKED, leases con UUID de fencing, backoff, 8 intentos, mantenimiento            | Proceso separado; fallos agotados requieren revisión manual, no se borran jobs                |
 | Stripe       | Intento/clave persistentes, Checkout, firma raw, eventos/jobs, reconciliación y refund | Proveedor inyectado en pruebas; **server/worker no habilitan llamadas Stripe reales**         |
-| Tickets      | CASH/STRIPE, ticket propio de cliente, comprobante limitado de invitado y registro QR  | Entrega/impresión y renderizado corresponden a frontend; invitado no consulta estado          |
+| Tickets      | CASH/STRIPE, ticket propio de cliente, comprobante limitado de invitado y registro QR  | Renderizado/impresión integrados en `frontend/unified`; invitado no consulta estado           |
 
 El adaptador SDK `StripeSdkProvider` acepta únicamente claves `sk_test_` y nunca se
 instancia automáticamente. Los tests inyectan un simulador sin red. Que existan las
@@ -91,5 +97,7 @@ ESLint / typescript-eslint). `npm audit --omit=dev`: 0 vulnerabilidades. No se e
   por PR; publicar en dev no equivale a integración en main.
 - Stripe test y SMTP reales autorizados, Cloudinary, claves/rotación/retención,
   migraciones, infraestructura HTTPS, correo/dominio, monitoreo y restauración.
-- Frontend, canal de entrega del ticket de invitado, cámara y renderizado/impresión.
-  Ninguna configuración remota se considera activa por existir este documento.
+- Frontend unificado, canal de entrega del ticket de invitado, cámara física,
+  HTTPS/despliegue y validación externa. El renderizado/impresión ya está
+  implementado en `frontend/unified`. Ninguna configuración remota se considera
+  activa por existir este documento.

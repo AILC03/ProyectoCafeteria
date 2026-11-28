@@ -2,9 +2,11 @@
 
 ## Base acordada — ADR 0013
 
-Backend y dos aplicaciones frontend en un mismo repositorio, organizados en
-`backend/` y `frontend/clientes/` y `frontend/empleados/`. El backend usa Node.js,
-Express, TypeScript y PostgreSQL; la comunicación es HTTP/JSON mediante API REST.
+Backend y aplicaciones frontend en un mismo repositorio, organizados en
+`backend/`, `frontend/unified/` (aplicación vigente) y las aplicaciones legadas
+`frontend/clientes/` y `frontend/empleados/` conservadas como contingencia. El
+backend usa Node.js, Express, TypeScript y PostgreSQL; la comunicación es
+HTTP/JSON mediante API REST.
 
 ## Organización aceptada — ADR 0003
 

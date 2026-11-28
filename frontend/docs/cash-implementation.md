@@ -1,5 +1,9 @@
 # Caja, cobro efectivo y ventas (`frontend/empleados`)
 
+> **Documento legado.** Describe `frontend/empleados/`. El paquete vigente es
+> `frontend/unified/`; su caja, apertura desde POS, cierre e historial se documentan
+> en el [índice](README.md) y en la [integración](specs/frontend-unification/FRONTEND-UNIFICATION-INTEGRATION.md).
+
 Documenta el manejo de sesiones de caja (`CASH-01`), cobro en efectivo (`CASH-02`) y consulta
 de ventas (`SALES-01`) en la terminal POS (`frontend/empleados/`).
 

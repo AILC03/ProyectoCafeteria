@@ -1,26 +1,35 @@
 # Documentación del backend
 
-## Estado reconciliado — 2026-11-10
+## Estado reconciliado — 2026-11-27
 
 Este índice resume implementación en `dev`, no despliegue ni aprobación humana de
-integración. FIN-01 completa el backlog funcional en pruebas sobre el avance previo.
-Ver [entrega y evidencia vigente](tasks/FIN-01-backend-completion.md) y
-[operación/límites](backend-completion.md). Las continuidades inferiores conservan
-evidencia histórica de cada entrega. Stripe real no habilitado en server/worker.
+integración. La entrega del 2026-11-27 añade el historial administrativo de cajas
+(`GET /api/v1/admin/cash-sessions`), el listado administrativo de pedidos
+(`GET /api/v1/admin/orders`), exige caja propia abierta para
+`POST /api/v1/cashier/orders` y permite al cajero abrir su caja desde el POS; el
+frontend unificado ya integra carrito lateral, favoritos, repetición, QR CASH,
+supervisión de caja y pedidos. FIN-01 completa el backlog funcional previo en pruebas.
+Ver [entrega y evidencia FIN-01](tasks/FIN-01-backend-completion.md),
+[operación/límites](backend-completion.md) y
+[conciliación documental](tasks/DOC-03-documentation-reconciliation-2026-11-27.md).
+Las continuidades inferiores conservan evidencia histórica de cada entrega.
+Stripe real no habilitado en server/worker.
 
-| Área                  | Implementación presente                                                                                                      | Límites y pendientes                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Base y catálogo       | Persistencia, infraestructura HTTP, lecturas y administración                                                                | Revisar integración con frontend; no implica preparación de producción.                           |
-| Auth/admin            | Login, sesiones, refresh, CSRF, credenciales, recuperación/reset y CRUD de empleados                                         | Correo exige clave/transporte/worker; Cloudinary real no autorizado.                              |
-| Órdenes y preparación | Creación móvil/caja, snapshots, idempotencia, asociación mínima, historial propio, preparación/LISTO y expiración por worker | Stripe solo expira tras conciliación; no hay consulta de invitado ni cancelación.                 |
-| CASH-01/02/03         | Caja, cobro, pago/venta, ticket protegido y QR CASH opt-in/emisión/reimpresión/escaneo                                       | Revisión humana/integración y cámara/renderizado frontend pendientes.                             |
-| AUTH-02               | Alta de invitado con QR pagado, asociación exclusiva y consumo único transaccional                                           | Solo registro QR: sin sesión automática, recuperación ni correo; revisión/integración pendientes. |
-| Tickets               | QR de registro/AUTH-02 y TKT-02: emisión/reemisión y lectura limitada de comprobante CASH con token independiente            | Sin canal frontend de entrega ni impresión; revisión/integración TKT-02 pendientes.               |
-| Clientes              | Perfil/historial, edición propia y corrección administrativa auditada, ticket propio y búsqueda mínima de caja               | Teléfono propio exige NIP; personal no accede a favoritos ni historial privado.                   |
-| FAV-01                | Favoritos propios de producto y preview revisable de repetición con precios actuales/avisos                                  | Revisión/integración y UI de confirmación pendientes; confirmar usa POST orders existente.        |
-| FIN-01                | Ventas/resumen; worker con leases/reintentos/outbox cifrada; Stripe Checkout/eventos/reconciliación/refund; tickets Stripe   | Proveedores simulados en pruebas; sin Stripe runtime ni servicios remotos configurados.           |
+| Área                    | Implementación presente                                                                                                      | Límites y pendientes                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Base y catálogo         | Persistencia, infraestructura HTTP, lecturas y administración                                                                | Revisar integración con frontend; no implica preparación de producción.                                |
+| Auth/admin              | Login, sesiones, refresh, CSRF, credenciales, recuperación/reset y CRUD de empleados                                         | Correo exige clave/transporte/worker; Cloudinary real no autorizado.                                   |
+| Órdenes y preparación   | Creación móvil/caja, snapshots, idempotencia, asociación mínima, historial propio, preparación/LISTO y expiración por worker | Stripe solo expira tras conciliación; no hay consulta de invitado ni cancelación.                      |
+| CASH-01/02/03           | Caja, cobro, pago/venta, ticket protegido y QR CASH opt-in/emisión/reimpresión/escaneo                                       | Frontend unificado integrado; revisión humana, cámara física/HTTPS y pruebas externas pendientes.      |
+| Caja administrativa     | Historial de solo lectura con filtros, resumen de faltantes/sobrantes y cursor; apertura de caja desde Administración o POS  | Revisión humana/integración; no abre ni cierra desde el historial.                                     |
+| Pedidos administrativos | Listado de solo lectura por periodo, estado, origen y pago, con cursor; detalle por ID mediante `/orders/{id}`               | Revisión humana/integración; no cobra, cancela ni modifica estados; sin datos personales en la lista.  |
+| AUTH-02                 | Alta de invitado con QR pagado, asociación exclusiva y consumo único transaccional                                           | Solo registro QR: sin sesión automática, recuperación ni correo; revisión/integración pendientes.      |
+| Tickets                 | QR de registro/AUTH-02 y TKT-02: emisión/reemisión y lectura limitada de comprobante CASH con token independiente            | Impresión CASH integrada; visor digital de invitado sin canal; revisión/integración TKT-02 pendientes. |
+| Clientes                | Perfil/historial, edición propia y corrección administrativa auditada, ticket propio y búsqueda mínima de caja               | Teléfono propio exige NIP; personal no accede a favoritos ni historial privado.                        |
+| FAV-01                  | Favoritos propios de producto y preview revisable de repetición con precios actuales/avisos                                  | UI integrada (favoritos y repetición directa al carrito); revisión/integración humana pendientes.      |
+| FIN-01                  | Ventas/resumen; worker con leases/reintentos/outbox cifrada; Stripe Checkout/eventos/reconciliación/refund; tickets Stripe   | Proveedores simulados en pruebas; sin Stripe runtime ni servicios remotos configurados.                |
 
-Contrato actual: [OpenAPI 0.11.0](api/openapi.yaml). ADR 0001–0013 aceptados;
+Contrato actual: [OpenAPI 0.13.0](api/openapi.yaml). ADR 0001–0013 aceptados;
 aceptación, implementación, evidencia de pruebas e integración son estados distintos.
 No se deduce integración/publicación por un árbol limpio o por la rama local.
 CUS-01 no añade migraciones, secretos ni dependencias; se limita a consultas propias.
@@ -60,7 +69,8 @@ conteos de pruebas describen aquella entrega, no el total vigente. Los JSON de
 `database/review-evidence/` no se reescriben para aparentar nuevas ejecuciones.
 La delegación a Leonel conserva propuestas iniciales superadas por ADR 0012.
 
-Conciliación de esta revisión: [DOC-02](tasks/DOC-02-documentation-reconciliation.md).
+Conciliación de esta revisión: [DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md);
+DOC-02 conserva el corte del 2026-11-09.
 Actualizar este índice y las guías afectadas cuando cambie una entrega; conservar
 fechas y evidencia histórica. Si hay un conflicto real entre decisiones aceptadas,
 consultar al responsable antes de cambiar el contrato o implementar la parte afectada.

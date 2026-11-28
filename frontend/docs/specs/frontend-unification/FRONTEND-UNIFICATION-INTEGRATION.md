@@ -38,11 +38,12 @@ El actor se resuelve mediante `GET /auth/me` y las respuestas de API. Las guarda
 | Orden móvil | `POST /orders` | Invitado o CLIENTE; CSRF y `Idempotency-Key` UUID v4; crea `PENDIENTE_PAGO`, no cobra. |
 | Cuenta cliente | `GET/PATCH /customers/me`, `GET /customers/me/orders`, `GET /customers/me/orders/{id}/ticket` | Sólo CLIENTE propietario; cambio de teléfono exige NIP actual. |
 | Favoritos/repetición | `GET/PUT/DELETE /customers/me/favorites`, `POST /customers/me/orders/{id}/repeat-preview` | Sólo CLIENTE; preview no crea ni cobra. |
-| POS | `POST /cashier/orders`, `POST /cashier/customers/search`, `PATCH /cashier/orders/{id}/customer` | CAJERO/ADMINISTRADOR; asociación sólo antes de pago/vencimiento. |
-| Caja/CASH | `GET /cash-sessions/current`, `POST /cash-sessions`, `GET /cash-sessions/{id}`, `POST /cash-sessions/{id}/close`, `POST /payments/cash` | CSRF e idempotencia; sólo responsable de caja abierta puede cobrar/cerrar ordinariamente. |
+| POS | `POST /cashier/orders`, `POST /cashier/customers/search`, `PATCH /cashier/orders/{id}/customer` | CAJERO/ADMINISTRADOR; asociación sólo antes de pago/vencimiento. Crear orden exige caja propia abierta: sin ella, 409 `ORDER_CONFLICT` y el POS bloquea el alta. |
+| Caja/CASH | `GET /cash-sessions/current`, `POST /cash-sessions`, `GET /cash-sessions/{id}`, `POST /cash-sessions/{id}/close`, `POST /payments/cash` | CSRF e idempotencia; el cajero abre su caja desde POS y sólo el responsable de la caja abierta puede cobrar/cerrar ordinariamente. |
+| Supervisión de caja | `GET /admin/cash-sessions` | Solo ADMINISTRADOR; historial de solo lectura con filtros UTC, cursor y resumen separado de faltantes/sobrantes. No abre ni cierra cajas. |
 | Cocina | `GET /preparation/orders`, `POST /orders/{id}/ready` | PREPARACION/CAJERO/ADMINISTRADOR; sólo orden pagada en `EN_PREPARACION`. |
 | Ventas | `GET /sales`, `GET /sales/summary` | CAJERO/ADMINISTRADOR; no exponer PII de clientes. |
-| Administración | `/admin/categories`, `/admin/products`, opciones, empleados y clientes | ADMINISTRADOR; CAJERO sólo usa disponibilidad donde contrato lo permite. |
+| Administración | `/admin/categories`, `/admin/products`, opciones, empleados, clientes y `/admin/orders` | ADMINISTRADOR; CAJERO sólo usa disponibilidad donde contrato lo permite. `/admin/orders` es listado de solo lectura con filtros/cursor; el detalle usa `/orders/{id}`. |
 
 ## 4. QR, tickets y tokens — separación obligatoria
 

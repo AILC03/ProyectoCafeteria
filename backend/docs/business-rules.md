@@ -33,7 +33,8 @@
 ## Caja y registro
 
 - BR-CASH-001: una caja física y una sesión abierta globalmente; efectivo exige sesión abierta. Stripe independiente de caja.
-- BR-CASH-006: la toma de órdenes de caja exige una sesión abierta del propio cajero; sin ella el backend responde 409 y el POS bloquea el alta hasta que el servidor confirme la apertura. La apertura y el panel completo de caja se operan desde Administración → Caja → «Caja del turno»; el POS conserva únicamente el cierre de la caja activa.
+- BR-CASH-006: la toma de órdenes de caja exige una sesión abierta del propio cajero; sin ella el backend responde 409 y el POS bloquea el alta hasta que el servidor confirme la apertura. El cajero puede abrir su caja desde el POS; Administración → Caja → «Caja del turno» conserva el panel completo y el historial. El POS conserva además el cierre de la caja activa. Abrir una caja no autoriza a cobrar ni cerrar una caja ajena.
+- BR-CASH-007: el historial administrativo de cajas es de solo lectura, exclusivo de ADMINISTRADOR, filtra por apertura UTC, estado, diferencia y responsable, y no abre, cierra ni modifica importes. Faltantes y sobrantes se informan por separado; nunca se compensan en un solo total.
 - BR-CASH-002: esperado = fondo inicial + ventas efectivo; diferencia = contado − esperado. Sin retiros/depósitos adicionales en alcance inicial.
 - BR-REG-001: solo compra pagada de invitado emite QR de registro; distinto al QR de cobro.
 - BR-REG-002: token de un uso vence 24 horas tras pago confirmado.
@@ -76,6 +77,7 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 Las decisiones restantes se enumeran en [cuestionario resuelto](questionnaire-decisions.md). Cloudinary Free aprobado para carga desde panel administrador dentro de cuota; correo de pruebas aprobado, proveedor final antes del despliegue.
 
 - BR-ORD-011: PREPARACION, CAJERO y ADMINISTRADOR pueden marcar EN_PREPARACION como LISTO, con actor y fecha registrados; ninguna orden sin pago pasa a LISTO.
+- BR-ORD-012: el listado administrativo de pedidos es de solo lectura y exclusivo de ADMINISTRADOR; muestra un resumen mínimo sin datos personales ni líneas y no permite cobrar, cancelar, marcar LISTO ni cambiar estados. El detalle reutiliza la consulta operativa autorizada.
 - BR-CAT-007: administrador carga una imagen por producto a Cloudinary Free: JPEG/PNG/WebP, máximo 5 MiB, carga autorizada, reemplazo seguro y marcador visual ante fallo. Conservar referencias en BD y no contratar plan de pago sin decisión explícita. Ver ADR 0010.
 
 ADR 0001–0012 aceptadas; no confundir acuerdos con funciones ya implementadas.

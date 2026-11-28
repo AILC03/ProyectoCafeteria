@@ -18,6 +18,7 @@ import '../styles/terminal/admin-catalog.css';
 import '../styles/terminal/admin-options.css';
 import '../styles/terminal/admin-staff.css';
 import '../styles/terminal/admin-cash.css';
+import '../styles/terminal/admin-orders.css';
 
 function navTabClass({ isActive }: { isActive: boolean }): string {
   return isActive ? 'pos-view-tab active' : 'pos-view-tab';

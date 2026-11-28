@@ -1,6 +1,15 @@
 # Backlog de desarrollo del frontend
 
-## Unificación en curso — estado tras TASK-21 (2026-11-23)
+## Unificación — estado tras FE-CART-QR y caja administrativa (2026-11-27)
+
+`frontend/unified/` integra carrito lateral, favoritos, repetición, QR CASH,
+supervisión administrativa de caja y apertura de caja por el cajero desde POS.
+La toma de órdenes exige caja propia abierta. El detalle verificable está en el
+[registro de cierres](specs/frontend-unification/FRONTEND-UNIFICATION-STATUS.md).
+El bloque siguiente conserva el corte TASK-21; los renglones inferiores son la
+auditoría histórica de las apps legadas.
+
+## Corte TASK-21 (2026-11-23)
 
 En `frontend/unified/`, TASK-21 documenta la matriz de validación de sustitución:
 rutas, roles, sesión, CSRF, idempotencia, QR de registro, accesibilidad y Electron,

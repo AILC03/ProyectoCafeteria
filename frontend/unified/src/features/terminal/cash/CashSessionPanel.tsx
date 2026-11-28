@@ -29,12 +29,16 @@ type PendingAction = {
 export function CashSessionPanel({
   onSessionChange,
   mode = 'full',
+  allowOpen = false,
 }: {
   onSessionChange?: (session: CashSession | null) => void;
-  /** `close-only` se usa en POS: no abre caja ni muestra el resumen completo. */
+  /** `close-only` oculta el resumen completo; el POS lo usa junto con `allowOpen`. */
   mode?: 'full' | 'close-only';
+  /** Permite abrir la caja propia desde el POS sin mostrar el resumen completo. */
+  allowOpen?: boolean;
 }) {
   const closeOnly = mode === 'close-only';
+  const canOpen = !closeOnly || allowOpen;
   const actorState = useSession();
   const [session, setSession] = useState<CashSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -208,7 +212,7 @@ export function CashSessionPanel({
           <button type="button" className="secondary-button" onClick={() => { void load(); }}>Reintentar consulta</button>
         </div>
       )}
-      {!loading && loadError === null && session === null && !blocked && !closeOnly && (
+      {!loading && loadError === null && session === null && !blocked && canOpen && (
         <section className="auth-card" aria-labelledby="cash-open-title">
           <p className="cash-eyebrow">Estado de caja del turno · API</p>
           <h2 id="cash-open-title">Caja cerrada</h2>
@@ -231,7 +235,7 @@ export function CashSessionPanel({
         </section>
       )}
 
-      {!loading && loadError === null && session === null && !blocked && closeOnly && (
+      {!loading && loadError === null && session === null && !blocked && !canOpen && (
         <p className="cash-notice" role="status">No hay caja abierta.</p>
       )}
 

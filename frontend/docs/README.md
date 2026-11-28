@@ -1,23 +1,38 @@
 # Documentación del frontend
 
-## Unificación en curso — TASK-11 (2026-11-20)
+## Estado vigente — `frontend/unified`, 2026-11-27
 
-`frontend/unified/` ya conecta catálogo, carrito borrador y creación de orden móvil
-`CASH`/`STRIPE` pendiente mediante `POST /orders`, con revalidación del catálogo,
-CSRF e idempotencia. No realiza cobro, checkout Stripe ni emite QR. Las dos apps
-legadas siguen intactas; el inventario histórico inferior corresponde a ellas.
-Ver [registro de unificación](specs/frontend-unification/FRONTEND-UNIFICATION-STATUS.md),
-[cobertura de API](api/endpoints-coverage.md) y [backlog](development-tasks.md).
+La aplicación vigente es `frontend/unified/`. Integra catálogo, carrito lateral,
+personalización, favoritos, repetición de pedido, cuenta de cliente, POS, caja,
+cobro, ticket, QR CASH, cocina, historial, administración, supervisión de caja y
+listado administrativo de pedidos.
+El cajero puede abrir su propia caja desde el POS; la toma de órdenes permanece
+bloqueada hasta que el servidor confirme una sesión propia abierta. Administración
+→ Caja conserva el panel completo y el historial de solo lectura
+(`GET /api/v1/admin/cash-sessions`). Contrato de referencia:
+[OpenAPI 0.13.0](../../backend/docs/api/openapi.yaml).
 
-## Estado reconciliado — 2026-11-18
+Ver [registro de cierres](specs/frontend-unification/FRONTEND-UNIFICATION-STATUS.md),
+[integración de API](specs/frontend-unification/FRONTEND-UNIFICATION-INTEGRATION.md),
+[cobertura vigente](api/endpoints-coverage.md) y [backlog](development-tasks.md).
+Las dos apps legadas (`frontend/clientes/`, `frontend/empleados/`) se conservan como
+contingencia; el inventario inferior es histórico y no describe el paquete unificado.
 
-Este índice documenta el estado real del frontend del proyecto **Coffee's POS** en `dev`,
+## Historial: auditoría de aplicaciones legadas — 2026-11-18
+
+> **Documento histórico.** La tabla siguiente describe `frontend/clientes/` y
+> `frontend/empleados/` al 2026-11-18. No es el estado vigente de
+> `frontend/unified/`; sus brechas pueden seguir existiendo solo en las apps
+> legadas. Para el estado actual, consultar la sección superior y el registro de
+> cierres de unificación.
+
+Este corte documenta el estado entonces vigente del frontend de **Coffee's POS** en `dev`,
 compuesto por dos aplicaciones web independientes dentro del monorepositorio
 (`frontend/clientes/` y `frontend/empleados/`) conforme a la organización del
 repositorio aceptada en [ADR 0013](../../backend/docs/adr/0013-application-repository-layout.md)
 y la arquitectura descrita en [arquitectura](architecture.md). La documentación contrasta lo
 implementado en las pantallas y clientes HTTP contra el contrato vigente del backend
-([OpenAPI 0.11.0](../../backend/docs/api/openapi.yaml), entrega `FIN-01`) y su
+([OpenAPI 0.11.0 de entonces](../../backend/docs/api/openapi.yaml), entrega `FIN-01`) y su
 [guía de integración](../../backend/docs/frontend-integration.md).
 
 > [!NOTE]
@@ -37,7 +52,7 @@ implementado en las pantallas y clientes HTTP contra el contrato vigente del bac
 | Terminal POS — Administración | `AdminDashboardWorkspace`, `MenuManagementWorkspace` y `UserManagementWorkspace` cubren CRUD básico de categorías, productos, disponibilidad y empleados | Falta administración de grupos/valores de opciones, configuración atómica de producto, subida firmada de imágenes Cloudinary, corrección/reset de clientes y acceso de `CAJERO` a disponibilidad |
 | Tickets, QR visual y Stripe | `ReceiptModal` imprime tickets térmicos 80mm/58mm; `OrderConfirmationModal` muestra el token QR CASH en texto | **Brecha crítica:** `App.jsx` solicita `POST /sales/{id}/ticket-access` (`TKT-02`) en vez de `GET /sales/{id}/ticket` para el token de registro `AUTH-02`; falta renderizado gráfico de QR, visor público `X-Ticket-Token` y flujo Stripe (`POST /orders/{id}/checkout`) |
 
-Contrato backend vigente de referencia: [OpenAPI 0.11.0](../../backend/docs/api/openapi.yaml).
+Contrato backend vigente de referencia: [OpenAPI 0.13.0](../../backend/docs/api/openapi.yaml).
 Cobertura exacta endpoint por endpoint: [cobertura de API](api/endpoints-coverage.md).
 
 ## Qué fuente consultar
@@ -59,4 +74,4 @@ Cobertura exacta endpoint por endpoint: [cobertura de API](api/endpoints-coverag
 
 La evolución desde el prototipo Vanilla JS y el modo restaurante archivado (`frontend/empleados/respaldo/`) hasta las dos aplicaciones React 19 integradas con la API se documenta en [avance del frontend](frontend-progress.md). La auditoría inicial completa y su matriz de trazabilidad se registran en [FE-GAP-01](tasks/FE-GAP-01-integration-audit.md).
 
-Actualizar este índice, la [cobertura de endpoints](api/endpoints-coverage.md) y el [backlog](development-tasks.md) en cada entrega que conecte un flujo pendiente, modifique almacenamiento local o ajuste el consumo de `/api/v1`. Ante divergencias entre pantallas y contrato, verificar primero con [OpenAPI 0.11.0](../../backend/docs/api/openapi.yaml) y coordinar con el responsable del backend antes de asumir campos no documentados.
+Actualizar este índice, la [cobertura de endpoints](api/endpoints-coverage.md) y el [backlog](development-tasks.md) en cada entrega que conecte un flujo pendiente, modifique almacenamiento local o ajuste el consumo de `/api/v1`. Ante divergencias entre pantallas y contrato, verificar primero con [OpenAPI 0.13.0](../../backend/docs/api/openapi.yaml) y coordinar con el responsable del backend antes de asumir campos no documentados.

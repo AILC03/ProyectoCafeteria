@@ -3,6 +3,7 @@ import type { Principal, RoleName } from '../auth/auth.types.js';
 import { forbidden, unauthorized } from '../auth/auth.tokens.js';
 import type { Position } from '../../shared/http/pagination.js';
 import type { PricedItem } from './orders.pricing.js';
+import type { AdminOrdersFilters } from './orders.validation.js';
 import { withTransaction } from '../../shared/database/transaction.js';
 import { visibleNumber } from '../../shared/database/visible-number.js';
 
@@ -303,6 +304,46 @@ export class OrdersTransaction {
       data: { actorId, action, reason: `Orden ${orderId}`, occurredAt: now },
     });
   }
+  async adminList(filters: AdminOrdersFilters, limit: number, after?: Position) {
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`created_at >= ${filters.from}::timestamptz`,
+      Prisma.sql`created_at < ${filters.to}::timestamptz`,
+    ];
+    if (filters.status) conditions.push(Prisma.sql`status = ${filters.status}::"OrderStatus"`);
+    if (filters.source) conditions.push(Prisma.sql`source = ${filters.source}::"OrderSource"`);
+    if (filters.method)
+      conditions.push(Prisma.sql`payment_method = ${filters.method}::"PaymentMethod"`);
+    if (after)
+      conditions.push(
+        Prisma.sql`(created_at,id) < (${after.createdAt}::timestamptz,${BigInt(after.id)})`,
+      );
+    const rows = await this.tx.$queryRaw<
+      {
+        id: bigint;
+        folio: string;
+        source: 'MOBILE' | 'CASHIER';
+        status: 'PENDIENTE_PAGO' | 'EN_PREPARACION' | 'LISTO' | 'EXPIRADA';
+        paymentMethod: 'CASH' | 'STRIPE';
+        totalCents: bigint;
+        paymentExpiresAt: Date;
+        paidAt: Date | null;
+        readyAt: Date | null;
+        createdAt: Date;
+        positionTime: string;
+      }[]
+    >(Prisma.sql`
+      SELECT id,folio,source,status,payment_method AS "paymentMethod",total_cents AS "totalCents",
+        payment_expires_at AS "paymentExpiresAt",paid_at AS "paidAt",ready_at AS "readyAt",
+        created_at AS "createdAt",
+        to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
+      FROM orders WHERE ${Prisma.join(conditions, ' AND ')}
+      ORDER BY created_at DESC,id DESC LIMIT ${limit + 1}`);
+    return rows.map(({ positionTime, ...data }) => ({
+      data,
+      position: { id: data.id.toString(), createdAt: positionTime },
+    }));
+  }
+
   async preparation(limit: number, after?: Position) {
     const rows = await this.tx.$queryRaw<
       {

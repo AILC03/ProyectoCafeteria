@@ -2,7 +2,7 @@
 
 - **Task:** HYB-25 (D, H) · **Rama:** `feat/frontend-visual-migration` · **Fecha de auditoría:** 2026-11-26.
 - **Estado:** auditoría ejecutada; **aceptación integral del responsable pendiente**.
-- **Fuentes:** [spec](./FRONTEND-VISUAL-MIGRATION-SPEC.md), [plan](./FRONTEND-VISUAL-MIGRATION-PLAN.md), [tasks](./FRONTEND-VISUAL-MIGRATION-TASKS.md), [referencias](./FRONTEND-VISUAL-MIGRATION-REFERENCES.md), [cierres](./FRONTEND-VISUAL-MIGRATION-STATUS.md) y [decisiones](../../frontend-unification/FRONTEND-UNIFICATION-DECISIONS.md) D-27…D-33.
+- **Fuentes:** [spec](./FRONTEND-VISUAL-MIGRATION-SPEC.md), [plan](./FRONTEND-VISUAL-MIGRATION-PLAN.md), [tasks](./FRONTEND-VISUAL-MIGRATION-TASKS.md), [referencias](./FRONTEND-VISUAL-MIGRATION-REFERENCES.md), [cierres](./FRONTEND-VISUAL-MIGRATION-STATUS.md) y [decisiones](../frontend-unification/FRONTEND-UNIFICATION-DECISIONS.md) D-27…D-37.
 - **Alcance auditado:** HYB-01…HYB-24 en `frontend/unified/`. Los originales `frontend/empleados/` y `frontend/clientes/` y el backend no se modificaron.
 
 ## 1. Ejecución verificada

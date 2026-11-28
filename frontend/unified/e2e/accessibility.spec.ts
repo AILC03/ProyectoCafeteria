@@ -28,6 +28,18 @@ const product = {
 };
 
 const salesSummary = { count: '1', totalCents: '6500', cashCents: '6500', stripeCents: '0' };
+const adminOrder = {
+  id: '7',
+  folio: 'A000007',
+  source: 'CASHIER',
+  status: 'PENDIENTE_PAGO',
+  paymentMethod: 'CASH',
+  totalCents: '6500',
+  paymentExpiresAt: '2026-11-27T18:30:00.000Z',
+  paidAt: null,
+  readyAt: null,
+  createdAt: '2026-11-27T18:00:00.000Z',
+};
 
 function dashboardSummary(url: string) {
   const query = new URL(url).searchParams;
@@ -107,6 +119,9 @@ async function mockApi(context: BrowserContext, actor: MockActor | null) {
     if (path === '/api/v1/sales/summary' && request.method() === 'GET') {
       return json({ data: salesSummary });
     }
+    if (path === '/api/v1/admin/orders' && request.method() === 'GET') {
+      return json({ data: [adminOrder], page: { limit: 20, nextCursor: null } });
+    }
     if (path === '/api/v1/cash-sessions/current' && request.method() === 'GET') {
       return json({ data: null });
     }
@@ -172,6 +187,14 @@ test.describe('Automated accessibility (axe-core, WCAG 2.1 A/AA)', () => {
     await expect(page.getByRole('heading', { name: 'Punto de venta' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Personalizar.*Latte.*\$65\.00/ })).toBeVisible();
     await expectNoA11yViolations(page, '/terminal/pos (CAJERO)');
+  });
+
+  test('administration orders has no WCAG A/AA violations with an ADMINISTRADOR session', async ({ page, context }) => {
+    await mockApi(context, ADMINISTRADOR);
+    await page.goto('/terminal/administracion/pedidos');
+    await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'A000007' })).toBeVisible();
+    await expectNoA11yViolations(page, '/terminal/administracion/pedidos (ADMINISTRADOR)');
   });
 
   test('administration dashboard has no WCAG A/AA violations with an ADMINISTRADOR session', async ({ page, context }) => {

@@ -2199,3 +2199,23 @@ Comandos ejecutados desde `frontend/unified` y raíz:
 | `git diff --check` (raíz) | Correcto, solo avisos de normalización LF→CRLF. |
 
 Sin `git add` ni commit; el cambio queda para verificación y revisión independientes del coordinador.
+
+## E3-01 — Listado administrativo de pedidos (2026-11-27)
+
+Contrato aprobado por el responsable e implementado localmente. `GET /api/v1/admin/orders` es de solo lectura, exclusivo de ADMINISTRADOR, con rango obligatorio por creación UTC `[from,to)`, filtros `status`/`source`/`method`, `limit` 1–100 y cursor ligado a los filtros. Ordena por `createdAt` e `id` descendente y devuelve un resumen mínimo sin cliente, invitado, líneas ni secretos. El detalle reutiliza `GET /api/v1/orders/{id}`. No cobra, cancela, marca LISTO ni modifica estados.
+
+Frontend: Administración → Pedidos incluye presets y rango personalizado, filtros de estado/origen/pago, tabla paginada con anterior/siguiente, detalle con productos y opciones, estados vacío/error y mensajes de permisos. No hay botones de cobro o cancelación.
+
+Evidencia ejecutada:
+
+| Comprobación | Resultado |
+| --- | --- |
+| `npm run api:validate` (backend) | OpenAPI válido; 77 ejemplos conformes. |
+| `npm test` (backend) | 204/204 unitarias/HTTP; 210 integraciones omitidas por diseño. |
+| `npm run test:integration` (backend) | 210/210 en PostgreSQL aislado. |
+| `npm run lint` / `typecheck` (frontend/unified) | Correctos. |
+| `npm test` (frontend/unified) | 817/817 en 53 archivos. |
+| `npm run test:e2e` (frontend/unified) | 97/97. |
+| `npm run build` (frontend/unified) | Correcto; aviso preexistente de chunk >500 kB. |
+
+Límites: sin V-REAL contra backend/BD reales y sin aceptación humana. No se ejecutaron migraciones ni proveedores reales. No se añadió la tarea a STATUS de unificación por regla de DA-001. Revisión independiente: se detectaron y corrigieron dos bloqueantes (tipo real de `quantity` y pérdida de microsegundos en cursor/rango); la re-revisión no encontró bloqueantes restantes. Riesgo residual: no existe índice compuesto `(created_at,id)`; medir coste con volumen representativo antes de producción y aprobar cualquier migración por separado.

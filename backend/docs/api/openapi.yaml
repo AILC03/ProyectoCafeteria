@@ -1,11 +1,13 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.11.0
+  version: 0.13.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
-    tickets, clientes, favoritos, ventas y worker. Registro exclusivamente por QR pagado. FIN-01
-    verificado con proveedores simulados; sin llamadas reales autorizadas, despliegue ni
-    certificación de producción.'
+    tickets, clientes, favoritos, ventas, supervisión administrativa de caja y worker. Registro
+    exclusivamente por QR pagado. La entrega del 2026-11-27 añade el historial administrativo de
+    cajas, el listado administrativo de órdenes y exige caja propia abierta para tomar órdenes de
+    caja; FIN-01 se verificó con proveedores simulados, sin llamadas reales autorizadas, despliegue
+    ni certificación de producción.'
 paths:
   /api/v1/health:
     get:
@@ -4794,7 +4796,7 @@ paths:
               countedCashCents: '49000'
   /api/v1/admin/cash-sessions:
     get:
-      x-contract-status: proposed-2026-11-27
+      x-contract-status: approved-2026-11-27
       tags:
         - Cash
       operationId: listAdminCashSessions
@@ -4939,6 +4941,168 @@ paths:
                   shortageCents: '-5000'
                   surplusCents: '0'
                   differenceCount: '1'
+                page:
+                  limit: 20
+                  nextCursor: null
+        '400':
+          description: 'VALIDATION_ERROR: rango, filtros, límite o cursor inválidos.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED / ORIGIN_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/admin/orders:
+    get:
+      x-contract-status: approved-2026-11-27
+      tags:
+        - Orders
+      operationId: listAdminOrders
+      summary: listAdminOrders
+      description: >-
+        Solo ADMINISTRADOR. Listado de solo lectura para Administración → Pedidos: no
+        cobra, no cancela, no marca LISTO ni modifica estados o importes. Filtra por
+        creación en UTC semiabierto [from,to) (máximo 366 días), estado, origen y método
+        de pago; ordena por creación descendente e id descendente con cursor, sin OFFSET.
+        Devuelve un resumen mínimo sin datos personales ni líneas; el detalle autorizado
+        se consulta con GET /orders/{id}. Importes en centavos MXN como cadenas.
+        Respuesta privada no-store/no-referrer.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inicio inclusivo de la creación en UTC, ISO 8601 con Z.
+          schema:
+            type: string
+            format: date-time
+            pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$
+            example: '2026-11-01T08:00:00.000Z'
+        - name: to
+          in: query
+          required: true
+          description: Fin exclusivo, estrictamente posterior a from; intervalo máximo 366 días.
+          schema:
+            type: string
+            format: date-time
+            pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$
+            example: '2026-11-27T08:00:00.000Z'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDIENTE_PAGO
+              - EN_PREPARACION
+              - LISTO
+              - EXPIRADA
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - MOBILE
+              - CASHIER
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - CASH
+              - STRIPE
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2048
+      responses:
+        '200':
+          description: Página del listado. Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store
+            Referrer-Policy:
+              schema:
+                type: string
+              example: no-referrer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminOrderSummary'
+                  page:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      limit:
+                        type: integer
+                        minimum: 1
+                        maximum: 100
+                      nextCursor:
+                        type: string
+                        nullable: true
+                    required:
+                      - limit
+                      - nextCursor
+                required:
+                  - data
+                  - page
+              example:
+                data:
+                  - id: '7'
+                    folio: A000007
+                    source: CASHIER
+                    status: PENDIENTE_PAGO
+                    paymentMethod: CASH
+                    totalCents: '6500'
+                    paymentExpiresAt: '2026-11-27T12:30:00.000Z'
+                    paidAt: null
+                    readyAt: null
+                    createdAt: '2026-11-27T12:00:00.000Z'
                 page:
                   limit: 20
                   nextCursor: null
@@ -10626,6 +10790,53 @@ components:
       additionalProperties: false
       properties: *a85
       required: *a86
+    AdminOrderSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a26
+        folio:
+          type: string
+          pattern: ^A[0-9]{6,}$
+        source:
+          type: string
+          enum:
+            - MOBILE
+            - CASHIER
+        status:
+          type: string
+          enum:
+            - PENDIENTE_PAGO
+            - EN_PREPARACION
+            - LISTO
+            - EXPIRADA
+        paymentMethod:
+          type: string
+          enum:
+            - CASH
+            - STRIPE
+        totalCents: *a27
+        paymentExpiresAt: *a87
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        readyAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt: *a87
+      required:
+        - id
+        - folio
+        - source
+        - status
+        - paymentMethod
+        - totalCents
+        - paymentExpiresAt
+        - paidAt
+        - readyAt
+        - createdAt
     AdminCashSession:
       type: object
       additionalProperties: false

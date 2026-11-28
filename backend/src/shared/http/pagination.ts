@@ -32,6 +32,7 @@ const cursorSchema = z
       'sales',
       'employees',
       'admin-cash-sessions',
+      'admin-orders',
     ]),
     filters: z.string(),
     id: idSchema,
@@ -51,7 +52,8 @@ export type CursorScope =
   | 'customer-favorites'
   | 'sales'
   | 'employees'
-  | 'admin-cash-sessions';
+  | 'admin-cash-sessions'
+  | 'admin-orders';
 export function decodeCursor(
   token: string | undefined,
   scope: CursorScope,

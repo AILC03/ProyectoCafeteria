@@ -107,15 +107,26 @@ afterEach(() => {
 });
 
 describe('Terminal POS (TASK-14)', () => {
-  test('blocks order taking until the cashier opens their own caja', async () => {
-    server.use(http.get('/api/v1/cash-sessions/current', () => HttpResponse.json({ data: null })));
+  test('lets the cashier open their own caja before taking orders', async () => {
+    server.use(
+      http.get('/api/v1/cash-sessions/current', () => HttpResponse.json({ data: null })),
+      http.post('/api/v1/cash-sessions', () => HttpResponse.json({ data: openCashSession }, { status: 201 })),
+    );
     renderPos();
 
-    expect(await screen.findByText('No hay caja abierta.')).toBeInTheDocument();
+    const product = await screen.findByRole('button', { name: /Personalizar.*Latte/ });
+    expect(await screen.findByRole('heading', { name: 'Caja cerrada' })).toBeInTheDocument();
     expect(
       await screen.findByText(/La toma de órdenes está bloqueada hasta que haya una caja abierta/),
     ).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /Personalizar.*Latte/ })).toBeDisabled();
+    expect(product).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Fondo inicial (MXN)'), { target: { value: '500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir caja' }));
+
+    const closeButton = await screen.findByRole('button', { name: 'Cerrar caja' });
+    await waitFor(() => expect(closeButton).toBeEnabled());
+    await waitFor(() => expect(product).toBeEnabled());
   });
 
   test('closes the caja from POS and blocks ordering afterwards', async () => {

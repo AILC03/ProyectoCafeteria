@@ -495,10 +495,10 @@ export function PosPage() {
 
         <section className="pos-cash-card" aria-labelledby="pos-cash-close-title">
           <div className="pos-cash-copy">
-            <h2 id="pos-cash-close-title">Cerrar caja</h2>
-            <p className="field-hint">Finaliza el turno cuando termines de cobrar.</p>
+            <h2 id="pos-cash-close-title">Caja del turno</h2>
+            <p className="field-hint">Abre tu caja para tomar órdenes o finaliza el turno al terminar.</p>
           </div>
-          <CashSessionPanel mode="close-only" onSessionChange={handleCashSession} />
+          <CashSessionPanel mode="close-only" allowOpen onSessionChange={handleCashSession} />
         </section>
       </div>
 

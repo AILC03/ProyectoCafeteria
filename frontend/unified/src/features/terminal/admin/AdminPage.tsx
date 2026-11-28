@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { formatMxnCents } from '../../../shared/utils/money';
 import { DashboardSummary } from './dashboard/DashboardSummary';
 import { AdminCashPage } from './cash/AdminCashPage';
+import { AdminOrdersPage } from './orders/AdminOrdersPage';
 import { SessionSettings } from './SessionSettings';
 import {
   deleteAdmin, formatAdminError, formatAdminMutationError, getConfiguration, isUncertainAdminMutation,
@@ -278,6 +279,7 @@ export function AdminPage() {
   const section = location.pathname.split('/').filter(Boolean)[2];
   const configuration = section === 'configuracion';
   const cash = section === 'caja';
+  const orders = section === 'pedidos';
   const kind: AdminKind | 'dashboard' = section === 'catalogo' ? 'products'
     : section === 'categorias' ? 'categories' : section === 'grupos' ? 'option-groups'
       : section === 'valores' ? 'option-values' : section === 'personal' ? 'employees' : 'dashboard';
@@ -290,6 +292,7 @@ export function AdminPage() {
           <ul>
             <li><NavLink end to="/terminal/administracion">Inicio</NavLink></li>
             <li><NavLink to="/terminal/historial">Ventas</NavLink></li>
+            <li><NavLink to="/terminal/administracion/pedidos">Pedidos</NavLink></li>
             <li><NavLink to="/terminal/administracion/caja">Caja</NavLink></li>
           </ul>
         </div>
@@ -315,6 +318,8 @@ export function AdminPage() {
       <h1 id="admin-title" ref={heading} tabIndex={-1}>Administración</h1>
       {configuration ? (
         <SessionSettings />
+      ) : orders ? (
+        <AdminOrdersPage />
       ) : cash ? (
         <AdminCashPage />
       ) : kind === 'dashboard' ? (

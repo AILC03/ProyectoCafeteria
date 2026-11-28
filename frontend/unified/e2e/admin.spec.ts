@@ -17,6 +17,25 @@ const employee = { id: '3', name: 'María', username: 'maria_3', role: 'CAJERO',
 const group = { id: '4', name: 'Tamaño', pricingScope: 'GLOBAL', deletedAt: null };
 const value = { id: '5', optionGroupId: '4', name: 'Grande', globalSurchargeCents: '500', isAvailable: true, deletedAt: null };
 const config = { groups: [{ groupId: '4', minSelections: 0, maxSelections: 1, values: [{ valueId: '5' }] }] };
+const adminOrder = {
+  id: '7',
+  folio: 'A000007',
+  source: 'CASHIER',
+  status: 'PENDIENTE_PAGO',
+  paymentMethod: 'CASH',
+  totalCents: '4500',
+  paymentExpiresAt: '2026-11-24T18:30:00.000Z',
+  paidAt: null,
+  readyAt: null,
+  createdAt: '2026-11-24T18:00:00.000Z',
+};
+const adminOrderDetail = {
+  ...adminOrder,
+  customerId: null,
+  guestName: 'Ana',
+  readyByEmployeeId: null,
+  items: [{ id: '1', productId: '2', productName: 'Café', basePriceCents: '4500', unitPriceCents: '4500', quantity: 1, lineTotalCents: '4500', options: [] }],
+};
 const sale = {
   id: '9',
   saleNumber: 'V000009',
@@ -103,6 +122,8 @@ async function mock(context: BrowserContext, actor = administrator) {
     if (path === '/api/v1/admin/dashboard/category-participation') {
       return json({ data: categoryParticipationForUrl(request.url()) });
     }
+    if (path === '/api/v1/admin/orders') return json({ data: [adminOrder], page: { limit: 20, nextCursor: null } });
+    if (path === '/api/v1/orders/7') return json({ data: adminOrderDetail });
     if (path === '/api/v1/cash-sessions/current') return json({ data: null });
     if (path === '/api/v1/sales') return json({ data: [sale], page: { limit: 5, nextCursor: null } });
     if (path === '/api/v1/sales/9/ticket') return json({ data: ticket });
@@ -201,6 +222,20 @@ test.describe('TASK-19 administrative workspace', () => {
     await page.getByRole('button', { name: 'Guardar configuración' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Configuración guardada' })).toBeVisible();
     expect(writes).toEqual([{ method: 'PUT', path: '/api/v1/admin/products/2/configuration', body: config, csrf: 'e2e-admin-csrf' }]);
+  });
+
+  test('lists administrative orders and opens an authorized detail without writing', async ({ page, context }) => {
+    const writes = await mock(context);
+    await page.goto('/terminal/administracion/pedidos');
+    await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'A000007' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Pendiente de pago' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /cobrar|cancelar/i })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Detalle' }).click();
+    const detail = page.getByRole('region', { name: 'Pedido A000007' });
+    await expect(detail.getByText('Invitado: Ana')).toBeVisible();
+    await expect(detail.getByText('1 × Café')).toBeVisible();
+    expect(writes).toEqual([]);
   });
 
   test('CAJERO and PREPARACION cannot call administrative routes', async ({ browser }) => {
