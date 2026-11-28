@@ -9,7 +9,7 @@ describe('ProtectedTicket registration QR', () => {
   });
 
   test('renders only a valid registration QR without exposing its payload', () => {
-    render(<ProtectedTicket ticket={{ saleId: '1', saleNumber: 'V000001', orderFolio: 'A000001', soldAt: '2099-01-01T00:00:00.000Z', currency: 'MXN', totalCents: '100', cashReceivedCents: '100', changeCents: '0', items: [], registration: { token, qrPayload: `cafeteria:register:${token}`, expiresAt: '2099-01-02T00:00:00.000Z' } }} />);
+    render(<ProtectedTicket ticket={{ saleId: '1', saleNumber: 'V000001', orderFolio: 'A000001', soldAt: '2099-01-01T00:00:00.000Z', currency: 'MXN', totalCents: '100', cashReceivedCents: '100', changeCents: '0', items: [], registration: { token, qrPayload: `https://demo.test/cliente/registro-ticket#token=${token}`, expiresAt: '2099-01-02T00:00:00.000Z' } }} />);
     expect(screen.getByRole('img', { name: /código qr para registrar/i })).toBeInTheDocument();
     expect(screen.queryByText(token, { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText(/cafeteria:register/i)).not.toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('ProtectedTicket registration QR', () => {
   test('removes the QR when the registration expires while the ticket remains open', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-21T12:00:00.000Z'));
-    render(<ProtectedTicket ticket={{ saleId: '1', saleNumber: 'V000001', orderFolio: 'A000001', soldAt: '2026-11-21T12:00:00.000Z', currency: 'MXN', totalCents: '100', cashReceivedCents: '100', changeCents: '0', items: [], registration: { token, qrPayload: `cafeteria:register:${token}`, expiresAt: '2026-11-21T12:00:01.000Z' } }} />);
+    render(<ProtectedTicket ticket={{ saleId: '1', saleNumber: 'V000001', orderFolio: 'A000001', soldAt: '2026-11-21T12:00:00.000Z', currency: 'MXN', totalCents: '100', cashReceivedCents: '100', changeCents: '0', items: [], registration: { token, qrPayload: `https://demo.test/cliente/registro-ticket#token=${token}`, expiresAt: '2026-11-21T12:00:01.000Z' } }} />);
     expect(screen.getByRole('img', { name: /código qr para registrar/i })).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(1001));
     expect(screen.queryByRole('img', { name: /código qr para registrar/i })).not.toBeInTheDocument();

@@ -8,7 +8,7 @@ const ticket = {
   saleId: '9', saleNumber: 'V000009', orderFolio: 'A000007', soldAt: '2099-01-01T12:00:00.000Z',
   currency: 'MXN', totalCents: '6500', cashReceivedCents: '7000', changeCents: '500',
   items: [{ productName: 'Latte', quantity: 1, unitPriceCents: '6500', lineTotalCents: '6500' }],
-  registration: { purpose: 'CUSTOMER_REGISTRATION', token, qrPayload: `cafeteria:register:${token}`, expiresAt: '2099-01-02T12:00:00.000Z' },
+  registration: { purpose: 'CUSTOMER_REGISTRATION', token, qrPayload: `https://demo.test/cliente/registro-ticket#token=${token}`, expiresAt: '2099-01-02T12:00:00.000Z' },
 };
 
 type Mode = 'success' | 'empty' | 'forbidden' | 'not-found' | 'paged' | 'stripe';

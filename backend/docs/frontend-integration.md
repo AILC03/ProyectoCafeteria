@@ -484,7 +484,7 @@ rutas supuestas ni asumir servicios remotos activos.
 
 ## 11. Registro QR de ticket — AUTH-02 (local, pendiente revisión/integración)
 
-1. Escanear `cafeteria:register:<token>` del ticket; enviar solo `<token>` original.
+1. Escanear la URL `.../cliente/registro-ticket#token=<token>` del ticket; el frontend extrae solo `<token>`. También se acepta pegar el prefijo legado `cafeteria:register:<token>`.
    No confundir con QR de cobro ni ticket digital. No ponerlo en URL, logs,
    analytics, localStorage ni mensajes de error; conservarlo solo en memoria.
 2. El flujo es de invitado: sin cookies de acceso/refresh. Si hay sesión, cerrar

@@ -86,7 +86,12 @@ schemas.RegistrationQr = object({
     description:
       '32 bytes aleatorios. Solo registro futuro, no credencial de lectura ni pago. No registrar ni persistir en frontend.',
   },
-  qrPayload: { type: 'string', pattern: '^cafeteria:register:[A-Za-z0-9_-]{43}$' },
+  qrPayload: {
+    type: 'string',
+    pattern: '^https?://[^#\\s]+/cliente/registro-ticket#token=[A-Za-z0-9_-]{43}$',
+    description:
+      'URL pública del formulario de registro. El token viaja en el fragmento y el frontend debe borrarlo de la barra de direcciones al capturarlo.',
+  },
   expiresAt: date,
 });
 schemas.CashTicket = object({
@@ -303,7 +308,7 @@ operation(
       registration: {
         purpose: 'CUSTOMER_REGISTRATION',
         token: 'A'.repeat(43),
-        qrPayload: `cafeteria:register:${'A'.repeat(43)}`,
+        qrPayload: `https://app.example.com/cliente/registro-ticket#token=${'A'.repeat(43)}`,
         expiresAt: '2026-10-27T12:00:00.000Z',
       },
     },

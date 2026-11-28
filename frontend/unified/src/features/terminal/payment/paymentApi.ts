@@ -13,9 +13,21 @@ function record(value: unknown): value is Record<string, unknown> { return value
 function cents(value: unknown): value is string { return typeof value === 'string' && CENTS.test(value); }
 function nullableCents(value: unknown): value is string | null { return value === null || cents(value); }
 function id(value: unknown): value is string { return typeof value === 'string' && ID.test(value); }
+function registrationUrl(payload: string, token: string): boolean {
+  try {
+    const url = new URL(payload);
+    return (url.protocol === 'http:' || url.protocol === 'https:') &&
+      url.username === '' && url.password === '' &&
+      url.pathname === '/cliente/registro-ticket' &&
+      url.search === '' &&
+      url.hash === `#token=${token}`;
+  } catch {
+    return false;
+  }
+}
 function registration(value: unknown): TicketRegistration | null {
   if (value === null || value === undefined) return null;
-  if (!record(value) || value.purpose !== 'CUSTOMER_REGISTRATION' || typeof value.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value.token) || typeof value.qrPayload !== 'string' || value.qrPayload !== `cafeteria:register:${value.token}` || typeof value.expiresAt !== 'string' || !Number.isFinite(Date.parse(value.expiresAt)) || Date.parse(value.expiresAt) <= Date.now()) return null;
+  if (!record(value) || value.purpose !== 'CUSTOMER_REGISTRATION' || typeof value.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value.token) || typeof value.qrPayload !== 'string' || !registrationUrl(value.qrPayload, value.token) || typeof value.expiresAt !== 'string' || !Number.isFinite(Date.parse(value.expiresAt)) || Date.parse(value.expiresAt) <= Date.now()) return null;
   return { token: value.token, qrPayload: value.qrPayload, expiresAt: value.expiresAt };
 }
 

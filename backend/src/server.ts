@@ -54,6 +54,7 @@ const logger = pino({
 });
 async function main() {
   const env = parseEnvironment(process.env);
+  const publicFrontendOrigin = env.PUBLIC_FRONTEND_ORIGIN ?? env.FRONTEND_ORIGIN;
   const auth = authConfiguration(process.env, env.FRONTEND_ORIGIN, env.NODE_ENV === 'production');
   if (env.NODE_ENV === 'production' && (!auth || !env.FRONTEND_ORIGIN.startsWith('https://')))
     throw new Error('Producción requiere claves de autenticación y HTTPS.');
@@ -94,7 +95,12 @@ async function main() {
     ),
     cashService: new CashService(cashRepository),
     paymentsService: new PaymentsService(cashRepository, ticketCipher),
-    ticketsService: new TicketsService(cashRepository, ticketCipher),
+    ticketsService: new TicketsService(
+      cashRepository,
+      ticketCipher,
+      undefined,
+      publicFrontendOrigin,
+    ),
     registrationService: new CustomerRegistrationService(
       new CustomerRegistrationRepository(database),
     ),
@@ -103,7 +109,7 @@ async function main() {
       ? new AccountsService(
           new AccountsRepository(database),
           authService,
-          mailConfiguration(process.env, env.FRONTEND_ORIGIN),
+          mailConfiguration(process.env, publicFrontendOrigin),
         )
       : undefined,
     salesService: new SalesService(new SalesRepository(database)),

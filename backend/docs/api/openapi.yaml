@@ -5281,10 +5281,10 @@ paths:
       description:
         'CAJERO/ADMINISTRADOR únicamente. Ticket JSON imprimible desde snapshots y pago/venta
         CASH coherentes. Invitado pagado: registration contiene token aleatorio un uso, caduca
-        exactamente 24h desde pago; qrPayload es dato para renderizar en frontend, no URL de
-        consulta. Reimpresión no crea/consume/renueva token. Asociado, usado o vencido:
-        registration=null. Nunca expone QR de pago ni acceso digital de invitado, ni implementa
-        endpoint final de registro. No-store, Referrer-Policy:no-referrer; no guardar respuesta
+        exactamente 24h desde pago; qrPayload es la URL pública del formulario de registro con el
+        token en el fragmento (no se envía al servidor al abrir). Reimpresión no crea/consume/renueva
+        token. Asociado, usado o vencido: registration=null. Nunca expone QR de pago ni acceso
+        digital de invitado. No-store, Referrer-Policy:no-referrer; no guardar respuesta
         sensible en logs/cachés/localStorage. FIN-01 también admite venta STRIPE coherente; importes
         de efectivo null en tarjeta. Para Stripe las 24h cuentan desde providerPaidAt. Se conservan
         los permisos previos, sin consulta pública de estado.'
@@ -5330,7 +5330,7 @@ paths:
                   registration:
                     purpose: CUSTOMER_REGISTRATION
                     token: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-                    qrPayload: cafeteria:register:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                    qrPayload: 'https://app.example.com/cliente/registro-ticket#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
                     expiresAt: 2026-10-27T12:00:00.000Z
         '400':
           description: 'VALIDATION_ERROR: campos adicionales, query, ID/clave o importes inválidos.'
@@ -11127,7 +11127,10 @@ components:
             registrar ni persistir en frontend.
         qrPayload:
           type: string
-          pattern: ^cafeteria:register:[A-Za-z0-9_-]{43}$
+          pattern: '^https?://[^#\s]+/cliente/registro-ticket#token=[A-Za-z0-9_-]{43}$'
+          description:
+            URL pública del formulario de registro. El token viaja en el fragmento y el frontend
+            debe borrarlo de la barra de direcciones al capturarlo.
         expiresAt: *a87
       required: &a89
         - purpose

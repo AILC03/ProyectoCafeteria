@@ -2,8 +2,41 @@ import { ApiError, apiFetchNoCsrfReplay } from '../../../shared/api/client';
 
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const phonePattern = /^(?:\+52)?\d{10}$/;
+let pendingRegistrationToken: string | null = null;
 
-export function normalizeRegistrationToken(value: string): string { return value.trim().replace(/^cafeteria:register:/i, ''); }
+export function normalizeRegistrationToken(value: string): string {
+  const text = value.trim();
+  if (/^cafeteria:register:/i.test(text)) return text.replace(/^cafeteria:register:/i, '');
+  try {
+    const url = new URL(text);
+    const token = new URLSearchParams(url.hash.replace(/^#/, '')).get('token');
+    if (token) return token;
+  } catch {
+    // También admite un fragmento pegado directamente: #token=...
+  }
+  if (text.startsWith('#')) {
+    const token = new URLSearchParams(text.slice(1)).get('token');
+    if (token) return token;
+  }
+  return text;
+}
+
+/** Reads the QR token once and keeps it only in memory while the page remounts. */
+export function readRegistrationTokenFromHash(): string {
+  if (pendingRegistrationToken !== null) return pendingRegistrationToken;
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const fromLink = params.get('token');
+  if (!fromLink) return '';
+  pendingRegistrationToken = normalizeRegistrationToken(fromLink);
+  if (window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  return pendingRegistrationToken;
+}
+
+export function clearPendingRegistrationToken(): void {
+  pendingRegistrationToken = null;
+}
 export function normalizeRegistrationPhone(value: string): string { const phone = value.trim(); return /^\d{10}$/.test(phone) ? `+52${phone}` : phone; }
 export function validRegistrationInput(input: { token: string; name: string; phone: string; pin: string }): boolean {
   return tokenPattern.test(input.token) && input.name.trim().length >= 1 && input.name.trim().length <= 120 && [...input.name.trim()].every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127) && phonePattern.test(input.phone) && /^\d{4}$/.test(input.pin);

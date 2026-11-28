@@ -1013,7 +1013,9 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     const registration = ticket.body.data.registration;
     expect(registration.purpose).toBe('CUSTOMER_REGISTRATION');
     expect(/^[A-Za-z0-9_-]{43}$/.test(registration.token)).toBe(true);
-    expect(registration.qrPayload === `cafeteria:register:${registration.token}`).toBe(true);
+    expect(registration.qrPayload).toBe(
+      `http://localhost:5173/cliente/registro-ticket#token=${registration.token}`,
+    );
     expect(
       Date.parse(registration.expiresAt) - Date.parse(paid.body.data.payment.confirmedAt),
     ).toBe(24 * 3600000);

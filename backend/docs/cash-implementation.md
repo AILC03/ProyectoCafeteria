@@ -127,7 +127,7 @@ texto escapado, nunca con innerHTML de datos del catálogo.
 Invitado: un token aleatorio de 32 bytes en `customer_registration_tokens`, hash
 SHA-256, vinculado de forma única a la venta, vence 24h desde pago. Ticket incluye
 `registration:{purpose,token,qrPayload,expiresAt}`. `qrPayload` tiene forma
-`cafeteria:register:<token>`: dato para renderizar QR, **no URL ni endpoint activo**.
+`https://<origen-público>/cliente/registro-ticket#token=<token>`: URL para el QR de registro. El token viaja en el fragmento; el frontend lo captura y lo borra de la barra de direcciones.
 Frontend debe conservarlo únicamente para esa impresión, no en cachés, logs,
 analítica, localStorage ni URL de llamadas backend. Asociado, usado o vencido:
 `registration:null`. Reimprimir repite el mismo token/plazo; no crea, consume ni

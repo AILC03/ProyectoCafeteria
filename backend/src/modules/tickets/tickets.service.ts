@@ -10,6 +10,7 @@ export class TicketsService {
     readonly repository: CashRepository,
     readonly cipher?: TicketCipher,
     readonly now: () => Date = () => new Date(),
+    readonly frontendOrigin = 'http://localhost:5173',
   ) {}
   // Venta existente → orden → pago, compatible con el alta QR de esa compra.
   private async guestReceipt(tx: CashTransaction, id: bigint) {
@@ -144,7 +145,7 @@ export class TicketsService {
         qr = {
           purpose: 'CUSTOMER_REGISTRATION',
           token,
-          qrPayload: `cafeteria:register:${token}`,
+          qrPayload: `${this.frontendOrigin}/cliente/registro-ticket#token=${token}`,
           expiresAt: registration.expiresAt,
         };
       }

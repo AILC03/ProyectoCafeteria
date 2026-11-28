@@ -22,7 +22,7 @@ async function main() {
   process.once('SIGTERM', () => {
     closing = true;
   });
-  const config = mailConfiguration(process.env, env.FRONTEND_ORIGIN);
+  const config = mailConfiguration(process.env, env.PUBLIC_FRONTEND_ORIGIN ?? env.FRONTEND_ORIGIN);
   const from = process.env.MAIL_FROM?.trim();
   let transport: MailTransport | undefined;
   if (from && process.env.BREVO_API_KEY)

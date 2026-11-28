@@ -35,7 +35,7 @@ const ticket = {
   cashReceivedCents: '7000',
   changeCents: '500',
   items: [{ productName: 'Latte', quantity: 1, unitPriceCents: '6500', lineTotalCents: '6500' }],
-  registration: { purpose: 'CUSTOMER_REGISTRATION', token, qrPayload: `cafeteria:register:${token}`, expiresAt: '2099-01-02T12:00:00.000Z' },
+  registration: { purpose: 'CUSTOMER_REGISTRATION', token, qrPayload: `https://demo.test/cliente/registro-ticket#token=${token}`, expiresAt: '2099-01-02T12:00:00.000Z' },
 };
 
 const validPage = { data: [sale], page: { limit: 20, nextCursor: null } };

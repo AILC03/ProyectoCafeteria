@@ -36,14 +36,14 @@ echo [2/5] Preparando PostgreSQL y migraciones...
 cd backend
 call npm.cmd run db:up
 if errorlevel 1 goto error_db
-call npx.cmd prisma migrate deploy
+call node --env-file=.env.docker node_modules/prisma/build/index.js migrate deploy
 if errorlevel 1 goto error_db
 cd ..
 
 echo [3/5] Iniciando Backend API y Worker...
-start "Backend API (3000)" cmd /k "title Backend API && cd /d %~dp0backend && npm.cmd run dev"
+start "Backend API (3000)" cmd /k "title Backend API && cd /d %~dp0backend && node --env-file=.env --env-file=.env.docker --import tsx --watch src/server.ts"
 timeout /t 4 /nobreak >nul
-start "Worker de correo y expiraciones" cmd /k "title Worker && cd /d %~dp0backend && npm.cmd run worker"
+start "Worker de correo y expiraciones" cmd /k "title Worker && cd /d %~dp0backend && node --env-file=.env --env-file=.env.docker --import tsx src/worker/main.ts"
 
 echo [4/5] Iniciando Frontend unificado...
 start "Frontend unificado (5173)" cmd /k "title Frontend unificado && cd /d %~dp0frontend\unified && npm.cmd run dev"

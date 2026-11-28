@@ -16,7 +16,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800
     test(`HYB-11 thermal receipt ${mode} ${viewport.width}x${viewport.height} (unapproved)`, async ({ browser }, info) => {
       const stripe = mode === 'stripe';
       const sale = stripe ? { ...baseSale, method: 'STRIPE', totalCents: '3500' } : baseSale;
-      const registration = stripe ? null : { purpose: 'CUSTOMER_REGISTRATION', token, qrPayload: `cafeteria:register:${token}`, expiresAt: mode === 'expired' ? '2000-01-01T00:00:00.000Z' : '2099-01-02T12:00:00.000Z' };
+      const registration = stripe ? null : { purpose: 'CUSTOMER_REGISTRATION', token, qrPayload: `https://demo.test/cliente/registro-ticket#token=${token}`, expiresAt: mode === 'expired' ? '2000-01-01T00:00:00.000Z' : '2099-01-02T12:00:00.000Z' };
       const ticket = { ...baseTicket, totalCents: sale.totalCents, cashReceivedCents: stripe ? null : '7000', changeCents: stripe ? null : '500', registration };
       const context = await createIsolatedContext(browser, {
         viewport, actor: { ...SYNTHETIC_ACTORS.CAJERO, id: '2' },

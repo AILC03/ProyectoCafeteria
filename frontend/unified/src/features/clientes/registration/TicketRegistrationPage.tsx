@@ -1,13 +1,17 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession, useSessionManager } from '../../../shared/auth/SessionProvider';
 import { invalidateCsrfToken } from '../../../shared/api/client';
-import { formatRegistrationError, normalizeRegistrationPhone, normalizeRegistrationToken, registerTicketCustomer, validRegistrationInput } from './registrationApi';
+import { formatRegistrationError, normalizeRegistrationPhone, normalizeRegistrationToken, readRegistrationTokenFromHash, clearPendingRegistrationToken, registerTicketCustomer, validRegistrationInput } from './registrationApi';
 
 export function TicketRegistrationPage() {
   const session = useSession(); const manager = useSessionManager();
   const [token, setToken] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [pin, setPin] = useState(''); const [confirm, setConfirm] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [done, setDone] = useState(false);
-  async function sendRegistration(): Promise<void> { if (manager.getSnapshot().status !== 'anonymous') return; const input = { token: normalizeRegistrationToken(token), name: name.trim(), phone: normalizeRegistrationPhone(phone), pin }; setBusy(true); setError(null); try { await registerTicketCustomer(input); setDone(true); } catch (reason) { setError(formatRegistrationError(reason)); } finally { setBusy(false); } }
+  useEffect(() => {
+    const fromLink = readRegistrationTokenFromHash();
+    if (fromLink) setToken(fromLink);
+  }, []);
+  async function sendRegistration(): Promise<void> { if (manager.getSnapshot().status !== 'anonymous') return; const input = { token: normalizeRegistrationToken(token), name: name.trim(), phone: normalizeRegistrationPhone(phone), pin }; setBusy(true); setError(null); try { await registerTicketCustomer(input); clearPendingRegistrationToken(); setDone(true); } catch (reason) { setError(formatRegistrationError(reason)); } finally { setBusy(false); } }
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> { event.preventDefault(); const input = { token: normalizeRegistrationToken(token), name: name.trim(), phone: normalizeRegistrationPhone(phone), pin }; if (!validRegistrationInput(input)) { setError('Revisa el código, nombre, teléfono de 10 dígitos y NIP de 4 dígitos.'); return; } if (session.status === 'authenticated' || session.status === 'pin-change-required') { setConfirm(true); return; } if (session.status !== 'anonymous') { setError('Espera a que se resuelva la sesión antes de registrar la cuenta.'); return; } await sendRegistration(); }
   async function logoutThenRegister(): Promise<void> { setBusy(true); setError(null); if (!await manager.logout({ preserveLocation: true })) { setBusy(false); setError('No fue posible cerrar la sesión actual. El registro no se envió.'); return; } invalidateCsrfToken(); setConfirm(false); setBusy(false); }
   if (done) return <section aria-labelledby="registration-title" className="registration-page"><h1 id="registration-title">Cuenta creada</h1><p role="status">Tu cuenta fue registrada. Inicia sesión para continuar.</p><Link to="/cliente/iniciar-sesion">Iniciar sesión</Link></section>;

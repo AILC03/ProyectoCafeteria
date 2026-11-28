@@ -3,6 +3,8 @@
 Documenta cómo funcionan la impresión de tickets en el POS y el registro de clientes por ticket,
 así como la **brecha crítica de tokens** detectada entre `TKT-02`, `CASH-02` y `AUTH-02`.
 
+> **Actualización 2026-11-28:** el `qrPayload` del ticket ya no es `cafeteria:register:<token>`. Ahora es una URL pública `.../cliente/registro-ticket#token=<token>` y el frontend limpia el fragmento al capturarlo. Ver [TICKET-QR-REGISTRATION.md](../../PRODUCTION-READINESS-SPEC/TICKET-QR-REGISTRATION.md).
+
 ## 1. Qué existe actualmente en el frontend
 
 ### Impresión de ticket térmico (`frontend/empleados/src/components/ReceiptModal.jsx`)
