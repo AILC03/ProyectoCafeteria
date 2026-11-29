@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import { CashSessionPanel } from '../../cash/CashSessionPanel';
 import {
@@ -19,6 +20,13 @@ import {
   type AdminCashSession,
   type AdminCashStatus,
 } from './cashAdminApi';
+import {
+  ADMIN_SECTION_PARAM,
+  ADMIN_SPACES,
+  adminSectionHref,
+  resolveAdminSection,
+} from '../navigation/adminSections';
+import { SectionNav } from '../navigation/SectionNav';
 
 type StatusFilter = '' | AdminCashStatus;
 type DifferenceFilter = '' | AdminCashDifference;
@@ -60,31 +68,18 @@ function SummaryCard({ label, value, tone }: { label: string; value: string; ton
 
 type CashView = 'history' | 'turn';
 
-function CashViewTabs({ view, onChange }: { view: CashView; onChange: (view: CashView) => void }) {
-  return (
-    <nav className="admin-cash-tabs" aria-label="Vistas de caja">
-      <button
-        type="button"
-        aria-pressed={view === 'history'}
-        className={view === 'history' ? 'active' : ''}
-        onClick={() => onChange('history')}
-      >
-        Historial de caja
-      </button>
-      <button
-        type="button"
-        aria-pressed={view === 'turn'}
-        className={view === 'turn' ? 'active' : ''}
-        onClick={() => onChange('turn')}
-      >
-        Caja del turno
-      </button>
-    </nav>
-  );
-}
+const CAJA_SPACE = ADMIN_SPACES.caja;
+const CAJA_SECTION_ITEMS = CAJA_SPACE.sections.map((section) => ({
+  id: section.id,
+  label: section.label,
+  href: adminSectionHref(CAJA_SPACE, section.id),
+}));
 
 export function AdminCashPage({ now = () => new Date() }: { now?: () => Date } = {}) {
-  const [view, setView] = useState<CashView>('history');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const resolved = resolveAdminSection(CAJA_SPACE, searchParams);
+  const section = resolved.section;
+  const view: CashView = section === 'turno' ? 'turn' : 'history';
   const [period, setPeriod] = useState<PeriodRange>(() => defaultPeriod(now()));
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -98,6 +93,14 @@ export function AdminCashPage({ now = () => new Date() }: { now?: () => Date } =
   const [filterError, setFilterError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminCashSession | null>(null);
   const request = useRef(0);
+
+  // Una sección desconocida se normaliza con reemplazo: sin bucle en el historial.
+  useEffect(() => {
+    if (!resolved.invalid) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(ADMIN_SECTION_PARAM);
+    setSearchParams(next, { replace: true });
+  }, [resolved.invalid, searchParams, setSearchParams]);
 
   useEffect(() => {
     const id = request.current + 1;
@@ -193,7 +196,11 @@ export function AdminCashPage({ now = () => new Date() }: { now?: () => Date } =
             Abre, consulta o cierra la caja activa. El servidor confirma cada importe.
           </p>
         </header>
-        <CashViewTabs view={view} onChange={setView} />
+        <SectionNav
+          ariaLabel={CAJA_SPACE.navLabel}
+          items={CAJA_SECTION_ITEMS}
+          activeId={section}
+        />
         <CashSessionPanel />
       </section>
     );
@@ -213,7 +220,11 @@ export function AdminCashPage({ now = () => new Date() }: { now?: () => Date } =
         </p>
       </header>
 
-      <CashViewTabs view={view} onChange={setView} />
+      <SectionNav
+        ariaLabel={CAJA_SPACE.navLabel}
+        items={CAJA_SECTION_ITEMS}
+        activeId={section}
+      />
 
       <form
         className="admin-cash-filters"

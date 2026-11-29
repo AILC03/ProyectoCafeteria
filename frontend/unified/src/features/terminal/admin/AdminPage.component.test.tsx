@@ -149,7 +149,7 @@ describe('administrative workspace (TASK-19)', () => {
     expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument();
     expect(requested).toContain('admin-cash');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Caja del turno' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Secciones de caja' })).getByRole('link', { name: 'Caja del turno' }));
     expect(await screen.findByRole('heading', { name: 'Caja del turno' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Caja cerrada' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Abrir caja' })).toBeInTheDocument();

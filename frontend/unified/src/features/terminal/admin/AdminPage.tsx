@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { centsToPesosInput, formatMxnCents, parsePesosToCents } from '../../../shared/utils/money';
 import { DashboardSummary } from './dashboard/DashboardSummary';
 import { AdminCashPage } from './cash/AdminCashPage';
+import { clearAdminContext } from './navigation/adminSections';
 import { AdminOrdersPage } from './orders/AdminOrdersPage';
 import { AdminCustomersPage } from './customers/AdminCustomersPage';
 import { SessionSettings } from './SessionSettings';
@@ -444,6 +445,9 @@ export function AdminPage() {
     : section === 'categorias' ? 'categories' : section === 'grupos' ? 'option-groups'
       : section === 'valores' ? 'option-values' : section === 'personal' ? 'employees' : 'dashboard';
   useEffect(() => { heading.current?.focus(); }, [location.pathname]);
+  // Al salir del área administrativa (logout, cambio de actor o ruta) se pierde
+  // el contexto en memoria; no hay persistencia de datos privados.
+  useEffect(() => clearAdminContext, []);
   return <div className="terminal-admin terminal-admin-shell">
     <aside className="admin-sidebar">
       <nav aria-label="Secciones administrativas">

@@ -1,11 +1,21 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { invalidateCsrfToken, setCsrfToken } from '../../../../shared/api/client';
 import { server } from '../../../../test/server';
+import { SessionProvider } from '../../../../shared/auth/SessionProvider';
 import { AdminCashPage } from './AdminCashPage';
 
 const fixedNow = () => new Date('2026-11-27T18:00:00.000Z');
+
+function renderCash(path = '/terminal/administracion/caja') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AdminCashPage now={fixedNow} />
+    </MemoryRouter>,
+  );
+}
 
 const session = {
   id: '7',
@@ -47,7 +57,7 @@ describe('Administración → Caja', () => {
         return HttpResponse.json({ data: [session], summary, page: { limit: 20, nextCursor: null } });
       }),
     );
-    render(<AdminCashPage now={fixedNow} />);
+    renderCash();
 
     expect(await screen.findByRole('heading', { name: 'Historial de caja' })).toBeInTheDocument();
     expect(await screen.findByText('Faltante total')).toBeInTheDocument();
@@ -65,7 +75,7 @@ describe('Administración → Caja', () => {
         HttpResponse.json({ data: [session], summary, page: { limit: 20, nextCursor: null } }),
       ),
     );
-    render(<AdminCashPage now={fixedNow} />);
+    renderCash();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Detalle' }));
     const detail = screen.getByRole('region', { name: 'Caja #7' });
@@ -92,7 +102,7 @@ describe('Administración → Caja', () => {
         }),
       ),
     );
-    render(<AdminCashPage now={fixedNow} />);
+    renderCash();
     expect(
       await screen.findByText('No hay cajas que coincidan con el periodo y los filtros.'),
     ).toBeInTheDocument();
@@ -104,7 +114,59 @@ describe('Administración → Caja', () => {
         HttpResponse.json({ data: [session], summary, page: { limit: 20, nextCursor: null, extra: true } }),
       ),
     );
-    render(<AdminCashPage now={fixedNow} />);
+    renderCash();
     expect(await screen.findByRole('alert')).toHaveTextContent(/no se puede verificar/i);
+  });
+
+  test('la sección activa viene de la URL y se marca con aria-current', async () => {
+    server.use(
+      http.get('/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: {
+            id: '1',
+            name: 'Ana',
+            role: 'ADMINISTRADOR',
+            accountType: 'STAFF',
+            mustChangePin: false,
+          },
+        }),
+      ),
+      http.get('/api/v1/auth/csrf', () => HttpResponse.json({ data: { csrfToken: 'test' } })),
+      http.get('/api/v1/admin/cash-sessions', () =>
+        HttpResponse.json({ data: [], summary, page: { limit: 20, nextCursor: null } }),
+      ),
+      http.get('/api/v1/cash-sessions/current', () => HttpResponse.json({ data: null })),
+    );
+    render(
+      <MemoryRouter initialEntries={['/terminal/administracion/caja?vista=turno']}>
+        <SessionProvider>
+          <AdminCashPage now={fixedNow} />
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Caja del turno' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Secciones de caja' });
+    expect(within(nav).getByRole('link', { name: 'Caja del turno' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.queryByRole('heading', { name: 'Historial de caja' })).not.toBeInTheDocument();
+  });
+
+  test('una sección desconocida vuelve a Historial sin mostrar otro contenido', async () => {
+    server.use(
+      http.get('/api/v1/admin/cash-sessions', () =>
+        HttpResponse.json({ data: [], summary, page: { limit: 20, nextCursor: null } }),
+      ),
+    );
+    renderCash('/terminal/administracion/caja?vista=no-existe');
+
+    expect(await screen.findByRole('heading', { name: 'Historial de caja' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Caja del turno' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Historial de caja' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });
