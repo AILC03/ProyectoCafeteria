@@ -18,7 +18,7 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-09 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-09/](evidence/da2-09/), pruebas abajo |
 | DA2-10–12 | Implementadas; revisión independiente pendiente | 2026-11-28 | [evidence/da2-10-12/](evidence/da2-10-12/), pruebas abajo |
 | DA2-13 | Verificación automática completa; revisión y aceptación humanas pendientes | 2026-11-28 | [evidence/da2-13/verification.md](evidence/da2-13/verification.md) |
-| DA2-14 | No iniciada — requiere entorno live autorizado | — | — |
+| DA2-14 | Live ejecutada; revisión independiente y aceptación humana pendientes | 2026-11-28 | [evidence/da2-14/verification.md](evidence/da2-14/verification.md) |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -632,4 +632,48 @@ Sigue **pendiente** la revisión independiente formal, la aceptación visual hum
 - Revisión técnica independiente: **pendiente**.
 - Revisión visual independiente: **pendiente**.
 - Aceptación humana: **pendiente**.
+
+## DA2-14 — Conciliación live, Electron y aceptación final
+
+### Alcance ejecutado
+
+- Backend de ensayo temporal contra PostgreSQL local `cafeteria-local-postgres-1`, base `cafeteria_da_e2_07`. No se tocó `ProyectoCafeteria` ni datos de negocio.
+- Manifiesto temporal externo `da214-manifest.json`, generado con consultas SQL de solo lectura (resumen, ranking y categorías) y credenciales QA existentes; no se versiona ni se imprimió.
+- Nueva suite `e2e-live/dashboard-da2-acceptance.spec.ts`, separada de las suites históricas E1/E2.
+- Ejecución con Vite proxy temporal a `localhost:3100`; sin mocks, interceptores, escrituras de catálogo/ventas ni cambios de cookies.
+
+### Cobertura ejecutada
+
+- Inicio: resumen contra oráculo SQL, cuatro gráficas, `method=CASH` en URL y recarga; `/cash-sessions/current` conserva el mismo `id` antes/después del cambio de periodo.
+- Ventas: selector importe/tickets/unidades, 24 intervalos horarios, cambio a día con una fila, totales conciliados y ticket reimpreso sin escrituras.
+- Productos: ranking top 5 contra SQL y Sin movimiento con universo del backend.
+- Categorías: participación contra denominador, IDs, nombres y totales SQL.
+- CSV: ventas en rango amplio con más de una página visible y las cuatro exportaciones analíticas.
+- Permisos: ADMINISTRADOR 200; CAJERO y PREPARACIÓN 403; anónimo 401.
+- Electron: `/terminal` con `terminalOnly`, sin `require`, y navegación administrativa real tras login.
+
+### Comandos y resultados
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run test:e2e:live -- dashboard-da2-acceptance.spec.ts` | **6/6 aprobadas** |
+| `npm.cmd run lint` | OK |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run test` | **895 pruebas / 70 archivos** |
+| `npm.cmd run test:e2e` | **124/124** |
+| `npm.cmd run build` | OK |
+| `git diff --check` | OK |
+
+### Limitaciones
+
+- Dataset local sintético/autorizado; no acredita producción.
+- No se indujeron 429/503, DTO inválido live, expiración/refresh ni caos.
+- Las suites live históricas E1/E2 no se ejecutan con el manifiesto DA2-14.
+- No se empaquetó ni desplegó Electron.
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana final: **pendiente**. La corrida automática no la sustituye.
 
