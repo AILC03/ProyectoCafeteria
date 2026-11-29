@@ -41,6 +41,19 @@ const detail = {
   ],
 };
 
+const adminTicket = {
+  saleId: '9',
+  saleNumber: 'V000009',
+  orderFolio: 'A000007',
+  soldAt: '2026-11-27T18:01:00.000Z',
+  currency: 'MXN',
+  totalCents: '6500',
+  cashReceivedCents: '7000',
+  changeCents: '500',
+  items: [{ productName: 'Latte', quantity: 1, unitPriceCents: '6500', lineTotalCents: '6500' }],
+  registration: null,
+};
+
 beforeEach(() => setCsrfToken('admin-test'));
 afterEach(() => {
   invalidateCsrfToken();
@@ -83,6 +96,24 @@ describe('Administración → Pedidos', () => {
     expect(within(region).getByText('Invitado: Ana')).toBeInTheDocument();
     expect(within(region).getByText('1 × Latte')).toBeInTheDocument();
     expect(within(region).getByText('Tamaño: Grande')).toBeInTheDocument();
+  });
+
+  test('muestra el ticket administrativo sin QR ni acciones de cobro', async () => {
+    server.use(
+      http.get('/api/v1/admin/orders', () =>
+        HttpResponse.json({ data: [order], page: { limit: 20, nextCursor: null } }),
+      ),
+      http.get('/api/v1/orders/7', () => HttpResponse.json({ data: detail })),
+      http.get('/api/v1/admin/orders/7/ticket', () => HttpResponse.json({ data: adminTicket })),
+    );
+    render(<AdminOrdersPage now={fixedNow} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Detalle' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver ticket' }));
+    expect((await screen.findAllByRole('heading', { name: 'Ticket V000009' })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('img', { name: /código qr para registrar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Imprimir ticket' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cobrar/i })).not.toBeInTheDocument();
   });
 
   test('sin pedidos muestra un estado vacío verificable', async () => {

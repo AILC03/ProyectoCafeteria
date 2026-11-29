@@ -25,6 +25,29 @@
 .terminal-layout .cash-qr-manual button:not(.secondary-button) { min-height: 48px; border-radius: 12px; background: #0f172a; border-color: #0f172a; font-weight: 700; }
 .terminal-layout .payment-items { display: grid; gap: .35rem; margin: 0; padding-left: 1.25rem; color: #334155; }
 
+/* Short confirmation modal after a sale; the full receipt is print-only. */
+.sale-completed-dialog { display: grid; gap: 1rem; width: min(100%, 30rem); padding: 1.5rem; background: #fff; border-radius: 18px; }
+.sale-completed-summary { display: grid; justify-items: center; gap: .35rem; padding: 1rem; border-radius: 14px; background: #ecfdf5; color: #065f46; text-align: center; }
+.sale-completed-check { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin: 0; border-radius: 999px; background: #059669; color: #fff; font-size: 1.4rem; font-weight: 800; }
+.sale-completed-message { margin: 0 !important; font-size: 1.15rem; font-weight: 800; }
+.sale-completed-summary dl { display: grid; gap: .35rem; width: 100%; margin: .5rem 0 0; }
+.sale-completed-summary dl div { display: flex; justify-content: space-between; gap: 1rem; padding-top: .35rem; border-top: 1px solid #a7f3d0; }
+.sale-completed-summary dt { color: #047857; }
+.sale-completed-summary dd { margin: 0; font-weight: 800; }
+.sale-completed-actions { display: flex; justify-content: flex-end; gap: .75rem; flex-wrap: wrap; }
+.sale-completed-actions button { min-height: 44px; }
+.sale-completed-ticket-view { display: grid; gap: 1rem; max-height: min(70vh, 36rem); overflow: auto; }
+.sale-completed-ticket-view .protected-ticket { width: 100%; max-width: 100%; border-color: #cbd5e1; }
+.sale-completed-print { display: none; }
+.sale-completed-print .protected-ticket { width: 72mm; max-width: 100%; padding: 2mm; border: 0; border-radius: 0; box-shadow: none; color: #000; }
+.sale-completed-print .protected-ticket > button { display: none; }
+@media print {
+  body.sale-completed-print-mode * { visibility: hidden; }
+  body.sale-completed-print-mode .sale-completed-print,
+  body.sale-completed-print-mode .sale-completed-print * { visibility: visible; }
+  body.sale-completed-print-mode .sale-completed-print { display: block; position: absolute; inset: 0 auto auto 0; width: 72mm; }
+}
+
 /* Embedded panel inside POS: keep the same secure checkout without page-level chrome. */
 .terminal-layout .cash-payment-panel { display: grid; gap: 1rem; min-width: 0; }
 .terminal-layout .cash-payment-panel .payment-checkout-card { width: 100%; box-shadow: none; }

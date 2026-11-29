@@ -57,6 +57,15 @@ describe.skipIf(!target)('AUTH-02: CASH real, HTTP y PostgreSQL aislado', () => 
       .set('X-CSRF-Token', csrf)
       .send(input);
   }
+  function validate(token: string) {
+    const csrf = auth.tokens.csrf('pre');
+    return request(app)
+      .post('/api/v1/customer-registration/ticket/validate')
+      .set('Origin', origin)
+      .set('Cookie', `caf_csrf=${csrf}`)
+      .set('X-CSRF-Token', csrf)
+      .send({ token });
+  }
   async function paid(withOptions = false) {
     const csrf = auth.tokens.csrf('pre');
     const result = await request(app)
@@ -241,6 +250,19 @@ describe.skipIf(!target)('AUTH-02: CASH real, HTTP y PostgreSQL aislado', () => 
     expect(logs.join('')).not.toContain(customer.pinHash!);
     const login = await auth.login('customer', input.phone, input.pin, 'registration-test');
     expect(login.user.id).toBe(customer.id.toString());
+  });
+  it('valida el token sin consumirlo y lo rechaza después del alta', async () => {
+    const purchase = await paid();
+    const response = await validate(purchase.token);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { valid: true } });
+    const stored = await db.customerRegistrationToken.findUniqueOrThrow({
+      where: { saleId: purchase.saleId },
+    });
+    expect(stored.usedAt).toBeNull();
+    expect(stored.usedByCustomerId).toBeNull();
+    expect((await post(body(purchase.token))).status).toBe(201);
+    expect((await validate(purchase.token)).body.code).toBe('REGISTRATION_TOKEN_USED');
   });
   it('token inexistente no permite alta', async () => {
     const count = await db.user.count();

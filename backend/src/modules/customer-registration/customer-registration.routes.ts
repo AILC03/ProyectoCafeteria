@@ -27,17 +27,26 @@ export function customerRegistrationRoutes(
       throw forbidden();
     next();
   };
+  const registrationLimit = rateLimit({
+    windowMs: 60000,
+    limit: requestLimit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_request, _response, next) =>
+      next(new HttpProblem(429, 'REGISTRATION_RATE_LIMITED', 'Límite de solicitudes')),
+  });
+  router.post(
+    '/customer-registration/ticket/validate',
+    noStore,
+    registrationLimit,
+    guestOnly,
+    csrf(auth),
+    customerRegistrationController(service).validate,
+  );
   router.post(
     '/customer-registration/ticket',
     noStore,
-    rateLimit({
-      windowMs: 60000,
-      limit: requestLimit,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      handler: (_request, _response, next) =>
-        next(new HttpProblem(429, 'REGISTRATION_RATE_LIMITED', 'Límite de solicitudes')),
-    }),
+    registrationLimit,
     guestOnly,
     csrf(auth),
     customerRegistrationController(service).register,

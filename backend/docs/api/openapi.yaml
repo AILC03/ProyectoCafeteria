@@ -3796,6 +3796,58 @@ paths:
               items:
                 - productId: '1'
                   quantity: 1
+  /api/v1/admin/orders/{id}/ticket:
+    get:
+      tags:
+        - Orders
+      operationId: getAdminOrderTicket
+      summary: Ver ticket de una orden pagada para reimpresión administrativa
+      description:
+        'Solo ADMINISTRADOR. Resuelve la venta de la orden y reutiliza el ticket protegido
+        de solo lectura. No cobra, no cancela, no reemite tokens y no modifica estados.
+        La respuesta omite registration para que la reimpresión administrativa no incluya
+        el QR de alta de cliente. Cache-Control:no-store, Referrer-Policy:no-referrer.'
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+      responses:
+        '200':
+          description: Ticket de la venta asociada; registration siempre null.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CashTicket'
+                required:
+                  - data
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Orden o venta no encontrada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/orders/{id}:
     get:
       tags:
@@ -5386,6 +5438,82 @@ paths:
           description:
             'DEPENDENCY_UNAVAILABLE: también clave de ticket ausente/inválida o cifrado no
             recuperable.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/customer-registration/ticket/validate:
+    post:
+      tags:
+        - CustomerRegistration
+      operationId: validateTicketRegistration
+      summary: Validar si un ticket permite acceso al formulario de registro
+      description:
+        'Público para invitado con Origin exacto y CSRF prelogin. No consume el token ni crea
+        cuenta; comprueba token no usado, vigencia, pago/venta coherentes y que la compra
+        siga siendo elegible. Mantiene el token fuera de la URL visible y de la interfaz;
+        el formulario solo se muestra tras una respuesta válida. Rate limit, no-store y
+        Referrer-Policy:no-referrer. No inicia sesión.'
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  pattern: ^[A-Za-z0-9_-]{43}$
+            example:
+              token: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      responses:
+        '200':
+          description: Ticket elegible; no se consume el token.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [valid]
+                    properties:
+                      valid:
+                        type: boolean
+                        enum: [true]
+        '403':
+          description: ORIGIN_NOT_ALLOWED / CSRF_INVALID / sesión de personal o cliente activa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: REGISTRATION_TOKEN_INVALID
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: REGISTRATION_TOKEN_USED / REGISTRATION_TOKEN_EXPIRED / REGISTRATION_PURCHASE_INELIGIBLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: REGISTRATION_RATE_LIMITED / RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
           content:
             application/problem+json:
               schema:

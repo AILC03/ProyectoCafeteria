@@ -13,6 +13,7 @@ import {
 import {
   formatAdminOrdersError,
   getAdminOrderDetail,
+  getAdminOrderTicket,
   getAdminOrders,
   type AdminOrder,
   type AdminOrderDetail,
@@ -22,6 +23,8 @@ import {
   type AdminOrderStatus,
   type AdminOrdersPage,
 } from './adminOrdersApi';
+import { ProtectedTicket } from '../../payment/ProtectedTicket';
+import type { Ticket } from '../../payment/paymentApi';
 
 type StatusFilter = '' | AdminOrderStatus;
 type SourceFilter = '' | AdminOrderSource;
@@ -68,9 +71,13 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
   const [selected, setSelected] = useState<AdminOrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [ticketLoading, setTicketLoading] = useState(false);
+  const [ticketError, setTicketError] = useState<string | null>(null);
   const request = useRef(0);
   const detailRequest = useRef(0);
   const detailAbort = useRef<AbortController | null>(null);
+  const ticketAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const id = request.current + 1;
@@ -82,6 +89,9 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
     setSelected(null);
     setDetailLoading(false);
     setDetailError(null);
+    setTicket(null);
+    setTicketError(null);
+    setTicketLoading(false);
     const filters: AdminOrderFilter = {
       ...(status === '' ? {} : { status }),
       ...(source === '' ? {} : { source }),
@@ -113,6 +123,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
   }, [period, status, source, method, cursors, index]);
 
   useEffect(() => () => detailAbort.current?.abort(), []);
+  useEffect(() => () => ticketAbort.current?.abort(), []);
 
   function resetPaging(): void {
     setCursors([null]);
@@ -164,6 +175,10 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
 
   async function toggleDetail(order: AdminOrder): Promise<void> {
     detailAbort.current?.abort();
+    ticketAbort.current?.abort();
+    setTicket(null);
+    setTicketError(null);
+    setTicketLoading(false);
     if (selected?.id === order.id) {
       setSelected(null);
       setDetailError(null);
@@ -186,6 +201,23 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
         setDetailError(formatAdminOrdersError(reason));
     } finally {
       if (detailRequest.current === id && !controller.signal.aborted) setDetailLoading(false);
+    }
+  }
+
+  async function openTicket(order: AdminOrder): Promise<void> {
+    if (ticketLoading) return;
+    ticketAbort.current?.abort();
+    const controller = new AbortController();
+    ticketAbort.current = controller;
+    setTicketLoading(true);
+    setTicketError(null);
+    try {
+      const result = await getAdminOrderTicket(order.id, controller.signal);
+      if (!controller.signal.aborted) setTicket(result);
+    } catch (reason) {
+      if (!controller.signal.aborted) setTicketError(formatAdminOrdersError(reason));
+    } finally {
+      if (!controller.signal.aborted) setTicketLoading(false);
     }
   }
 
@@ -372,6 +404,20 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
               </li>
             ))}
           </ul>
+          <div className="admin-orders-ticket-actions">
+            <button type="button" disabled={ticketLoading} onClick={() => { void openTicket(selected); }}>
+              {ticketLoading ? 'Consultando ticket…' : 'Ver ticket'}
+            </button>
+          </div>
+          {ticketError !== null && <p role="alert">{ticketError}</p>}
+          {ticket !== null && (
+            <section className="admin-orders-ticket" aria-labelledby="admin-order-ticket-title">
+              <h4 id="admin-order-ticket-title">Ticket {ticket.saleNumber}</h4>
+              <p className="field-hint">Reimpresión administrativa sin QR de registro.</p>
+              <ProtectedTicket ticket={ticket} showRegistrationQr={false} />
+              <button type="button" className="secondary-button" onClick={() => setTicket(null)}>Cerrar ticket</button>
+            </section>
+          )}
         </section>
       )}
 

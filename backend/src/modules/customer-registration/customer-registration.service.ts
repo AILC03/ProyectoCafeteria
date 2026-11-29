@@ -1,7 +1,10 @@
 import { HttpProblem } from '../../shared/http/problem.js';
 import { digest } from '../auth/auth.tokens.js';
 import { hashCredential } from '../auth/auth.credentials.js';
-import { CustomerRegistrationRepository } from './customer-registration.repository.js';
+import {
+  CustomerRegistrationRepository,
+  type CustomerRegistrationTransaction,
+} from './customer-registration.repository.js';
 import type { TicketRegistrationInput } from './customer-registration.schemas.js';
 
 export const registrationTokenUsed = () =>
@@ -22,44 +25,50 @@ export class CustomerRegistrationService {
     readonly now: () => Date = () => new Date(),
     private hashPin: (pin: string) => Promise<string> = hashCredential,
   ) {}
+  private async eligible(tx: CustomerRegistrationTransaction, rawToken: string) {
+    const token = await tx.lockToken(digest(rawToken));
+    if (!token)
+      throw new HttpProblem(404, 'REGISTRATION_TOKEN_INVALID', 'Código de registro no disponible');
+    if (token.usedAt || token.usedByCustomerId !== null) throw registrationTokenUsed();
+    if (token.expiresAt <= this.now()) throw registrationTokenExpired();
+    const purchase = await tx.lockPurchase(token.saleId);
+    const order = purchase?.order,
+      payment = purchase?.payment;
+    if (
+      !purchase ||
+      !order ||
+      !payment ||
+      order.customerId !== null ||
+      !['EN_PREPARACION', 'LISTO'].includes(order.status) ||
+      !order.paidAt ||
+      order.expiredAt ||
+      payment.status !== 'SUCCEEDED' ||
+      !payment.confirmedAt ||
+      payment.currency !== 'MXN' ||
+      payment.orderId !== order.id ||
+      payment.method !== order.paymentMethod ||
+      payment.amountCents !== purchase.sale.totalCents ||
+      order.totalCents !== purchase.sale.totalCents ||
+      order.paidAt > this.now() ||
+      payment.confirmedAt > this.now()
+    )
+      throw registrationPurchaseIneligible();
+    const deadline = Math.min(
+      token.expiresAt.getTime(),
+      payment.confirmedAt.getTime() + 24 * 3600000,
+    );
+    if (this.now().getTime() >= deadline) throw registrationTokenExpired();
+    return { token, purchase, order, deadline };
+  }
+  async validate(rawToken: string) {
+    return this.repository.transaction(async (tx) => {
+      await this.eligible(tx, rawToken);
+      return { valid: true };
+    });
+  }
   register(input: TicketRegistrationInput) {
     return this.repository.transaction(async (tx) => {
-      const token = await tx.lockToken(digest(input.token));
-      if (!token)
-        throw new HttpProblem(
-          404,
-          'REGISTRATION_TOKEN_INVALID',
-          'Código de registro no disponible',
-        );
-      if (token.usedAt || token.usedByCustomerId !== null) throw registrationTokenUsed();
-      if (token.expiresAt <= this.now()) throw registrationTokenExpired();
-      const purchase = await tx.lockPurchase(token.saleId);
-      const order = purchase?.order,
-        payment = purchase?.payment;
-      if (
-        !purchase ||
-        !order ||
-        !payment ||
-        order.customerId !== null ||
-        !['EN_PREPARACION', 'LISTO'].includes(order.status) ||
-        !order.paidAt ||
-        order.expiredAt ||
-        payment.status !== 'SUCCEEDED' ||
-        !payment.confirmedAt ||
-        payment.currency !== 'MXN' ||
-        payment.orderId !== order.id ||
-        payment.method !== order.paymentMethod ||
-        payment.amountCents !== purchase.sale.totalCents ||
-        order.totalCents !== purchase.sale.totalCents ||
-        order.paidAt > this.now() ||
-        payment.confirmedAt > this.now()
-      )
-        throw registrationPurchaseIneligible();
-      const deadline = Math.min(
-        token.expiresAt.getTime(),
-        payment.confirmedAt.getTime() + 24 * 3600000,
-      );
-      if (this.now().getTime() >= deadline) throw registrationTokenExpired();
+      const { token, purchase, order, deadline } = await this.eligible(tx, input.token);
       await tx.lockPhone(digest(input.phone));
       if (await tx.phoneExists(input.phone)) throw registrationPhoneTaken();
       const roleId = await tx.clientRoleId();

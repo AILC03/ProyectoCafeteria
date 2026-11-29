@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { formatMxnCents } from '../../../shared/utils/money';
 import { clientCartStore, useClientCart } from '../cart/clientCartStore';
 import { useSession, useSessionManager } from '../../../shared/auth/SessionProvider';
@@ -25,6 +26,14 @@ function isSafeImageUrl(url: string | null): url is string {
 export function ClientCatalogPage() {
   const manager = useSessionManager();
   const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [registrationResult, setRegistrationResult] = useState<{ status: 'success' | 'error'; message: string } | null>(() => {
+    const state = location.state as { registrationResult?: { status?: unknown; message?: unknown } } | null;
+    return state?.registrationResult?.status === 'success' || state?.registrationResult?.status === 'error'
+      ? { status: state.registrationResult.status, message: typeof state.registrationResult.message === 'string' ? state.registrationResult.message : '' }
+      : null;
+  });
   const customerId = session.status === 'authenticated' && session.actor.accountType === 'CUSTOMER' && session.actor.role === 'CLIENTE'
     ? session.actor.id : null;
   const orderStore = mobileOrderStoreFor(manager);
@@ -153,6 +162,12 @@ export function ClientCatalogPage() {
         </p>
       </div>
 
+      {registrationResult !== null && (
+        <div className={`client-registration-notice client-registration-notice-${registrationResult.status}`} role={registrationResult.status === 'success' ? 'status' : 'alert'}>
+          <p>{registrationResult.message}</p>
+          <button type="button" className="secondary-button" onClick={() => { setRegistrationResult(null); navigate(location.pathname, { replace: true, state: null }); }}>Cerrar aviso</button>
+        </div>
+      )}
       {cart.notice !== null && <p role="status">{cart.notice}</p>}
       {favoriteNotice !== null && <p role="status">{favoriteNotice}</p>}
 

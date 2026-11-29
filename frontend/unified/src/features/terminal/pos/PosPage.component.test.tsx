@@ -290,8 +290,19 @@ describe('Terminal POS (TASK-14)', () => {
     expect(accept).toBeEnabled();
     fireEvent.click(accept);
 
-    expect(await screen.findByRole('heading', { name: 'Venta completada' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Ticket V000009' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Pago confirmado' })).toBeInTheDocument();
+    const completed = screen.getByRole('dialog', { name: 'Pago confirmado' });
+    expect(within(completed).getByText('Compra confirmada')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pago confirmado' })).toBeInTheDocument();
+    fireEvent.click(document.querySelector('.pos-dialog-backdrop')!);
+    expect(screen.getByRole('dialog', { name: 'Pago confirmado' })).toBeInTheDocument();
+    expect(within(completed).getByRole('button', { name: 'Ver ticket' })).toBeEnabled();
+    fireEvent.click(within(completed).getByRole('button', { name: 'Ver ticket' }));
+    expect(await within(completed).findByRole('heading', { name: 'Ticket V000009' })).toBeInTheDocument();
+    expect(within(completed).getByRole('button', { name: 'Imprimir ticket' })).toBeEnabled();
+    fireEvent.click(within(completed).getByRole('button', { name: 'Aceptar' }));
+    expect(screen.queryByRole('dialog', { name: 'Pago confirmado' })).not.toBeInTheDocument();
     expect(paymentBody).toEqual({ cashSessionId: '1', orderId: '7', cashReceivedCents: '7000' });
     expect(paymentKey).toMatch(/^[0-9a-f-]{36}$/i);
   });

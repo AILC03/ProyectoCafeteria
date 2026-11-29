@@ -59,17 +59,19 @@ export async function sendCashPayment(operation: IdempotentOperation): Promise<C
 }
 
 /** Reads a protected receipt and retains a valid guest-registration QR only in memory. */
-export async function getProtectedTicket(saleId: string): Promise<Ticket> {
-  if (!ID.test(saleId)) throw new TypeError('Venta no válida.');
-  const response = await apiFetch<{ data?: unknown }>(`/sales/${encodeURIComponent(saleId)}/ticket`);
-  const value = response?.data;
-  if (!record(value) || !id(value.saleId) || value.saleId !== saleId || !cents(value.totalCents) || !nullableCents(value.cashReceivedCents) || !nullableCents(value.changeCents) || typeof value.saleNumber !== 'string' || typeof value.orderFolio !== 'string' || typeof value.soldAt !== 'string' || !Number.isFinite(Date.parse(value.soldAt)) || typeof value.currency !== 'string' || !Array.isArray(value.items)) throw new UnverifiableCashPaymentResponseError();
+export function parseTicket(value: unknown, expectedSaleId?: string): Ticket {
+  if (!record(value) || !id(value.saleId) || (expectedSaleId !== undefined && value.saleId !== expectedSaleId) || !cents(value.totalCents) || !nullableCents(value.cashReceivedCents) || !nullableCents(value.changeCents) || typeof value.saleNumber !== 'string' || typeof value.orderFolio !== 'string' || typeof value.soldAt !== 'string' || !Number.isFinite(Date.parse(value.soldAt)) || typeof value.currency !== 'string' || !Array.isArray(value.items)) throw new UnverifiableCashPaymentResponseError();
   const items: Ticket['items'] = [];
   for (const item of value.items) {
     if (!record(item) || typeof item.productName !== 'string' || typeof item.quantity !== 'number' || !Number.isInteger(item.quantity) || item.quantity < 1 || !cents(item.unitPriceCents) || !cents(item.lineTotalCents)) throw new UnverifiableCashPaymentResponseError();
     items.push({ productName: item.productName, quantity: item.quantity, unitPriceCents: item.unitPriceCents, lineTotalCents: item.lineTotalCents });
   }
   return { saleId: value.saleId, saleNumber: value.saleNumber, orderFolio: value.orderFolio, soldAt: value.soldAt, currency: value.currency, totalCents: value.totalCents, cashReceivedCents: value.cashReceivedCents, changeCents: value.changeCents, items, registration: registration(value.registration) };
+}
+export async function getProtectedTicket(saleId: string): Promise<Ticket> {
+  if (!ID.test(saleId)) throw new TypeError('Venta no válida.');
+  const response = await apiFetch<{ data?: unknown }>(`/sales/${encodeURIComponent(saleId)}/ticket`);
+  return parseTicket(response?.data, saleId);
 }
 
 export function shouldRetryCashPayment(error: unknown): boolean { return isUncertainIdempotencyFailure(error) || error instanceof ApiError && error.status === 403 && error.code === 'CSRF_INVALID'; }

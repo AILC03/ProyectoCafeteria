@@ -33,5 +33,11 @@ export function ticketsController(service: TicketsService) {
     if (!token) throw notFound();
     response.json(jsonValue(await service.getGuest(guestTicketTokenSchema.parse(token))));
   };
-  return { get, issueGuest, getGuest };
+  const adminByOrder: RequestHandler = async (request, response) => {
+    emptyInput.parse(request.query);
+    response.json(
+      jsonValue(await service.adminByOrder(principal(response), ticketId.parse(request.params.id))),
+    );
+  };
+  return { get, issueGuest, getGuest, adminByOrder };
 }

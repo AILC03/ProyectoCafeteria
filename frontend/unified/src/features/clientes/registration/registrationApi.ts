@@ -41,6 +41,10 @@ export function normalizeRegistrationPhone(value: string): string { const phone 
 export function validRegistrationInput(input: { token: string; name: string; phone: string; pin: string }): boolean {
   return tokenPattern.test(input.token) && input.name.trim().length >= 1 && input.name.trim().length <= 120 && [...input.name.trim()].every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127) && phonePattern.test(input.phone) && /^\d{4}$/.test(input.pin);
 }
+export async function validateRegistrationTicket(token: string): Promise<void> {
+  const response = await apiFetchNoCsrfReplay<{ data?: { valid?: unknown } }>('/customer-registration/ticket/validate', { method: 'POST', body: { token } });
+  if (response.data?.valid !== true) throw new ApiError(200, 'Acceso de registro no verificable');
+}
 export async function registerTicketCustomer(input: { token: string; name: string; phone: string; pin: string }): Promise<{ customerNumber: string; name: string; phone: string }> {
   const response = await apiFetchNoCsrfReplay<{ data?: { customer?: unknown } }>('/customer-registration/ticket', { method: 'POST', body: input });
   const customer = response.data?.customer;

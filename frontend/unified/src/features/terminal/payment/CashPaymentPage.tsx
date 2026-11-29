@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { PosOrder } from '../pos/posApi';
 import { formatCashQrError, scanCashQr, type ScannedCashOrder } from './cashQrApi';
 import { CashQrScanner } from './CashQrScanner';
@@ -12,6 +12,7 @@ function usableOrder(value: unknown): value is PosOrder {
 
 export function CashPaymentPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const posOrder = usableOrder(location.state) ? location.state : null;
   const [scanned, setScanned] = useState<ScannedCashOrder | null>(null);
   const [scanBusy, setScanBusy] = useState(false);
@@ -49,6 +50,7 @@ export function CashPaymentPage() {
       target={target}
       presentation="page"
       resetLabel="Escanear otro pedido"
+      onAccepted={() => navigate('/terminal/pos')}
       {...(scanned !== null ? {
         onResetTarget: () => {
           setScanned(null);

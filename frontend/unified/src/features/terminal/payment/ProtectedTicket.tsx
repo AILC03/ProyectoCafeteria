@@ -3,7 +3,7 @@ import type { Ticket } from './paymentApi';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 
-export function ProtectedTicket({ ticket }: { ticket: Ticket }) {
+export function ProtectedTicket({ ticket, showPrintButton = true, showRegistrationQr = true }: { ticket: Ticket; showPrintButton?: boolean; showRegistrationQr?: boolean }) {
   const expiresAt = ticket.registration?.expiresAt ?? null;
   const [registrationExpired, setRegistrationExpired] = useState(
     () => expiresAt !== null && Date.parse(expiresAt) <= Date.now(),
@@ -43,8 +43,8 @@ export function ProtectedTicket({ ticket }: { ticket: Ticket }) {
     <div className="ticket-totals"><p className="ticket-grand-total">Total: <strong>{formatMxnCents(ticket.totalCents)}</strong></p>
       {ticket.cashReceivedCents !== null && ticket.changeCents !== null && <><p>Recibido: {formatMxnCents(ticket.cashReceivedCents)}</p><p>Cambio: {formatMxnCents(ticket.changeCents)}</p></>}
     </div>
-    {ticket.registration !== null && validRegistration && <section className="ticket-registration" aria-labelledby="registration-qr-title"><h3 id="registration-qr-title">Registra tu cuenta</h3><p>Escanea este código para abrir el registro de tu compra antes de que venza.</p><QRCodeSVG value={ticket.registration.qrPayload} size={176} level="M" aria-label="Código QR para registrar una cuenta con este ticket" role="img" /><p>Vence: {new Date(ticket.registration.expiresAt).toLocaleString('es-MX')}</p><p className="field-hint">Alternativa accesible: solicita al personal el registro manual de tu ticket.</p></section>}
+    {ticket.registration !== null && validRegistration && showRegistrationQr && <section className="ticket-registration" aria-labelledby="registration-qr-title"><h3 id="registration-qr-title">Registra tu cuenta</h3><p>Escanea este código para abrir el registro de tu compra antes de que venza.</p><QRCodeSVG value={ticket.registration.qrPayload} size={176} level="M" aria-label="Código QR para registrar una cuenta con este ticket" role="img" /><p>Vence: {new Date(ticket.registration.expiresAt).toLocaleString('es-MX')}</p><p className="field-hint">Alternativa accesible: solicita al personal el registro manual de tu ticket.</p></section>}
     {ticket.registration !== null && registrationExpired && <section className="ticket-registration" aria-labelledby="registration-expired-title"><h3 id="registration-expired-title">Registro vencido</h3><p role="status">El código QR venció. Solicita al personal el estado de tu ticket.</p></section>}
-    <button type="button" onClick={() => { window.print(); }}>Imprimir ticket</button>
+    {showPrintButton && <button type="button" onClick={() => { window.print(); }}>Imprimir ticket</button>}
   </section>;
 }

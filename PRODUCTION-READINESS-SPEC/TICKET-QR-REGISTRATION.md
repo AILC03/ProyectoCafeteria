@@ -34,8 +34,9 @@ El QR contiene la URL completa. Al abrirla:
 
 1. El frontend toma `token` del fragmento `#token=`.
 2. Borra el fragmento con `history.replaceState`, sin recargar ni enviarlo al servidor.
-3. El usuario completa nombre, teléfono y NIP.
-4. El backend valida compra pagada, vigencia, uso único, teléfono y coherencia transaccional.
+3. Llama a `POST /api/v1/customer-registration/ticket/validate` para que el backend confirme que el ticket sigue vigente y elegible.
+4. Solo si la validación responde `200`, muestra el formulario de nombre, teléfono y NIP. El token no aparece en ningún campo.
+5. Al registrar, redirige a `/cliente/menu` con un aviso de éxito o de fallo; el token se elimina de la memoria al completar el alta.
 
 El prefijo antiguo `cafeteria:register:` se sigue aceptando al pegar manualmente para no romper tickets ya impresos. El QR nuevo no lo usa.
 
@@ -67,9 +68,31 @@ PUBLIC_FRONTEND_ORIGIN=https://app.example.com
 - La URL no debe incluir credenciales, query adicional ni parámetros de seguimiento.
 - No registrar la URL completa ni el token en logs de acceso si se configuran logs de proxy.
 
+## Reimpresión administrativa
+
+- `GET /api/v1/admin/orders/{id}/ticket` resuelve la venta de una orden y exige ADMINISTRADOR.
+- La respuesta reutiliza el ticket protegido, pero fuerza `registration: null`: no expone QR ni token de alta en Administración.
+- El detalle de Administración → Pedidos permite **Ver ticket** y **Imprimir ticket** sin cobrar ni modificar estados.
+- El ticket se obtiene en una llamada de solo lectura; no reemite tokens ni cambia el registro del cliente.
+
+## Confirmación de venta en POS
+
+Transcurrido el cobro, el POS muestra un modal breve:
+
+- “Compra confirmada”.
+- Total y cambio.
+- Botón **Ver ticket**, que abre el comprobante completo con su QR.
+- Dentro del ticket, **Imprimir ticket**.
+- Botón **Aceptar**, único camino que cierra el modal y limpia la orden y el borrador local.
+
+El modal no se cierra con Escape ni pulsando fuera, para evitar perder el ticket por un toque accidental en móvil. Aceptar es obligatorio para liberar la orden.
+
 ## Contrato y compatibilidad
 
 - `backend/docs/api/openapi.yaml` actualiza la descripción, el ejemplo y el patrón de `qrPayload`.
+- Agrega `POST /api/v1/customer-registration/ticket/validate`: valida sin consumir el token y sin crear cuenta.
+- El frontend no muestra campo de token; solo recibe acceso al formulario después de la validación del backend.
+- Al confirmar el alta, redirige a `/cliente/menu` con el resultado; un fallo también muestra el mensaje del backend.
 - El frontend valida que `qrPayload` sea una URL HTTP(S) con ruta `/cliente/registro-ticket`, sin query y con `#token=<token>`.
 - Un cliente antiguo que espere el prefijo `cafeteria:register:` debe actualizarse; el backend ya no lo produce.
 - El endpoint de alta `POST /api/v1/customer-registration/ticket` no cambia.

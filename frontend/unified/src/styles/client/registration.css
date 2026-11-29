@@ -12,3 +12,8 @@
 .registration-page [role='alert'] { color: #8b2a17; background: #fce8e4; border: 1px solid #d7a598; border-radius: .5rem; padding: .65rem .75rem; font-size: .9rem; }
 .registration-page [role='status'] { color: #5e493e; font-size: .9rem; }
 .registration-page a { color: #713419; font-weight: 800; }
+.client-layout .client-registration-notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-radius: .75rem; border: 1px solid #d7a598; background: #fce8e4; color: #8b2a17; }
+.client-layout .client-registration-notice-success { border-color: #86b99a; background: #e4f3e7; color: #14532d; }
+.client-layout .client-registration-notice p { margin: 0; }
+.client-layout .client-registration-notice button { min-height: 40px; }
+@media (max-width: 640px) { .client-layout .client-registration-notice { align-items: flex-start; flex-direction: column; } }

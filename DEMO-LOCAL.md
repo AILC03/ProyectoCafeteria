@@ -145,14 +145,17 @@ El enlace es de un solo uso y vence en 30 minutos. No compartas ni reenvíes los
 ## 6. Demostrar el registro por QR del ticket
 
 1. Como cliente invitado, crea y paga un pedido en efectivo.
-2. En el ticket, el QR ahora contiene una URL como:
+2. Se abre el modal breve **Pago confirmado** con total, cambio y **Ver ticket**.
+3. Pulsa **Ver ticket**, revisa el comprobante y usa **Imprimir ticket** si lo necesitas.
+4. Pulsa **Aceptar** para cerrar; la orden se limpia automáticamente. El modal no se cierra con Escape ni tocando fuera.
+5. El ticket contiene un QR con una URL como:
    ```text
    https://tu-demo.ngrok-free.dev/cliente/registro-ticket#token=...
    ```
-3. Escanéalo con la cámara del iPad o ábrelo en Safari.
-4. El formulario toma el token automáticamente y borra el fragmento de la barra de direcciones.
-5. Completa nombre, teléfono y NIP.
-6. El backend valida que la compra esté pagada, vigente y no utilizada.
+6. Escanéalo con la cámara del iPad o ábrelo en Safari.
+7. El backend valida el ticket; solo entonces aparece el formulario, sin mostrar el token.
+8. Completa nombre, teléfono y NIP.
+9. Al terminar, vuelve al menú con el aviso de registro exitoso o el error devuelto por el backend.
 
 El token es de un solo uso y vence en 24 horas. El prefijo antiguo `cafeteria:register:` se sigue aceptando si se pega manualmente, pero el QR impreso ya no lo usa.
 

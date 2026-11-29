@@ -485,24 +485,25 @@ rutas supuestas ni asumir servicios remotos activos.
 ## 11. Registro QR de ticket — AUTH-02 (local, pendiente revisión/integración)
 
 1. Escanear la URL `.../cliente/registro-ticket#token=<token>` del ticket; el frontend extrae solo `<token>`. También se acepta pegar el prefijo legado `cafeteria:register:<token>`.
+2. El frontend llama a `POST /customer-registration/ticket/validate`; solo muestra el formulario si el backend confirma que el ticket es elegible. No muestra el token en la interfaz.
    No confundir con QR de cobro ni ticket digital. No ponerlo en URL, logs,
    analytics, localStorage ni mensajes de error; conservarlo solo en memoria.
-2. El flujo es de invitado: sin cookies de acceso/refresh. Si hay sesión, cerrar
+3. El flujo es de invitado: sin cookies de acceso/refresh. Si hay sesión, cerrar
    sesión mediante auth normal antes de registrar otra cuenta. Obtener CSRF con
    `GET /api/v1/auth/csrf`, enviar credentials/include, Origin permitido y X-CSRF-Token.
-3. `POST /api/v1/customer-registration/ticket`, JSON estricto:
+4. `POST /api/v1/customer-registration/ticket`, JSON estricto:
    `{token,name,phone,pin}`. Nombre trim 1–120, teléfono MX de 10 dígitos o +52,
    sin separadores; NIP **string** de exactamente cuatro dígitos, incluidos ceros.
-4. 201 `{data:{customer:{customerNumber:"C000123",name:"Ana López",phone:"+526641234567"}}}`.
+5. 201 `{data:{customer:{customerNumber:"C000123",name:"Ana López",phone:"+526641234567"}}}`.
    Número con prefijo C según ADR0011, no CLI-. Sin IDs internos, cookies ni JWT.
    Mostrar confirmación y ofrecer login normal; no considerar autenticado al cliente.
-5. 400 `VALIDATION_ERROR`; 404 `REGISTRATION_TOKEN_INVALID`; 409
+6. 400 `VALIDATION_ERROR`; 404 `REGISTRATION_TOKEN_INVALID`; 409
    `REGISTRATION_TOKEN_EXPIRED`, `REGISTRATION_TOKEN_USED`,
    `REGISTRATION_PURCHASE_INELIGIBLE`, `PHONE_ALREADY_REGISTERED`.
    Teléfono existente no consume el QR: ofrecer login, no un segundo registro.
    Token usado no reentrega identidad. Ante respuesta perdida no repetir el alta
    automáticamente ni asumir sesión; ofrecer login/asistencia sin revelar otra cuenta.
-6. Límite propio 20 intentos/minuto/IP (por proceso), 429
+7. Límite propio 20 intentos/minuto/IP (por proceso), 429
    `REGISTRATION_RATE_LIMITED`, además del límite global. Respetar Retry-After.
    Deshabilitar envío concurrente en UI; no se requiere Idempotency-Key.
 

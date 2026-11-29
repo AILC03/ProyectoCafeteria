@@ -56,7 +56,7 @@ import {
   UnverifiableCashPaymentResponseError,
   type Ticket,
 } from '../payment/paymentApi';
-import { ProtectedTicket } from '../payment/ProtectedTicket';
+import { SaleCompletedDialog } from '../payment/SaleCompletedDialog';
 import { PosCheckoutDialog } from './PosCheckoutDialog';
 
 type CompletedSale = {
@@ -565,31 +565,14 @@ export function PosPage() {
           </div>
         </section>
 
-        {completed !== null ? (
-          <section className="auth-card pos-completed" aria-labelledby="pos-completed-title">
-            <h2 id="pos-completed-title">Venta completada</h2>
-            <div className="payment-notice payment-notice-success" role="status">
-              <p>Pago confirmado por la API. La orden pasó a preparación.</p>
-              <p>Cambio: {formatMxnCents(completed.changeCents)}</p>
-            </div>
-            {completed.ticket !== null && <ProtectedTicket ticket={completed.ticket} />}
-            {completed.ticketError !== null && (
-              <>
-                <p role="alert" className="payment-notice payment-notice-error">{completed.ticketError}</p>
-                <button type="button" className="secondary-button" onClick={() => { void retryCompletedTicket(); }}>
-                  Reintentar ticket
-                </button>
-              </>
-            )}
-            <button type="button" onClick={startNewOrder}>Nueva orden</button>
-          </section>
-        ) : qrTarget !== null ? (
+        {qrTarget !== null ? (
           <section className="auth-card pos-qr-order" aria-labelledby="pos-qr-order-title">
             <h2 id="pos-qr-order-title">Pedido cargado por QR</h2>
             <p className="field-hint">El pedido ya fue creado por el cliente. Escanear no cobra; confirma el cobro para enviarlo a preparación.</p>
             <CashPaymentPanel
               target={qrTarget}
               onConfirmed={() => { setQrPaid(true); }}
+              onAccepted={startNewOrder}
             />
             <button type="button" className="secondary-button" onClick={qrPaid ? startNewOrder : closeScanned}>
               {qrPaid ? 'Nueva venta' : 'Cerrar pedido QR'}
@@ -678,7 +661,7 @@ export function PosPage() {
                   <p>Crear la orden no confirma el pago ni genera un QR.</p>
                   <PosTotals totalCents={order.totalCents} source="server" />
                   {order.paymentMethod === 'CASH' && orderTarget !== null && (
-                    <CashPaymentPanel target={orderTarget} />
+                    <CashPaymentPanel target={orderTarget} onAccepted={startNewOrder} />
                   )}
                   <div className="pos-order-actions">
                     <button type="button" className="secondary-button" onClick={startNewOrder}>
@@ -763,6 +746,16 @@ export function PosPage() {
           error={checkoutError}
           onConfirm={(received) => { void handleCheckoutConfirm(received); }}
           onClose={closeCheckout}
+        />
+      )}
+      {completed !== null && (
+        <SaleCompletedDialog
+          totalCents={completed.ticket?.totalCents ?? checkoutTotalCents}
+          changeCents={completed.changeCents}
+          ticket={completed.ticket}
+          ticketError={completed.ticketError}
+          onRetryTicket={() => { void retryCompletedTicket(); }}
+          onAccept={startNewOrder}
         />
       )}
     </section>

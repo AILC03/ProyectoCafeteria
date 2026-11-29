@@ -1044,6 +1044,20 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     expect(ticket.headers['referrer-policy']).toBe('no-referrer');
     expect(await db.customerRegistrationToken.count({ where: { saleId: BigInt(saleId) } })).toBe(1);
   });
+  it('ticket administrativo por orden omite el QR y exige ADMINISTRADOR', async () => {
+    const session = await open(),
+      order = await newOrder(),
+      paid = await charge(session.id, order);
+    expect(paid.status).toBe(201);
+    const orderId = paid.body.data.order.id;
+    const adminTicket = await get(`/api/v1/admin/orders/${orderId}/ticket`, who('admin'));
+    expect(adminTicket.status).toBe(200);
+    expect(adminTicket.body.data.saleId).toBe(paid.body.data.sale.id);
+    expect(adminTicket.body.data.registration).toBeNull();
+    expect(adminTicket.headers['cache-control']).toBe('no-store');
+    expect((await get(`/api/v1/admin/orders/${orderId}/ticket`, who('cashier'))).status).toBe(403);
+    expect((await get('/api/v1/admin/orders/999999/ticket', who('admin'))).status).toBe(404);
+  });
   it('cliente asociado: sin token ni QR; no recalcula históricos tras cambio de catálogo', async () => {
     const session = await open(),
       order = await newOrder(true);

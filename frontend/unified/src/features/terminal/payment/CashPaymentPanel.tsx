@@ -14,7 +14,7 @@ import {
   type Ticket,
   UnverifiableCashPaymentResponseError,
 } from './paymentApi';
-import { ProtectedTicket } from './ProtectedTicket';
+import { SaleCompletedDialog } from './SaleCompletedDialog';
 
 type CashPaymentPanelProps = {
   target: CashPaymentTarget;
@@ -22,6 +22,7 @@ type CashPaymentPanelProps = {
   resetLabel?: string;
   onResetTarget?: () => void;
   onConfirmed?: (payment: { saleId: string; changeCents: string }) => void;
+  onAccepted?: () => void;
 };
 
 /**
@@ -34,6 +35,7 @@ export function CashPaymentPanel({
   resetLabel,
   onResetTarget,
   onConfirmed,
+  onAccepted,
 }: CashPaymentPanelProps) {
   const actorState = useSession();
   const [session, setSession] = useState<CashSession | null>(null);
@@ -223,27 +225,23 @@ export function CashPaymentPanel({
           </div>
         )}
         {error !== null && <p className="payment-notice payment-notice-error" role="alert">{error}</p>}
-        {confirmed && (
-          <div className="payment-notice payment-notice-success" role="status">
-            <p>Pago confirmado por la API. La orden pasó a preparación.</p>
-            {confirmedChange !== null && <p>Cambio confirmado: {formatMxnCents(confirmedChange)}</p>}
-          </div>
-        )}
-        {ticketError !== null && confirmed && saleId !== null && (
-          <>
-            <p className="payment-notice payment-notice-error" role="alert">{ticketError}</p>
-            <button type="button" className="secondary-button" onClick={() => { void loadTicket(saleId); }} disabled={busy}>
-              Reintentar ticket
-            </button>
-          </>
-        )}
         {!confirmed && operation === null && !busy && onResetTarget !== undefined && (
           <button type="button" className="secondary-button" onClick={onResetTarget}>
             {resetLabel ?? 'Elegir otra orden'}
           </button>
         )}
       </div>
-      {ticket !== null && <ProtectedTicket ticket={ticket} />}
+      {confirmed && (
+        <SaleCompletedDialog
+          totalCents={target.totalCents}
+          changeCents={confirmedChange}
+          ticket={ticket}
+          ticketError={ticketError}
+          onRetryTicket={saleId === null ? undefined : () => { void loadTicket(saleId); }}
+          retryBusy={busy}
+          onAccept={() => { onAccepted?.(); }}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { ApiError, apiFetch } from '../../../../shared/api/client';
+import { parseTicket, UnverifiableCashPaymentResponseError, type Ticket } from '../../payment/paymentApi';
 import { MAX_PERIOD_MS, type PeriodRange } from '../dashboard/periods';
 
 const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;
@@ -240,6 +241,21 @@ function parseItem(value: unknown): AdminOrderItem {
     lineTotalCents: value.lineTotalCents as string,
     options: value.options.map(parseOption),
   };
+}
+
+export async function getAdminOrderTicket(
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<Ticket> {
+  if (!isId(orderId)) throw new TypeError('El identificador de la orden no es válido.');
+  const response = await apiFetch<{ data?: unknown }>(`/admin/orders/${orderId}/ticket`, { signal });
+  try {
+    return parseTicket(response.data);
+  } catch (error) {
+    if (error instanceof UnverifiableCashPaymentResponseError)
+      throw new UnverifiableAdminOrdersError();
+    throw error;
+  }
 }
 
 export async function getAdminOrderDetail(

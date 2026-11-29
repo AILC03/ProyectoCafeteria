@@ -213,3 +213,21 @@
 .terminal-layout .admin-orders-detail ul ul li {
   padding: .1rem 0;
 }
+.terminal-layout .admin-orders-ticket-actions {
+  margin-top: 1rem;
+}
+.terminal-layout .admin-orders-ticket-actions button,
+.terminal-layout .admin-orders-ticket > button {
+  min-height: 44px;
+}
+.terminal-layout .admin-orders-ticket {
+  display: grid;
+  gap: .75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--term-border-light, #e2e8f0);
+}
+.terminal-layout .admin-orders-ticket .protected-ticket {
+  width: 100%;
+  max-width: 100%;
+}

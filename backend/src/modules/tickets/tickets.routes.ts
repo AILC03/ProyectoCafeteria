@@ -39,6 +39,13 @@ export function ticketsRoutes(auth: AuthService, service: TicketsService) {
     c.issueGuest,
   );
   router.get(
+    '/admin/orders/:id/ticket',
+    privateCashResponse,
+    authenticate(auth),
+    authorize('ADMINISTRADOR'),
+    c.adminByOrder,
+  );
+  router.get(
     '/sales/:id/ticket',
     privateCashResponse,
     authenticate(auth),

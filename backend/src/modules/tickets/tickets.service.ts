@@ -165,6 +165,20 @@ export class TicketsService {
       };
     });
   }
+  adminByOrder(actor: Principal, orderId: bigint) {
+    return this.repository
+      .transaction(async (tx) => {
+        if ((await tx.orders.actor(actor, this.now())) !== 'ADMINISTRADOR') throw forbidden();
+        const sale = await tx.sales.byOrder(orderId);
+        if (!sale) throw notFound();
+        return sale.id;
+      })
+      .then(async (saleId) => {
+        const result = await this.get(actor, saleId);
+        // Reimpresión administrativa: sin QR de registro ni token de alta.
+        return { data: { ...result.data, registration: null } };
+      });
+  }
   async ownOrder(actor: Principal, id: bigint) {
     const saleId = await this.repository.transaction(async (tx) => {
       if ((await tx.orders.actor(actor, this.now())) !== 'CLIENTE') throw forbidden();

@@ -11,10 +11,12 @@ type PosDialogProps = {
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  hideClose?: boolean;
+  dismissible?: boolean;
 };
 
 /** Accessible modal shell for POS dialogs: focus trap, Escape and backdrop close. */
-export function PosDialog({ titleId, title, description, onClose, children, className }: PosDialogProps) {
+export function PosDialog({ titleId, title, description, onClose, children, className, hideClose = false, dismissible = true }: PosDialogProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -35,7 +37,7 @@ export function PosDialog({ titleId, title, description, onClose, children, clas
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onCloseRef.current();
+        if (dismissible) onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -78,7 +80,7 @@ export function PosDialog({ titleId, title, description, onClose, children, clas
       className="auth-dialog-backdrop pos-dialog-backdrop"
       role="presentation"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (dismissible && event.target === event.currentTarget) onClose();
       }}
     >
       <section
@@ -95,7 +97,7 @@ export function PosDialog({ titleId, title, description, onClose, children, clas
             <h2 id={titleId}>{title}</h2>
             {description !== undefined && <p id={`${titleId}-description`} className="field-hint">{description}</p>}
           </div>
-          <button type="button" className="secondary-button" onClick={onClose}>Cerrar</button>
+          <button type="button" className="secondary-button" onClick={onClose} hidden={hideClose}>Cerrar</button>
         </div>
         {children}
       </section>
