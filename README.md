@@ -28,7 +28,7 @@ El lanzador requiere dependencias y configuración previas. No instala Node.js n
 
 La preparación con comandos se realiza **solo en la computadora anfitriona**. Para el uso diario también puedes abrir `iniciar-demo.bat` con doble clic. En el teléfono no se instala Node.js, Docker ni ngrok.
 
-El acceso desde Internet depende de que la computadora y el túnel sigan activos; todavía no es una web alojada permanentemente. Consulta [Acceso desde navegador y dispositivos](GUIA-INICIO-LOCAL.md#usar-el-sistema-desde-la-web-o-un-teléfono).
+El acceso desde Internet depende de que la computadora y el túnel sigan activos; todavía no es una web alojada permanentemente. Consulta [Abrir el sistema](GUIA-INICIO-LOCAL.md#4-abrir-el-sistema).
 
 ## Funcionalidades
 
