@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import { BarChart } from '../charts/BarChart';
 import { DonutChart } from '../charts/DonutChart';
@@ -9,6 +10,7 @@ import {
   type CategoryParticipationMetric,
   type DashboardCategoryParticipation,
 } from '../analytics/categoriesApi';
+import { ADMIN_SPACES, buildAdminHref } from '../navigation/adminSections';
 
 /** Vista Categorías de Inicio (DA2-12): una consulta para dona y barras. */
 export function HomeCategoriesView({
@@ -45,7 +47,12 @@ export function HomeCategoriesView({
 
   const format = metric === 'units' ? formatInteger : formatMxnCents;
   const valueLabel = metric === 'units' ? 'Unidades' : 'Importe';
-
+  const participacionHref = buildAdminHref(ADMIN_SPACES.categorias, 'participacion', {
+    from,
+    to,
+    ...(method === 'ALL' ? {} : { method }),
+    metric,
+  });
 
   return (
     <div className="dashboard-charts">
@@ -100,6 +107,10 @@ export function HomeCategoriesView({
           </div>
         </>
       )}
+
+      <p className="dashboard-chart-link">
+        <Link to={participacionHref}>Ver participación completa</Link>
+      </p>
     </div>
   );
 }

@@ -69,6 +69,29 @@ describe('Administración → Productos', () => {
     expect(screen.queryByText('Catálogo inyectado')).not.toBeInTheDocument();
   });
 
+  test('Ranking hidrata métrica, dirección y top desde la URL', async () => {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      http.get('/api/v1/admin/dashboard/product-ranking', ({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: productRankingForUrl(request.url) });
+      }),
+    );
+    renderProducts(
+      '/terminal/administracion/catalogo?vista=ranking&metric=amount&direction=bottom&top=10',
+    );
+
+    await screen.findByRole('heading', { name: 'Ranking de productos' });
+    await waitFor(() => {
+      expect(queries[0]!.get('metric')).toBe('amount');
+      expect(queries[0]!.get('direction')).toBe('bottom');
+      expect(queries[0]!.get('top')).toBe('10');
+    });
+    expect(screen.getByLabelText('Métrica del ranking')).toHaveValue('amount');
+    expect(screen.getByLabelText('Dirección del ranking')).toHaveValue('bottom');
+    expect(screen.getByLabelText('Cantidad de productos')).toHaveValue('10');
+  });
+
   test('Sin movimiento consulta su lista y conserva el aviso de universo', async () => {
     const queries: URLSearchParams[] = [];
     server.use(

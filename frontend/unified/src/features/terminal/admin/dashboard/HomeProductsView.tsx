@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import { BarChart } from '../charts/BarChart';
 import { formatInteger } from './periods';
@@ -10,6 +11,7 @@ import {
   type ProductRankingMetric,
   type ProductRankingTop,
 } from '../analytics/rankingApi';
+import { ADMIN_SPACES, buildAdminHref } from '../navigation/adminSections';
 
 type Resource = { data: ProductRanking | null; error: string | null };
 
@@ -67,6 +69,15 @@ export function HomeProductsView({
 
   const format = metric === 'amount' ? formatMxnCents : formatInteger;
   const valueLabel = metric === 'amount' ? 'Importe' : 'Unidades';
+  const filters = { from, to, ...(method === 'ALL' ? {} : { method }), metric, top };
+  const topHref = buildAdminHref(ADMIN_SPACES.productos, 'ranking', {
+    ...filters,
+    direction: 'top',
+  });
+  const bottomHref = buildAdminHref(ADMIN_SPACES.productos, 'ranking', {
+    ...filters,
+    direction: 'bottom',
+  });
 
   return (
     <div className="dashboard-charts">
@@ -108,6 +119,9 @@ export function HomeProductsView({
             }))}
           />
         )}
+        <p className="dashboard-chart-link">
+          <Link to={topHref}>Ver ranking de más vendidos</Link>
+        </p>
       </div>
 
       <div className="dashboard-chart-panel">
@@ -124,6 +138,9 @@ export function HomeProductsView({
             }))}
           />
         )}
+        <p className="dashboard-chart-link">
+          <Link to={bottomHref}>Ver ranking de menos vendidos</Link>
+        </p>
       </div>
 
       {(topResource.error !== null || bottomResource.error !== null) && (

@@ -11,6 +11,11 @@ import {
   type DashboardCategoryParticipation,
 } from '../analytics/categoriesApi';
 import { ADMIN_SPACES, buildAdminHref } from '../navigation/adminSections';
+import {
+  repeatedHourKeys,
+  seriesBucketLabel,
+  seriesBucketNote,
+} from '../analytics/seriesDisplay';
 import { BarChart } from '../charts/BarChart';
 import { DonutChart } from '../charts/DonutChart';
 import { LineChart } from '../charts/LineChart';
@@ -125,16 +130,31 @@ export function HomeCharts({
   }, [from, to, method, refresh, categoriesRetry]);
 
   const filters = { from, to, ...(method === 'ALL' ? {} : { method }) };
-  const ventasHref = buildAdminHref(ADMIN_SPACES.ventas, 'analitica', filters);
-  const productosHref = buildAdminHref(ADMIN_SPACES.productos, 'ranking', filters);
-  const categoriasHref = buildAdminHref(ADMIN_SPACES.categorias, 'participacion', filters);
+  const ventasHref = buildAdminHref(ADMIN_SPACES.ventas, 'analitica', {
+    ...filters,
+    metric: 'amount',
+    granularity: 'hour',
+  });
+  const productosHref = buildAdminHref(ADMIN_SPACES.productos, 'ranking', {
+    ...filters,
+    metric: 'units',
+    direction: 'top',
+    top: '5',
+  });
+  const categoriasHref = buildAdminHref(ADMIN_SPACES.categorias, 'participacion', {
+    ...filters,
+    metric: 'amount',
+  });
 
+  const repeated =
+    series.data === null ? new Set<string>() : repeatedHourKeys(series.data.buckets);
   const seriesPoints =
     series.data === null
       ? []
       : series.data.buckets.map((bucket) => ({
-          label: seriesBucketLabel(bucket.localStart),
+          label: seriesBucketLabel(bucket.localStart, series.data!.granularity),
           value: bucket.totalCents,
+          note: seriesBucketNote(bucket, series.data!.granularity, repeated),
         }));
 
   return (
@@ -234,17 +254,4 @@ export function HomeCharts({
       </div>
     </div>
   );
-}
-
-/** Etiqueta local corta para la línea de Inicio (hora o día). */
-export function seriesBucketLabel(localStart: string): string {
-  const date = new Date(localStart);
-  if (!Number.isFinite(date.getTime())) return localStart;
-  return new Intl.DateTimeFormat('es-MX', {
-    timeZone: 'America/Tijuana',
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).format(date);
 }

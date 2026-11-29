@@ -2,12 +2,12 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PeriodFilters } from '../dashboard/PeriodFilters';
-import { useDashboardPeriodFilter } from '../dashboard/periodFilter';
+import { useAdminPeriodUrl } from '../dashboard/useAdminPeriodUrl';
 import { parseAdminFilters } from '../navigation/adminSections';
 import {
   ADMIN_SECTION_PARAM,
   ADMIN_SPACES,
-  adminSectionHref,
+  buildAdminHref,
   resolveAdminSection,
 } from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
@@ -15,11 +15,6 @@ import { NoMovementProducts } from '../analytics/NoMovementProducts';
 import { ProductRanking } from '../analytics/ProductRanking';
 
 const PRODUCTOS_SPACE = ADMIN_SPACES.productos;
-const PRODUCTOS_SECTION_ITEMS = PRODUCTOS_SPACE.sections.map((section) => ({
-  id: section.id,
-  label: section.label,
-  href: adminSectionHref(PRODUCTOS_SPACE, section.id),
-}));
 
 /**
  * Productos (DA2-06): catálogo CRUD, ranking y productos sin movimiento.
@@ -36,16 +31,8 @@ export function AdminProductsPage({
   catalog: ReactNode;
 } = { catalog: null }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const filter = useAdminPeriodUrl(PRODUCTOS_SPACE, now);
   const parsed = parseAdminFilters(searchParams);
-  const initialFilter =
-    parsed.error === null
-      ? {
-          from: parsed.filters.from,
-          to: parsed.filters.to,
-          method: parsed.filters.method ?? ('ALL' as const),
-        }
-      : {};
-  const filter = useDashboardPeriodFilter(now, initialFilter);
   const resolved = resolveAdminSection(PRODUCTOS_SPACE, searchParams);
   const section = resolved.section;
 
@@ -56,12 +43,29 @@ export function AdminProductsPage({
     setSearchParams(next, { replace: true });
   }, [resolved.invalid, searchParams, setSearchParams]);
 
+  const metricFromUrl = parsed.filters.metric;
+  const initialMetric: 'amount' | 'units' = metricFromUrl === 'amount' ? 'amount' : 'units';
+  const initialDirection = parsed.filters.direction ?? 'top';
+  const initialTop = parsed.filters.top ?? '5';
+  const filtersForLinks = {
+    from: filter.period.from,
+    to: filter.period.to,
+    ...(filter.method === 'ALL' ? {} : { method: filter.method }),
+    metric: initialMetric,
+    direction: initialDirection,
+    top: initialTop,
+  };
+  const sectionItems = PRODUCTOS_SPACE.sections.map((item) => ({
+    id: item.id,
+    label: item.label,
+    href: buildAdminHref(PRODUCTOS_SPACE, item.id, filtersForLinks),
+  }));
 
   return (
     <div className="admin-products-space">
       <SectionNav
         ariaLabel={PRODUCTOS_SPACE.navLabel}
-        items={PRODUCTOS_SECTION_ITEMS}
+        items={sectionItems}
         activeId={section}
       />
 
@@ -91,6 +95,16 @@ export function AdminProductsPage({
               from={filter.period.from}
               to={filter.period.to}
               method={filter.method}
+              initialMetric={initialMetric}
+              initialDirection={initialDirection}
+              initialTop={initialTop}
+              onFiltersChange={(next) => {
+                filter.setFilters({
+                  metric: next.metric,
+                  direction: next.direction,
+                  top: next.top,
+                });
+              }}
             />
           ) : (
             <NoMovementProducts

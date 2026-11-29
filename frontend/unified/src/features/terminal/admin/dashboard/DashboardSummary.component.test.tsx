@@ -110,19 +110,35 @@ describe('Inicio — resumen y gráficas ejecutivas', () => {
     renderHome();
     await screen.findByText('Productos más vendidos');
 
-    const ventas = screen.getByRole('link', { name: 'Ver analítica de ventas' });
-    expect(ventas).toHaveAttribute(
-      'href',
-      '/terminal/administracion/ventas?vista=analitica&from=2026-11-24T08%3A00%3A00.000Z&to=2026-11-25T08%3A00%3A00.000Z',
+    const ventas = new URL(
+      screen.getByRole('link', { name: 'Ver analítica de ventas' }).getAttribute('href')!,
+      'http://local',
     );
-    expect(screen.getByRole('link', { name: 'Ver ranking completo' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('vista=ranking&from='),
+    expect(ventas.pathname).toBe('/terminal/administracion/ventas');
+    expect(ventas.searchParams.get('vista')).toBe('analitica');
+    expect(ventas.searchParams.get('from')).toBe('2026-11-24T08:00:00.000Z');
+    expect(ventas.searchParams.get('to')).toBe('2026-11-25T08:00:00.000Z');
+    expect(ventas.searchParams.get('metric')).toBe('amount');
+
+    const ranking = new URL(
+      screen.getByRole('link', { name: 'Ver ranking completo' }).getAttribute('href')!,
+      'http://local',
     );
-    expect(screen.getByRole('link', { name: 'Ver participación completa' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('vista=participacion&from='),
+    expect(ranking.pathname).toBe('/terminal/administracion/catalogo');
+    expect(ranking.searchParams.get('vista')).toBe('ranking');
+    expect(ranking.searchParams.get('from')).toBeTruthy();
+    expect(ranking.searchParams.get('metric')).toBe('units');
+    expect(ranking.searchParams.get('direction')).toBe('top');
+    expect(ranking.searchParams.get('top')).toBe('5');
+
+    const categorias = new URL(
+      screen.getByRole('link', { name: 'Ver participación completa' }).getAttribute('href')!,
+      'http://local',
     );
+    expect(categorias.pathname).toBe('/terminal/administracion/categorias');
+    expect(categorias.searchParams.get('vista')).toBe('participacion');
+    expect(categorias.searchParams.get('from')).toBeTruthy();
+    expect(categorias.searchParams.get('metric')).toBe('amount');
   });
 
   test('cambiar el método actualiza resumen y gráficas una sola vez', async () => {

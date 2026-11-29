@@ -63,6 +63,21 @@ describe('Administración → Categorías', () => {
     await waitFor(() => expect(queries.at(-1)!.get('metric')).toBe('amount'));
   });
 
+  test('Participación hidrata la métrica desde la URL', async () => {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      http.get('/api/v1/admin/dashboard/category-participation', ({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: categoryParticipationForUrl(request.url) });
+      }),
+    );
+    renderCategories('/terminal/administracion/categorias?vista=participacion&metric=amount');
+
+    await screen.findByRole('heading', { name: 'Participación por categorías' });
+    await waitFor(() => expect(queries[0]!.get('metric')).toBe('amount'));
+    expect(screen.getByLabelText('Métrica de participación')).toHaveValue('amount');
+  });
+
   test('los filtros solo afectan a la participación', async () => {
     const queries: URLSearchParams[] = [];
     server.use(

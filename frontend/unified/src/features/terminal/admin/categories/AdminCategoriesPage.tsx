@@ -2,23 +2,18 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PeriodFilters } from '../dashboard/PeriodFilters';
-import { useDashboardPeriodFilter } from '../dashboard/periodFilter';
+import { useAdminPeriodUrl } from '../dashboard/useAdminPeriodUrl';
 import { parseAdminFilters } from '../navigation/adminSections';
 import {
   ADMIN_SECTION_PARAM,
   ADMIN_SPACES,
-  adminSectionHref,
+  buildAdminHref,
   resolveAdminSection,
 } from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
 import { CategoryParticipation } from '../analytics/CategoryParticipation';
 
 const CATEGORIAS_SPACE = ADMIN_SPACES.categorias;
-const CATEGORIAS_SECTION_ITEMS = CATEGORIAS_SPACE.sections.map((section) => ({
-  id: section.id,
-  label: section.label,
-  href: adminSectionHref(CATEGORIAS_SPACE, section.id),
-}));
 
 /**
  * Categorías (DA2-07): catálogo CRUD y participación por categoría.
@@ -35,16 +30,8 @@ export function AdminCategoriesPage({
   catalog?: ReactNode;
 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const filter = useAdminPeriodUrl(CATEGORIAS_SPACE, now);
   const parsed = parseAdminFilters(searchParams);
-  const initialFilter =
-    parsed.error === null
-      ? {
-          from: parsed.filters.from,
-          to: parsed.filters.to,
-          method: parsed.filters.method ?? ('ALL' as const),
-        }
-      : {};
-  const filter = useDashboardPeriodFilter(now, initialFilter);
   const resolved = resolveAdminSection(CATEGORIAS_SPACE, searchParams);
   const section = resolved.section;
 
@@ -55,12 +42,25 @@ export function AdminCategoriesPage({
     setSearchParams(next, { replace: true });
   }, [resolved.invalid, searchParams, setSearchParams]);
 
+  const metricFromUrl = parsed.filters.metric;
+  const initialMetric: 'amount' | 'units' = metricFromUrl === 'amount' ? 'amount' : 'units';
+  const filtersForLinks = {
+    from: filter.period.from,
+    to: filter.period.to,
+    ...(filter.method === 'ALL' ? {} : { method: filter.method }),
+    metric: initialMetric,
+  };
+  const sectionItems = CATEGORIAS_SPACE.sections.map((item) => ({
+    id: item.id,
+    label: item.label,
+    href: buildAdminHref(CATEGORIAS_SPACE, item.id, filtersForLinks),
+  }));
 
   return (
     <div className="admin-categories-space">
       <SectionNav
         ariaLabel={CATEGORIAS_SPACE.navLabel}
-        items={CATEGORIAS_SECTION_ITEMS}
+        items={sectionItems}
         activeId={section}
       />
 
@@ -86,9 +86,11 @@ export function AdminCategoriesPage({
             onMethodChange={filter.changeMethod}
           />
           <CategoryParticipation
-              from={filter.period.from}
+            from={filter.period.from}
             to={filter.period.to}
             method={filter.method}
+            initialMetric={initialMetric}
+            onMetricChange={(next) => filter.setFilters({ metric: next })}
           />
         </>
       )}
