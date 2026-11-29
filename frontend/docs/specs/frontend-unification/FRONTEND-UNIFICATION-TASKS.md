@@ -269,6 +269,16 @@ Si un script aún no existe, su task precedente debe añadirlo. Una imposibilida
 - **Revisor:** `frontend-reviewer`.
 - **Commit esperado:** `test(frontend): document unified validation matrix`.
 
+## FE-CASH-ADMIN — Caja en POS y supervisión administrativa
+
+- **Precondiciones:** TASK-14, TASK-15 y OpenAPI 0.12.0.
+- **Alcance / exclusiones:** integrar `GET /admin/cash-sessions` en Administración → Caja, exigir caja propia abierta para órdenes de caja y habilitar la apertura de la caja propia desde POS. Fuera: cobro por otro empleado, cierre sin responsable, roles nuevos, Stripe, cámara física y migraciones.
+- **Archivos esperados:** `features/terminal/admin/cash/AdminCashPage.tsx`, `cashAdminApi.ts`, `features/terminal/cash/CashSessionPanel.tsx`, `features/terminal/pos/PosPage.tsx`, pruebas de componente y E2E.
+- **Criterios:** historial de solo lectura con filtros/cursor y resumen separado; bloqueo de alta sin caja propia; apertura desde POS; cierre ordinario/excepcional sin cambios; sin datos privados ni almacenamiento de tokens.
+- **Verificación:** perfil V-FE + V-VIS; componente y E2E de caja, POS, roles, error y accesibilidad.
+- **Revisor:** `frontend-reviewer`.
+- **Commit esperado:** `feat(terminal): integrate administrative cash and POS gate`.
+
 ## Aprobación requerida
 
 La aprobación de este documento autoriza implementar **TASK-00** únicamente. Antes de iniciar cada task posterior, el coordinador solicitará la aprobación explícita del responsable para esa task concreta, aunque sus dependencias estén terminadas, verificadas, revisadas y commiteadas. Cualquier cambio de alcance requiere actualizar spec/plan/tasks y aprobación del responsable.

@@ -87,7 +87,7 @@ Las rutas de destino existen actualmente. El mapeo siguiente es inicial y debe v
 | `/terminal` | `empleados/src/components/WelcomeScreen.jsx` | Preservar entrada y destino por sesión/rol; no restaurar configuración local de negocio. |
 | `/terminal/acceso` | `EmployeeIdScreen.jsx`, `EmployeePinScreen.jsx`, `AdminAuthModal.jsx` | Referencia estética solamente; formulario único de usuario/contraseña y estados de sesión actuales. |
 | `/terminal/pos`, personalización y resumen de orden | `OrderingWorkspace.jsx`, `PosHeader.jsx` | Conservar precios/opciones de API, estimados e identidad de la orden. |
-| `/terminal/caja` | `ShiftWorkspace.jsx` | Importes de API, responsable real y restricciones de cierre. |
+| `/terminal/administracion/caja` | `ShiftWorkspace.jsx` | Panel completo de caja; `/terminal/caja` redirige a `/terminal/pos`. Importes de API, responsable real y restricciones de cierre. |
 | `/terminal/cobro`, ticket y QR de registro | `CheckoutModal.jsx`, `ReceiptModal.jsx` | Sólo operaciones implementadas; estados inciertos y vencimiento del QR siguen visibles. |
 | `/terminal/historial` | `HistoryWorkspace.jsx` | Listado/reimpresión sin nuevo cobro y sin ampliar permisos. |
 | `/terminal/cocina` | `KitchenWorkspace.jsx` | Estados y transiciones permitidas por API. |

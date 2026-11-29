@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { formatMxnCents } from '../../../shared/utils/money';
-import { getCartDraft, saveCartDraft, type CartDraftItem } from '../../../shared/storage';
-import { ClientCart } from '../cart/ClientCart';
-import { useSessionManager } from '../../../shared/auth/SessionProvider';
+import { clientCartStore, useClientCart } from '../cart/clientCartStore';
+import { useSession, useSessionManager } from '../../../shared/auth/SessionProvider';
 import { mobileOrderStoreFor } from '../orders/mobileOrders';
+import { changeFavorite, getFavorites } from '../account/accountApi';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
@@ -13,10 +14,10 @@ import {
 } from './catalogApi';
 import {
   ProductCustomizationDialog,
-  type ConfirmedCustomization,
 } from './ProductCustomizationDialog';
 
 const ALL_CATEGORIES_ID = '__all__';
+const FAVORITES_CATEGORY_ID = '__favorites__';
 
 function isSafeImageUrl(url: string | null): url is string {
   return url !== null && /^https?:\/\//i.test(url);
@@ -25,6 +26,17 @@ function isSafeImageUrl(url: string | null): url is string {
 /** Public and customer catalog browsing page backed exclusively by API responses. */
 export function ClientCatalogPage() {
   const manager = useSessionManager();
+  const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [registrationResult, setRegistrationResult] = useState<{ status: 'success' | 'error'; message: string } | null>(() => {
+    const state = location.state as { registrationResult?: { status?: unknown; message?: unknown } } | null;
+    return state?.registrationResult?.status === 'success' || state?.registrationResult?.status === 'error'
+      ? { status: state.registrationResult.status, message: typeof state.registrationResult.message === 'string' ? state.registrationResult.message : '' }
+      : null;
+  });
+  const customerId = session.status === 'authenticated' && session.actor.accountType === 'CUSTOMER' && session.actor.role === 'CLIENTE'
+    ? session.actor.id : null;
   const orderStore = mobileOrderStoreFor(manager);
   const orderAttempt = useSyncExternalStore(orderStore.subscribe, orderStore.getSnapshot, orderStore.getSnapshot);
   const lastOrderClearRevision = useRef(orderStore.getClearRevision());
@@ -35,29 +47,63 @@ export function ClientCatalogPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
-  const [lastConfirmed, setLastConfirmed] = useState<ConfirmedCustomization | null>(null);
-  const [cartItems, setCartItems] = useState<CartDraftItem[]>(() => getCartDraft().items);
-  const [cartNotice, setCartNotice] = useState<string | null>(null);
-  const [cartLocked, setCartLocked] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => new Set());
+  const [favoriteBusyId, setFavoriteBusyId] = useState<string | null>(null);
+  const [favoriteNotice, setFavoriteNotice] = useState<string | null>(null);
+  const cart = useClientCart();
   const categoryButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  useEffect(() => manager.registerPrivateStateCleaner(() => {
-    setCartItems([]);
-    setLastConfirmed(null);
-    setCartNotice(null);
-    setCartLocked(false);
-  }), [manager]);
+  useEffect(() => {
+    if (customerId === null) { setFavoriteIds(new Set()); return; }
+    const controller = new AbortController();
+    void (async () => {
+      const ids = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await getFavorites(cursor, controller.signal);
+        page.data.forEach((favorite) => ids.add(favorite.productId));
+        cursor = page.page.nextCursor ?? undefined;
+      } while (cursor !== undefined && !controller.signal.aborted);
+      if (!controller.signal.aborted) setFavoriteIds(ids);
+    })().catch(() => { /* the star remains usable; a failed list does not block the catalog */ });
+    return () => controller.abort();
+  }, [customerId, retryCount]);
+
+  async function toggleFavorite(product: CatalogProduct): Promise<void> {
+    if (customerId === null) {
+      setFavoriteNotice('Inicia sesión como cliente para guardar productos favoritos.');
+      return;
+    }
+    if (favoriteBusyId !== null) return;
+    const adding = !favoriteIds.has(product.id);
+    const before = favoriteIds;
+    setFavoriteBusyId(product.id);
+    setFavoriteNotice(null);
+    setFavoriteIds((current) => {
+      const next = new Set(current);
+      if (adding) next.add(product.id); else next.delete(product.id);
+      return next;
+    });
+    try {
+      await changeFavorite(product.id, adding);
+    } catch {
+      setFavoriteIds(before);
+      setFavoriteNotice('No se pudo actualizar el favorito. Inténtalo de nuevo.');
+    } finally {
+      setFavoriteBusyId(null);
+    }
+  }
 
   useEffect(() => {
     const revision = orderStore.getClearRevision();
     if (revision === lastOrderClearRevision.current) return;
     lastOrderClearRevision.current = revision;
-    setCartItems([]);
-    setLastConfirmed(null);
     setSelectedProduct(null);
-    setCartNotice(null);
-    setCartLocked(false);
   }, [orderAttempt, orderStore]);
+
+  useEffect(() => {
+    if (orderAttempt.confirmed !== null) clientCartStore.clearNotice();
+  }, [orderAttempt.confirmed]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,7 +119,7 @@ export function ClientCatalogPage() {
         setCategories(fetchedCategories);
         setProducts(fetchedProducts);
         setActiveCategoryId((prev) =>
-          prev === ALL_CATEGORIES_ID || fetchedCategories.some((c) => c.id === prev)
+          prev === ALL_CATEGORIES_ID || prev === FAVORITES_CATEGORY_ID || fetchedCategories.some((c) => c.id === prev)
             ? prev
             : ALL_CATEGORIES_ID,
         );
@@ -90,14 +136,15 @@ export function ClientCatalogPage() {
   }, [retryCount]);
 
   const categoryTabs = useMemo(
-    () => [{ id: ALL_CATEGORIES_ID, name: 'Todas' }, ...categories],
+    () => [{ id: ALL_CATEGORIES_ID, name: 'Todas' }, ...categories, { id: FAVORITES_CATEGORY_ID, name: 'Favoritos' }],
     [categories],
   );
 
   const filteredProducts = useMemo(() => {
     if (activeCategoryId === ALL_CATEGORIES_ID) return products;
+    if (activeCategoryId === FAVORITES_CATEGORY_ID) return products.filter((product) => favoriteIds.has(product.id));
     return products.filter((product) => product.categoryId === activeCategoryId);
-  }, [activeCategoryId, products]);
+  }, [activeCategoryId, favoriteIds, products]);
 
   function handleCategoryKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>): void {
     const total = categoryTabs.length;
@@ -123,31 +170,14 @@ export function ClientCatalogPage() {
         </p>
       </div>
 
-      {lastConfirmed !== null && (
-        <div className="auth-card catalog-confirmation" role="status">
-          <p>
-            Selección preparada: <strong>{lastConfirmed.quantity} × {lastConfirmed.productName}</strong>{' '}
-            ({lastConfirmed.selectedLabels.length > 0 ? lastConfirmed.selectedLabels.join(', ') : 'Sin extras'}) —{' '}
-            Estimado {formatMxnCents(lastConfirmed.estimatedTotalCents)}.
-          </p>
-          <button type="button" disabled={cartLocked} onClick={() => {
-            if (cartLocked) return;
-            if (cartItems.length >= 50) {
-              setCartNotice('El carrito admite hasta 50 líneas. Quita una antes de añadir otra.');
-              return;
-            }
-            const next = [...cartItems, { productId: lastConfirmed.productId, quantity: lastConfirmed.quantity, optionValueIds: lastConfirmed.optionValueIds }];
-            mobileOrderStoreFor(manager).dismissConfirmation();
-            saveCartDraft({ version: 1, items: next });
-            setCartItems(next);
-            setLastConfirmed(null);
-            setCartNotice('Producto añadido al carrito borrador. Comprueba el catálogo antes de ordenar.');
-          }}>Añadir al carrito</button>
+      {registrationResult !== null && (
+        <div className={`client-registration-notice client-registration-notice-${registrationResult.status}`} role={registrationResult.status === 'success' ? 'status' : 'alert'}>
+          <p>{registrationResult.message}</p>
+          <button type="button" className="secondary-button" onClick={() => { setRegistrationResult(null); navigate(location.pathname, { replace: true, state: null }); }}>Cerrar aviso</button>
         </div>
       )}
-      {cartNotice !== null && <p role="status">{cartNotice}</p>}
-
-      <ClientCart items={cartItems} onChange={setCartItems} catalogRevision={retryCount} onLockChange={setCartLocked} />
+      {cart.notice !== null && <p role="status">{cart.notice}</p>}
+      {favoriteNotice !== null && <p role="status">{favoriteNotice}</p>}
 
       {loading && (
         <p role="status" aria-live="polite">
@@ -159,7 +189,7 @@ export function ClientCatalogPage() {
         <div className="auth-card" role="alert">
           <p>{error}</p>
           <div className="auth-actions">
-            <button type="button" onClick={() => setRetryCount((c) => c + 1)}>
+            <button type="button" onClick={() => { setRetryCount((c) => c + 1); clientCartStore.bumpRevision(); }}>
               Reintentar carga
             </button>
           </div>
@@ -196,9 +226,16 @@ export function ClientCatalogPage() {
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="auth-card" role="status">
-              <h2>Sin productos en esta categoría</h2>
-              <p>Prueba seleccionando otra categoría para ver las especialidades disponibles.</p>
+              <h2>{activeCategoryId === FAVORITES_CATEGORY_ID ? 'Sin favoritos' : 'Sin productos en esta categoría'}</h2>
+              <p>{activeCategoryId === FAVORITES_CATEGORY_ID
+                ? customerId === null
+                  ? 'Inicia sesión como cliente para guardar y consultar tus productos favoritos.'
+                  : 'Aún no has marcado productos como favoritos. Usa la estrella en cualquier producto.'
+                : 'Prueba seleccionando otra categoría para ver las especialidades disponibles.'}</p>
               <div className="auth-actions">
+                {activeCategoryId === FAVORITES_CATEGORY_ID && customerId === null && (
+                  <button type="button" onClick={() => navigate('/cliente/iniciar-sesion')}>Iniciar sesión</button>
+                )}
                 <button
                   type="button"
                   className="secondary-button"
@@ -215,6 +252,19 @@ export function ClientCatalogPage() {
                   key={product.id}
                   className={`auth-card product-card${!product.isAvailable ? ' product-card-unavailable' : ''}`}
                 >
+                  <button
+                    type="button"
+                    className="product-favorite"
+                    aria-pressed={favoriteIds.has(product.id)}
+                    aria-label={favoriteIds.has(product.id) ? `Quitar ${product.name} de favoritos` : `Agregar ${product.name} a favoritos`}
+                    disabled={favoriteBusyId === product.id}
+                    onClick={() => { void toggleFavorite(product); }}
+                  >
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                      <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9Z"
+                        fill={favoriteIds.has(product.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                    </svg>
+                  </button>
                   {isSafeImageUrl(product.imageUrl) && (
                     <img
                       src={product.imageUrl}
@@ -223,6 +273,7 @@ export function ClientCatalogPage() {
                       loading="lazy"
                     />
                   )}
+                  {!isSafeImageUrl(product.imageUrl) && <div className="client-product-placeholder">Sin imagen</div>}
                   <div className="product-card-header">
                     <h2>{product.name}</h2>
                     <span className={product.isAvailable ? 'availability-badge' : 'availability-badge availability-badge-soldout'}>
@@ -261,9 +312,16 @@ export function ClientCatalogPage() {
           productId={selectedProduct.id}
           fallbackProduct={selectedProduct}
           onClose={() => setSelectedProduct(null)}
+          confirmLabel="Añadir al carrito"
           onConfirm={(summary) => {
-            setLastConfirmed(summary);
-            setSelectedProduct(null);
+            mobileOrderStoreFor(manager).dismissConfirmation();
+            const added = clientCartStore.addItem({
+              productId: summary.productId,
+              quantity: summary.quantity,
+              optionValueIds: summary.optionValueIds,
+            });
+            if (added) setSelectedProduct(null);
+            return added;
           }}
         />
       )}

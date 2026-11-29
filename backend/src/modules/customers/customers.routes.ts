@@ -16,5 +16,6 @@ export function customersRoutes(auth: AuthService, service: CustomersService) {
   router.put('/customers/me/favorites/:productId', ...access, csrf(auth), c.addFavorite);
   router.delete('/customers/me/favorites/:productId', ...access, csrf(auth), c.removeFavorite);
   router.post('/customers/me/orders/:id/repeat-preview', ...access, csrf(auth), c.repeatPreview);
+  router.post('/customers/me/orders/:id/cash-qr', ...access, csrf(auth), c.cashQr);
   return router;
 }

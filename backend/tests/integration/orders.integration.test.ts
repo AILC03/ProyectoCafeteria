@@ -118,6 +118,17 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
   ) => mutation('post', path, actor, body, key);
   const get = (id: string, actor: Identity) =>
     request(app).get(`/api/v1/orders/${id}`).set('Cookie', actor.cookie);
+  /** Una sola caja abierta global: el fixture la reasigna al cajero que opera. */
+  async function openCash(name: string) {
+    await db.cashSession.deleteMany({});
+    await db.cashSession.create({
+      data: {
+        employeeId: who(name).principal.userId,
+        openingAmountCents: 0n,
+        openedAt: now(),
+      },
+    });
+  }
   beforeAll(async () => {
     const url = new URL(target!);
     if (
@@ -173,6 +184,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     expect((await get(own.body.data.id, who('client-one'))).status).toBe(200);
     expect((await get(own.body.data.id, who('client-two'))).status).toBe(404);
     for (const name of ['cashier', 'admin']) {
+      await openCash(name);
       const response = await create(who(name), input(), randomUUID(), '/api/v1/cashier/orders');
       expect(response.status).toBe(201);
       expect(response.body.data.source).toBe('CASHIER');
@@ -182,6 +194,20 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       });
       expect(stored.createdByEmployeeId).toBe(who(name).principal.userId);
     }
+  });
+  it('rechaza tomar órdenes de caja sin una caja abierta del propio cajero', async () => {
+    await db.cashSession.deleteMany({});
+    const denied = await create(who('cashier'), input(), randomUUID(), '/api/v1/cashier/orders');
+    expect(denied.status).toBe(409);
+    expect(denied.body.code).toBe('ORDER_CONFLICT');
+    await openCash('admin');
+    expect(
+      (await create(who('cashier'), input(), randomUUID(), '/api/v1/cashier/orders')).status,
+    ).toBe(409);
+    await openCash('cashier');
+    expect(
+      (await create(who('cashier'), input(), randomUUID(), '/api/v1/cashier/orders')).status,
+    ).toBe(201);
   });
   it('roles, invitado sin consulta y no degradar acceso inválido', async () => {
     for (const name of ['cashier', 'admin', 'prep'])
@@ -418,6 +444,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       ).status,
     ).toBe(403);
     const body = { ...input(), customer: { identifier: 'C000501', confirmedName: 'client-one' } };
+    await openCash('cashier');
     const response = await mutation('post', '/api/v1/cashier/orders', who('cashier'), body);
     expect(response.status).toBe(201);
     expect(response.body.data.customerId).toBe(who('client-one').principal.userId.toString());
@@ -536,6 +563,53 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     });
     return id;
   }
+  it('historial de cocina limita LISTO a 2h por readyAt, paginado, mínimo y sin escrituras', async () => {
+    const latest = await preparing();
+    const edge = await preparing();
+    const older = await preparing();
+    const future = await preparing();
+    for (const [id, offset] of [
+      [latest, 0],
+      [edge, -7200000],
+      [older, -7200001],
+      [future, 1],
+    ] as const) {
+      await mutation('post', `/api/v1/orders/${id}/ready`, who('prep'), {});
+      await db.order.update({
+        where: { id },
+        data: { readyAt: new Date(now().getTime() + offset) },
+      });
+    }
+    const path = '/api/v1/preparation/orders/history';
+    const fetchHistory = (query = '', actor = who('prep')) =>
+      request(app)
+        .get(path + query)
+        .set('Cookie', actor.cookie);
+    const auditCount = await db.auditEvent.count();
+    const result = await fetchHistory();
+    expect(result.status).toBe(200);
+    conform(path, 'get', 200, result.body);
+    const ids = result.body.data.map((order: { id: string }) => order.id);
+    expect(ids).toContain(latest.toString());
+    expect(ids).toContain(edge.toString());
+    expect(ids).not.toContain(older.toString());
+    expect(ids).not.toContain(future.toString());
+    expect(Object.keys(result.body.data[0]).sort()).toEqual(['folio', 'id', 'items', 'readyAt']);
+    const first = await fetchHistory('?limit=1');
+    expect(first.body.page.nextCursor).toBeTruthy();
+    const second = await fetchHistory(`?limit=1&cursor=${first.body.page.nextCursor}`);
+    expect(second.body.data[0].id).not.toBe(first.body.data[0].id);
+    expect((await fetchHistory('', who('client-one'))).status).toBe(403);
+    for (const query of ['?from=2020-01-01', '?limit=101', '?cursor=***']) {
+      expect((await fetchHistory(query)).status).toBe(400);
+    }
+    expect((await request(app).get(path)).status).toBe(401);
+    expect((await fetchHistory('', who('cashier'))).status).toBe(200);
+    expect((await fetchHistory('', who('admin'))).status).toBe(200);
+    expect(result.headers['cache-control']).toBe('no-store');
+    expect(await db.auditEvent.count()).toBe(auditCount);
+    expect((await get(older.toString(), who('prep'))).status).toBe(404);
+  });
   it('solo EN_PREPARACION se lista; cada rol operativo marca LISTO con actor/fecha', async () => {
     for (const name of ['prep', 'cashier', 'admin']) {
       const id = await preparing();
@@ -635,6 +709,178 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
             .set('Cookie', who('prep').cookie)
         ).status,
       ).toBe(400);
+  });
+  it('admin lista órdenes con filtros, cursor y sin datos personales ni escrituras', async () => {
+    const cash = await create(guest(), {
+      ...input(),
+      paymentMethod: 'CASH',
+      guestName: 'Ana',
+    });
+    const stripe = await create(guest(), { ...input(), paymentMethod: 'STRIPE' });
+    const open = await db.cashSession.findFirst({ where: { closedAt: null } });
+    if (open)
+      await db.cashSession.update({
+        where: { id: open.id },
+        data: { employeeId: who('cashier').principal.userId },
+      });
+    else
+      await db.cashSession.create({
+        data: {
+          employeeId: who('cashier').principal.userId,
+          openingAmountCents: 0n,
+          openedAt: now(),
+        },
+      });
+    const cashier = await create(who('cashier'), input(), randomUUID(), '/api/v1/cashier/orders');
+    for (const [response, status] of [
+      [cash, 'EN_PREPARACION'],
+      [stripe, 'EXPIRADA'],
+    ] as const)
+      await db.order.update({
+        where: { id: BigInt(response.body.data.id) },
+        data: { status, ...(status === 'EN_PREPARACION' ? { paidAt: now() } : {}) },
+      });
+    const counts = [await db.order.count(), await db.payment.count(), await db.sale.count()];
+    const from = new Date(clock - 3600000).toISOString(),
+      to = new Date(clock + 3600000).toISOString(),
+      query = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+    const list = await request(app)
+      .get(`/api/v1/admin/orders?${query}&limit=2`)
+      .set('Cookie', who('admin').cookie);
+    expect(list.status).toBe(200);
+    expect(list.headers['cache-control']).toBe('no-store');
+    expect(list.headers['referrer-policy']).toBe('no-referrer');
+    conform('/api/v1/admin/orders', 'get', 200, list.body);
+    expect(list.body.data).toHaveLength(2);
+    expect(list.body.page.limit).toBe(2);
+    expect(list.body.page.nextCursor).toEqual(expect.any(String));
+    for (const order of list.body.data) {
+      expect(Object.keys(order)).toEqual([
+        'id',
+        'folio',
+        'source',
+        'status',
+        'paymentMethod',
+        'totalCents',
+        'paymentExpiresAt',
+        'paidAt',
+        'readyAt',
+        'createdAt',
+      ]);
+      expect(order).not.toHaveProperty('guestName');
+      expect(order).not.toHaveProperty('customerId');
+      expect(order).not.toHaveProperty('items');
+    }
+    const next = await request(app)
+      .get(`/api/v1/admin/orders?${query}&limit=2&cursor=${list.body.page.nextCursor}`)
+      .set('Cookie', who('admin').cookie);
+    expect(next.status).toBe(200);
+    expect(next.body.data.map((order: { id: string }) => order.id)).not.toContain(
+      list.body.data[0].id,
+    );
+    const cashOnly = await request(app)
+      .get(`/api/v1/admin/orders?${query}&method=CASH&status=PENDIENTE_PAGO`)
+      .set('Cookie', who('admin').cookie);
+    expect(cashOnly.status).toBe(200);
+    expect(
+      cashOnly.body.data.every(
+        (order: { paymentMethod: string; status: string }) =>
+          order.paymentMethod === 'CASH' && order.status === 'PENDIENTE_PAGO',
+      ),
+    ).toBe(true);
+    const cashierSource = await request(app)
+      .get(`/api/v1/admin/orders?${query}&source=CASHIER`)
+      .set('Cookie', who('admin').cookie);
+    expect(cashierSource.status).toBe(200);
+    expect(cashierSource.body.data[0].id).toBe(cashier.body.data.id);
+    expect([await db.order.count(), await db.payment.count(), await db.sale.count()]).toEqual(
+      counts,
+    );
+  });
+  it('conserva microsegundos y límites semiabiertos en el listado administrativo', async () => {
+    const ids: bigint[] = [];
+    for (const value of ['123456', '123457', '123458']) {
+      const created = await create(guest(), input());
+      ids.push(BigInt(created.body.data.id));
+      await db.$executeRaw`UPDATE orders SET created_at=${`2030-01-01T00:00:00.${value}Z`}::timestamptz WHERE id=${ids.at(-1)!}`;
+    }
+    const [firstId, secondId, thirdId] = ids;
+    if (!firstId || !secondId || !thirdId) throw new Error('Faltan fixtures de microsegundos');
+    const from = '2030-01-01T00:00:00.123456Z',
+      to = '2030-01-01T00:00:00.123459Z',
+      query = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=1`;
+    const first = await request(app)
+      .get(`/api/v1/admin/orders?${query}`)
+      .set('Cookie', who('admin').cookie);
+    expect(first.status).toBe(200);
+    expect(first.body.data[0].id).toBe(thirdId.toString());
+    const second = await request(app)
+      .get(`/api/v1/admin/orders?${query}&cursor=${first.body.page.nextCursor}`)
+      .set('Cookie', who('admin').cookie);
+    expect(second.body.data[0].id).toBe(secondId.toString());
+    const third = await request(app)
+      .get(`/api/v1/admin/orders?${query}&cursor=${second.body.page.nextCursor}`)
+      .set('Cookie', who('admin').cookie);
+    expect(third.body.data[0].id).toBe(firstId.toString());
+    expect(third.body.page.nextCursor).toBeNull();
+    const exclusive = await request(app)
+      .get(
+        `/api/v1/admin/orders?from=${encodeURIComponent(from)}&to=${encodeURIComponent('2030-01-01T00:00:00.123458Z')}&limit=100`,
+      )
+      .set('Cookie', who('admin').cookie);
+    expect(exclusive.body.data.map((order: { id: string }) => order.id)).toEqual([
+      secondId.toString(),
+      firstId.toString(),
+    ]);
+  });
+  it('rechaza listado administrativo inválido, ajeno o de otro alcance', async () => {
+    const from = new Date(clock - 3600000).toISOString(),
+      to = new Date(clock + 3600000).toISOString(),
+      query = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+    expect(
+      (await request(app).get('/api/v1/admin/orders').set('Cookie', who('admin').cookie)).status,
+    ).toBe(400);
+    for (const suffix of [
+      'from=2026-01-01T00%3A00%3A00.000Z&to=2027-01-03T00%3A00%3A00.000Z',
+      `${query}&status=LISTO&status=EXPIRADA`,
+      `${query}&extra=1`,
+      `${query}&limit=101`,
+      `${query}&cursor=***`,
+      'from=2026-01-01T00%3A00%3A00.1234567Z&to=2026-01-02T00%3A00%3A00.000000Z',
+    ])
+      expect(
+        (
+          await request(app)
+            .get(`/api/v1/admin/orders?${suffix}`)
+            .set('Cookie', who('admin').cookie)
+        ).status,
+      ).toBe(400);
+    const foreign = Buffer.from(
+      JSON.stringify({
+        version: 1,
+        scope: 'preparation-orders',
+        filters: 'EN_PREPARACION',
+        id: '1',
+        createdAt: '2026-01-01T00:00:00.123456Z',
+      }),
+    ).toString('base64url');
+    expect(
+      (
+        await request(app)
+          .get(`/api/v1/admin/orders?${query}&cursor=${foreign}`)
+          .set('Cookie', who('admin').cookie)
+      ).status,
+    ).toBe(400);
+    const forbidden = await request(app)
+      .get(`/api/v1/admin/orders?${query}`)
+      .set('Cookie', who('cashier').cookie);
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers['cache-control']).toBe('no-store');
+    expect(forbidden.headers['referrer-policy']).toBe('no-referrer');
+    const anonymous = await request(app).get(`/api/v1/admin/orders?${query}`);
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.headers['cache-control']).toBe('no-store');
+    expect(anonymous.headers['referrer-policy']).toBe('no-referrer');
   });
   it('sesión revocada/inactiva y permisos vigentes se revalidan antes de mutar', async () => {
     await identity('revoked', 'CAJERO');

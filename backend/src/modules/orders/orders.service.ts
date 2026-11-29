@@ -8,7 +8,7 @@ import { forbidden, opaque } from '../auth/auth.tokens.js';
 import { OrdersRepository, orderDto, type OrdersTransaction } from './orders.repository.js';
 import type { TicketCipher } from '../tickets/tickets.cipher.js';
 import { orderConflict, priceOrder } from './orders.pricing.js';
-import type { CustomerSelection, OrderInput } from './orders.validation.js';
+import type { AdminOrdersQuery, CustomerSelection, OrderInput } from './orders.validation.js';
 
 const digest = (input: string) => createHash('sha256').update(input).digest('hex');
 function canonical(input: unknown): string {
@@ -167,6 +167,8 @@ export class OrdersService {
         );
       }
       if (existing) await tx.removeIdempotency(existing.id);
+      if (source === 'CASHIER' && (!actor || !(await tx.activeCashSession(actor.userId))))
+        throw orderConflict('Abre tu caja del turno antes de tomar órdenes');
       let customerId = source === 'MOBILE' && actor ? actor.userId : null;
       if (input.customer) {
         const customer = await tx.customer(input.customer.identifier);
@@ -248,6 +250,40 @@ export class OrdersService {
       )
         throw notFound();
       return { data: orderDto(order) };
+    });
+  }
+  adminList(actor: Principal, input: AdminOrdersQuery) {
+    const { limit, cursor, ...filters } = input;
+    const scope = JSON.stringify([
+      filters.from,
+      filters.to,
+      filters.status ?? null,
+      filters.source ?? null,
+      filters.method ?? null,
+    ]);
+    return this.repository.transaction(async (tx) => {
+      const role = await tx.actor(actor, this.now());
+      if (role !== 'ADMINISTRADOR') throw forbidden();
+      return paginate(
+        await tx.adminList(filters, limit, decodeCursor(cursor, 'admin-orders', scope)),
+        limit,
+        'admin-orders',
+        scope,
+      );
+    });
+  }
+  kitchenHistory(actor: Principal, input: { limit: number; cursor?: string }) {
+    const after = decodeCursor(input.cursor, 'kitchen-history', 'LISTO:2h');
+    return this.repository.transaction(async (tx) => {
+      const now = this.now();
+      const role = await tx.actor(actor, now);
+      if (!staff(role) && role !== 'PREPARACION') throw forbidden();
+      return paginate(
+        await tx.kitchenHistory(input.limit, now, after),
+        input.limit,
+        'kitchen-history',
+        'LISTO:2h',
+      );
     });
   }
   preparation(actor: Principal, input: { limit: number; cursor?: string }) {

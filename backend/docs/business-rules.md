@@ -33,6 +33,8 @@
 ## Caja y registro
 
 - BR-CASH-001: una caja física y una sesión abierta globalmente; efectivo exige sesión abierta. Stripe independiente de caja.
+- BR-CASH-006: la toma de órdenes de caja exige una sesión abierta del propio cajero; sin ella el backend responde 409 y el POS bloquea el alta hasta que el servidor confirme la apertura. El cajero puede abrir su caja desde el POS; Administración → Caja → «Caja del turno» conserva el panel completo y el historial. El POS conserva además el cierre de la caja activa. Abrir una caja no autoriza a cobrar ni cerrar una caja ajena.
+- BR-CASH-007: el historial administrativo de cajas es de solo lectura, exclusivo de ADMINISTRADOR, filtra por apertura UTC, estado, diferencia y responsable, y no abre, cierra ni modifica importes. Faltantes y sobrantes se informan por separado; nunca se compensan en un solo total.
 - BR-CASH-002: esperado = fondo inicial + ventas efectivo; diferencia = contado − esperado. Sin retiros/depósitos adicionales en alcance inicial.
 - BR-REG-001: solo compra pagada de invitado emite QR de registro; distinto al QR de cobro.
 - BR-REG-002: token de un uso vence 24 horas tras pago confirmado.
@@ -47,7 +49,7 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 - BR-USR-008: número visible único C000105 independiente del ID interno; NIP como texto para conservar ceros; correo no es identificador de login.
 - BR-USR-009: invitado no tiene fila en users; personal usa username/contraseña; no guardar NIP ni tokens originales en auditoría/logs.
 - BR-ORD-006: cajero puede levantar órdenes directamente y asociar un cliente existente por teléfono/número. Se confirma el nombre y se muestran datos mínimos; asociación posterior al pago solo mediante registro por QR, conforme BR-ORD-008/009.
-- BR-ORD-007: preparación consulta solo EN_PREPARACION; LISTO sale de esa vista y permanece en BD/historial.
+- BR-ORD-007: la cola de preparación consulta solo EN_PREPARACION; LISTO sale de esa vista. Continuidad aprobada por Ángel: cocina puede consultar aparte los pedidos LISTO con readyAt entre ahora menos dos horas y ahora (límites inclusivos), sin modificar estados ni volver a prepararlos.
 - BR-PAY-005: inicialmente tarjeta Stripe en modo prueba, MXN; nunca guardar PAN/CVV. Guardar referencias Checkout/PaymentIntent/Refund.
 - BR-PAY-006: reembolso excepcional conserva cobro y su estado; fallo requiere revisión; no existe módulo general de devoluciones.
 - BR-CASH-003: sin cambio de responsable dentro de sesión; Stripe sin cajero ni sesión de caja.
@@ -70,11 +72,13 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 - BR-USR-011: verificar correo por enlace de un uso de 30 minutos; conservar anterior hasta verificar nuevo.
 - BR-USR-012: reset administrativo presencial con datos de cuenta y compra reciente; auditoría con administrador, fecha y motivo sin NIP.
 - BR-USR-013: administrador corrige nombre/teléfono con auditoría; no altera compras ni crea cuenta sin QR.
+- BR-USR-014: la consulta administrativa de cliente para corrección/reset muestra solo identidad, nombre, teléfono y última venta pagada; nunca correo, NIP, favoritos ni historial personal. El NIP temporal no se devuelve, no se registra en auditoría y se limpia de la interfaz tras el reset.
 - BR-SCOPE-001: fuera inventario, descuentos, promociones, propinas, factura fiscal y devoluciones generales; se mantiene reembolso excepcional.
 
 Las decisiones restantes se enumeran en [cuestionario resuelto](questionnaire-decisions.md). Cloudinary Free aprobado para carga desde panel administrador dentro de cuota; correo de pruebas aprobado, proveedor final antes del despliegue.
 
 - BR-ORD-011: PREPARACION, CAJERO y ADMINISTRADOR pueden marcar EN_PREPARACION como LISTO, con actor y fecha registrados; ninguna orden sin pago pasa a LISTO.
+- BR-ORD-012: el listado administrativo de pedidos es de solo lectura y exclusivo de ADMINISTRADOR; muestra un resumen mínimo sin datos personales ni líneas y no permite cobrar, cancelar, marcar LISTO ni cambiar estados. El detalle reutiliza la consulta operativa autorizada.
 - BR-CAT-007: administrador carga una imagen por producto a Cloudinary Free: JPEG/PNG/WebP, máximo 5 MiB, carga autorizada, reemplazo seguro y marcador visual ante fallo. Conservar referencias en BD y no contratar plan de pago sin decisión explícita. Ver ADR 0010.
 
 ADR 0001–0012 aceptadas; no confundir acuerdos con funciones ya implementadas.

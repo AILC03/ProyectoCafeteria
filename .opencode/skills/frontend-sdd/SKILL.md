@@ -7,6 +7,8 @@ description: Dirige unificación y migración visual con spec, plan, tasks aprob
 
 Usa esta skill para unificación de clientes/empleados y migración visual de SPEC-FE-VIS-001. Para esta última carga también `frontend-visual-fidelity`; durante diseño/implementación visual usa `frontend-design` bajo los límites de fidelidad del proyecto.
 
+Para el dashboard DA-001 usa la skill `dashboard-sdd` y sus spec/plan/tasks propios; no reutilices tareas ni STATUS históricos de unificación para cerrar trabajo del dashboard. Dentro de una tarea autorizada no solicites aprobación por cada edición o comando rutinario: la aprobación SDD del alcance es distinta del permiso técnico de herramientas.
+
 ## Orden innegociable
 
 1. **Spec:** problema, objetivos, alcance, exclusiones, actores, rutas, sesiones, roles, Electron, migración, riesgos y criterios de aceptación.

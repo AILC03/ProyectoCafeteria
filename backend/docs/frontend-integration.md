@@ -1,12 +1,16 @@
 # Guía viva de integración para frontend
 
-## Integración vigente — FIN-01, OpenAPI 0.11.0 (2026-11-10)
+## Integración vigente — OpenAPI 0.14.0 (2026-11-27)
 
-**Rutas implementadas y pruebas con proveedores simulados; no despliegue.** Antes
-de conectar pantallas, coordinar migraciones y configuración con Ángel. Stripe real
-permanece deshabilitado en server/worker: sus rutas devuelven 503 sin proveedor
-inyectado/autorizado. No mostrar tarjeta operativa por existir el contrato. Correo
-requiere clave de outbox y worker/buzón local. [Operación y límites](backend-completion.md).
+**Rutas implementadas y pruebas locales; no despliegue.** La entrega del 2026-11-27
+añade el historial administrativo de cajas, el listado administrativo de pedidos, la
+consulta mínima de clientes y exige caja propia abierta para tomar órdenes de caja;
+el frontend unificado ya integra caja, pedidos, clientes, carrito lateral, favoritos,
+repetición, QR CASH y supervisión administrativa. Antes de conectar pantallas,
+coordinar migraciones y configuración con Ángel. Stripe real permanece deshabilitado
+en server/worker: sus rutas devuelven 503 sin proveedor inyectado/autorizado. No
+mostrar tarjeta operativa por existir el contrato. Correo requiere clave de outbox y
+worker/buzón local. [Operación y límites](backend-completion.md).
 Las continuidades con versiones inferiores documentan el corte de cada entrega.
 
 ### Ventas y cuentas
@@ -83,7 +87,7 @@ No usan Idempotency-Key. Reenviar una solicitud de enlace revoca enlaces anterio
 
 ### Checklist de integración
 
-- Confirmar OpenAPI 0.11.0 y entorno/migraciones disponibles con Ángel.
+- Confirmar OpenAPI 0.14.0 y entorno/migraciones disponibles con Ángel.
 - Probar sesión/refresh coordinado entre pestañas, CSRF renovado y 401/403/429/503.
 - Cubrir éxito, vacío, validación, red incierta, reintentos y rol incorrecto por pantalla.
 - Separar claramente simulación de proveedor y flujo habilitado; nunca presentar
@@ -106,6 +110,12 @@ totalCents=null; permitir corrección/reselección mediante catálogo vigente. S
 confirma, POST `/api/v1/orders` existente con nueva Idempotency-Key, método elegido
 y solo IDs/cantidad/opciones por línea. Preview no crea orden ni reserva precio;
 la creación revalida todo. [Guía y códigos de avisos](favorites-implementation.md).
+
+QR de cobro propio: POST `/api/v1/customers/me/orders/{id}/cash-qr` con `{}`, sesión
+CLIENTE/propiedad, Origin y CSRF. Solo orden CASH pendiente dentro de su plazo; devuelve
+el mismo QR original o lo emite si falta, sin cobrar ni extender el vencimiento. El
+cliente lo muestra en caja; escanearlo no confirma el pago. Órdenes ajenas, pagadas o
+vencidas devuelven error.
 
 ### Continuidad CUS-01 — OpenAPI 0.9.0
 
@@ -138,7 +148,7 @@ coordinar migración y clave de cifrado, que debe conservarse 48h para reintento
 [Guía completa](cash-qr-implementation.md). Cámara/renderizado y revisión humana
 no se implementan/configuran desde este backend.
 
-Actualizada: 2026-11-10 (FIN-01). Responsable de coordinación: Ángel. Esta guía sirve al
+Actualizada: 2026-11-27 (caja administrativa y gate del POS). Responsable de coordinación: Ángel. Esta guía sirve al
 frontend para consumir el backend actual y debe actualizarse en la misma entrega
 que cambie un contrato, permiso, flujo o estado de implementación.
 
@@ -407,7 +417,7 @@ el cobro CASH o confirmación Stripe hacen la transición a preparación transac
 
 ## Caja y efectivo — entrega local CASH-01/CASH-02
 
-Consultar [guía de caja](cash-implementation.md) y OpenAPI 0.11.0. Pendiente revisión
+Consultar [guía de caja](cash-implementation.md) y OpenAPI 0.14.0. Pendiente revisión
 e integración; no confundir implementación local con despliegue activo.
 
 1. `GET /cash-sessions/current`: data=null significa sin caja abierta. Mostrar
@@ -429,45 +439,77 @@ e integración; no confundir implementación local con despliegue activo.
 6. `POST /cash-sessions/{id}/close` con `{countedCashCents}`: backend calcula
    esperado/diferencia. Admin solo cierra ajena con `exceptionalCloseReason` no vacío;
    esa excepción no le permite cobrar por otro responsable.
+7. El **cajero puede abrir su propia caja desde el POS**; Administración → Caja →
+   «Caja del turno» conserva el panel completo y alterna con «Historial de caja».
+   El **POS conserva solo el cierre** de la caja activa además de la apertura.
+   La toma de órdenes permanece bloqueada hasta que `GET /cash-sessions/current`
+   devuelva una sesión abierta del propio cajero. `POST /cashier/orders` responde
+   **409 ORDER_CONFLICT** sin esa caja; no confiar solo en deshabilitar botones en
+   el navegador. La ruta anterior `/terminal/caja` redirige a `/terminal/pos`.
+8. `GET /api/v1/admin/cash-sessions` (solo ADMINISTRADOR, **aprobado 2026-11-27**) es el
+   historial de solo lectura para Administración → Caja. Filtra por apertura
+   `[from,to)` UTC, estado, diferencia y responsable; pagina con cursor. Devuelve
+   `data`, `summary` y `page`. `summary.shortageCents` acumula solo diferencias
+   negativas y `summary.surplusCents` solo positivas: mostrarlos por separado,
+   nunca compensarlos. No abre ni cierra cajas y no sustituye a
+   `/cash-sessions/current`. El enlace «Caja» de Administración ya no debe llevar
+   a `/terminal/caja` (pantalla operativa); usa `/terminal/administracion/caja`.
+9. `GET /api/v1/admin/orders` (solo ADMINISTRADOR, **aprobado 2026-11-27**) es el
+   listado de pedidos de solo lectura para Administración → Pedidos. Exige `from`/`to`
+   UTC `[from,to)` (máximo 366 días), filtros opcionales `status`, `source` y
+   `method`, y `limit`/`cursor`. Devuelve `data` y `page`, con resumen mínimo sin
+   cliente, invitado ni líneas. El detalle autorizado se consulta con
+   `GET /orders/{id}`. No cobra, cancela, marca LISTO ni modifica estados.
+10. `GET /api/v1/admin/customers/{id}` (solo ADMINISTRADOR, **aprobado 2026-11-27**)
+    devuelve la consulta mínima para corrección y reset: id, número de cliente,
+    nombre, teléfono y última venta pagada (`id`, `saleNumber`, `soldAt`) o `null`.
+    No devuelve correo, NIP, favoritos ni historial personal. Para localizar el ID se
+    reutiliza la búsqueda exacta `POST /cashier/customers/search`. Corregir usa
+    `PATCH /admin/customers/{id}` con `reason`; el reset usa
+    `POST /admin/customers/{id}/pin-reset` con NIP temporal, motivo, verificación y
+    el ID de la venta mostrada. El NIP nunca se muestra ni se almacena.
 
 Apertura, cierre y cobro exigen Idempotency-Key y CSRF. Después de un replay,
 refrescar caja actual/resumen: la respuesta idempotente es la original, no estado vivo.
 Un 409 CASH_CONFLICT exige revisar caja/orden/importe, no forzar el estado.
 503 al cobrar invitado puede indicar falta de configuración segura de tickets;
-no confirmar venta visualmente ni intentar sortearlo. La impresión/renderizador
-frontend y el manejo final del QR de registro siguen por implementar fuera de este repo.
+no confirmar venta visualmente ni intentar sortearlo. El frontend unificado ya
+renderiza/imprime el ticket y maneja el QR de registro; la cámara física, el HTTPS
+de distribución y la validación externa siguen pendientes.
 Si el cobro ya respondió 201 pero falla el GET del ticket, conservar referencias
 de pago/venta y reintentar solo la impresión tras resolver configuración; nunca
 iniciar otro cobro con una clave nueva por un fallo de impresión.
 
 ## 10. Pendientes reales de integración
 
-No faltan las APIs funcionales enumeradas en FIN-01; sí su revisión humana y
-configuración de entorno. Restan proveedor Stripe test autorizado, buzón/correo,
-Cloudinary real, canal de entrega/impresión de tickets y frontend. Mantener simulación
-separada; no añadir rutas supuestas ni asumir servicios remotos activos.
+No faltan las APIs funcionales enumeradas en FIN-01 ni el historial administrativo
+de cajas; sí su revisión humana y configuración de entorno. Restan proveedor Stripe
+test autorizado, buzón/correo, Cloudinary real, cámara física/HTTPS, validación
+externa y aceptación funcional del frontend. Mantener simulación separada; no añadir
+rutas supuestas ni asumir servicios remotos activos.
 
 ## 11. Registro QR de ticket — AUTH-02 (local, pendiente revisión/integración)
 
-1. Escanear `cafeteria:register:<token>` del ticket; enviar solo `<token>` original.
+1. Escanear la URL `.../cliente/registro-ticket#token=<token>` del ticket; el frontend extrae solo `<token>`. También se acepta pegar el prefijo legado `cafeteria:register:<token>`.
+2. El frontend llama a `POST /customer-registration/ticket/validate`; solo muestra el formulario si el backend confirma que el ticket es elegible. No muestra el token en la interfaz.
    No confundir con QR de cobro ni ticket digital. No ponerlo en URL, logs,
    analytics, localStorage ni mensajes de error; conservarlo solo en memoria.
-2. El flujo es de invitado: sin cookies de acceso/refresh. Si hay sesión, cerrar
+3. El flujo es de invitado: sin cookies de acceso/refresh. Si hay sesión, cerrar
    sesión mediante auth normal antes de registrar otra cuenta. Obtener CSRF con
    `GET /api/v1/auth/csrf`, enviar credentials/include, Origin permitido y X-CSRF-Token.
-3. `POST /api/v1/customer-registration/ticket`, JSON estricto:
+4. `POST /api/v1/customer-registration/ticket`, JSON estricto:
    `{token,name,phone,pin}`. Nombre trim 1–120, teléfono MX de 10 dígitos o +52,
    sin separadores; NIP **string** de exactamente cuatro dígitos, incluidos ceros.
-4. 201 `{data:{customer:{customerNumber:"C000123",name:"Ana López",phone:"+526641234567"}}}`.
+5. 201 `{data:{customer:{customerNumber:"C000123",name:"Ana López",phone:"+526641234567"}}}`.
    Número con prefijo C según ADR0011, no CLI-. Sin IDs internos, cookies ni JWT.
    Mostrar confirmación y ofrecer login normal; no considerar autenticado al cliente.
-5. 400 `VALIDATION_ERROR`; 404 `REGISTRATION_TOKEN_INVALID`; 409
+6. 400 `VALIDATION_ERROR`; 404 `REGISTRATION_TOKEN_INVALID`; 409
    `REGISTRATION_TOKEN_EXPIRED`, `REGISTRATION_TOKEN_USED`,
    `REGISTRATION_PURCHASE_INELIGIBLE`, `PHONE_ALREADY_REGISTERED`.
    Teléfono existente no consume el QR: ofrecer login, no un segundo registro.
    Token usado no reentrega identidad. Ante respuesta perdida no repetir el alta
    automáticamente ni asumir sesión; ofrecer login/asistencia sin revelar otra cuenta.
-6. Límite propio 20 intentos/minuto/IP (por proceso), 429
+7. Límite propio 20 intentos/minuto/IP (por proceso), 429
    `REGISTRATION_RATE_LIMITED`, además del límite global. Respetar Retry-After.
    Deshabilitar envío concurrente en UI; no se requiere Idempotency-Key.
 
@@ -503,10 +545,13 @@ Al terminar una tarea backend que cambie integración:
 
 ### Historial de cambios
 
-| Fecha      | Cambio                                           | Impacto para frontend                                                                                                                |
-| ---------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-11-10 | FIN-01, OpenAPI 0.11.0                           | Ventas/cuentas/correo/Stripe/worker y tickets Stripe/propios; checklist e instrucciones vigentes, proveedores reales deshabilitados. |
-| 2026-11-09 | Conciliación documental, sin cambio de contrato. | Registro QR final ya disponible localmente; preparación existente y permisos de cajero aclarados.                                    |
-| 2026-10-31 | AUTH-02 registro QR local; OpenAPI 0.6.0.        | Integrar formulario con CSRF, token solo en memoria y login posterior; no sesión automática.                                         |
-| 2026-10-27 | CASH-01/02 local, OpenAPI 0.5.0.                 | Integrar caja/cobro por ID y ticket protegido tras revisión; conservar claves de idempotencia y no almacenar QR/token.               |
-| 2026-10-26 | Primera versión: catálogo, auth/admin y ORD-01.  | Ya puede comenzar menú, sesión, administración y flujos de orden pendiente.                                                          |
+| Fecha      | Cambio                                           | Impacto para frontend                                                                                                                 |
+| ---------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-27 | Clientes administrativos, OpenAPI 0.14.0         | `GET /admin/customers/{id}` mínimo con teléfono y última venta pagada; corrección y reset con contratos existentes; sin NIP en claro. |
+| 2026-11-27 | Pedidos administrativos, OpenAPI 0.13.0          | `GET /admin/orders` de solo lectura con filtros/cursor; detalle por `GET /orders/{id}`; sin cobro ni cambios de estado.               |
+| 2026-11-27 | Caja administrativa y POS, OpenAPI 0.12.0        | `GET /admin/cash-sessions` de solo lectura; `POST /cashier/orders` exige caja propia abierta; apertura desde POS o Administración.    |
+| 2026-11-10 | FIN-01, OpenAPI 0.11.0                           | Ventas/cuentas/correo/Stripe/worker y tickets Stripe/propios; checklist e instrucciones vigentes, proveedores reales deshabilitados.  |
+| 2026-11-09 | Conciliación documental, sin cambio de contrato. | Registro QR final ya disponible localmente; preparación existente y permisos de cajero aclarados.                                     |
+| 2026-10-31 | AUTH-02 registro QR local; OpenAPI 0.6.0.        | Integrar formulario con CSRF, token solo en memoria y login posterior; no sesión automática.                                          |
+| 2026-10-27 | CASH-01/02 local, OpenAPI 0.5.0.                 | Integrar caja/cobro por ID y ticket protegido tras revisión; conservar claves de idempotencia y no almacenar QR/token.                |
+| 2026-10-26 | Primera versión: catálogo, auth/admin y ORD-01.  | Ya puede comenzar menú, sesión, administración y flujos de orden pendiente.                                                           |

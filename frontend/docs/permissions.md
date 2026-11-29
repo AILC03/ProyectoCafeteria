@@ -1,5 +1,9 @@
 # Matriz de permisos en el frontend
 
+> **Documento legado.** La matriz inferior describe `frontend/clientes/` y
+> `frontend/empleados/`. El paquete vigente es `frontend/unified/`; consultar el
+> [índice](README.md) y la [integración](specs/frontend-unification/FRONTEND-UNIFICATION-INTEGRATION.md).
+
 En **Coffee's POS**, la autorización real recae siempre en el backend (`authenticate` y `authorize`
 sobre PostgreSQL). El frontend implementa controles de navegación y visibilidad de pantalla para
 mejorar la experiencia de cada rol, descritos en esta matriz junto con sus desfases actuales.

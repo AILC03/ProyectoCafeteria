@@ -24,12 +24,30 @@ guardado solo en frontend. ID y dinero siempre strings decimales.
 | GET /cash-sessions/current     | Activa y resumen; `{data:null}` si no hay abierta               |
 | GET /cash-sessions/{id}        | Resumen de sesión abierta/cerrada por ID                        |
 | POST /cash-sessions/{id}/close | Cierre propio o excepcional admin                               |
+| GET /admin/cash-sessions       | Historial administrativo de solo lectura; solo ADMINISTRADOR    |
 | POST /payments/cash            | Cobrar por ID de orden y sesión, sin recotizar catálogo         |
 | GET /sales/{id}/ticket         | Ticket JSON imprimible protegido; QR consumible por AUTH-02     |
 
-No hay listado/historial completo de ventas ni ticket público de invitado. Consultar
-una caja ajena no concede cobrarla/cerrarla. Los clientes y preparación no acceden
-a caja, pagos ni tickets de esta entrega.
+No hay listado/historial completo de ventas ni ticket público de invitado en esta
+entrega. Consultar una caja ajena no concede cobrarla/cerrarla. Los clientes y
+preparación no acceden a caja, pagos ni tickets de esta entrega.
+
+## Supervisión administrativa — 2026-11-27
+
+`GET /api/v1/admin/cash-sessions` añade un historial de solo lectura para
+Administración → Caja. Exige sesión ADMINISTRADOR, no abre ni cierra cajas y no
+modifica importes. Filtra por apertura UTC `[from,to)` (máximo 366 días), estado,
+diferencia y responsable; ordena por apertura descendente con cursor, sin OFFSET.
+`data` contiene la página y `summary` agrega el mismo filtro: `shortageCents`
+acumula solo diferencias negativas y `surplusCents` solo positivas, sin
+compensarse. Los importes son cadenas en centavos y `differenceCents` puede ser
+negativo. Respuesta `no-store`/`no-referrer`.
+
+En la misma entrega, `POST /api/v1/cashier/orders` exige una caja abierta cuyo
+responsable sea el propio empleado; sin ella responde 409 `ORDER_CONFLICT`. El
+cajero puede abrir su caja desde el POS; el ADMINISTRADOR puede hacerlo desde el
+POS o desde Administración → Caja. El POS conserva el cierre y la Administración
+el panel completo y el historial.
 
 ## Apertura, resumen y cierre
 
@@ -109,7 +127,7 @@ texto escapado, nunca con innerHTML de datos del catálogo.
 Invitado: un token aleatorio de 32 bytes en `customer_registration_tokens`, hash
 SHA-256, vinculado de forma única a la venta, vence 24h desde pago. Ticket incluye
 `registration:{purpose,token,qrPayload,expiresAt}`. `qrPayload` tiene forma
-`cafeteria:register:<token>`: dato para renderizar QR, **no URL ni endpoint activo**.
+`https://<origen-público>/cliente/registro-ticket#token=<token>`: URL para el QR de registro. El token viaja en el fragmento; el frontend lo captura y lo borra de la barra de direcciones.
 Frontend debe conservarlo únicamente para esa impresión, no en cachés, logs,
 analítica, localStorage ni URL de llamadas backend. Asociado, usado o vencido:
 `registration:null`. Reimprimir repite el mismo token/plazo; no crea, consume ni
@@ -153,9 +171,11 @@ Se reutiliza el runner que crea y elimina solo bases propias. Con TEST_DATABASE_
 explícita se omite cargar .env.docker; uso normal Docker de TEST-01 se conserva.
 
 La entrega CASH original no incluyó registro final; AUTH-02 lo añadió después.
-Siguen pendientes QR **de cobro**/escaneo, ticket digital público de invitado,
-recuperación, Stripe, conciliación, reembolsos, favoritos, historial completo,
-correo real, expiración automática ni worker. Cloudinary continúa simulado.
-Antes de uso real: revisar con Ángel/Enrique, aplicar migración mediante el flujo
-aprobado, configurar clave segura y limpieza periódica, e implementar/renderizar
-la impresión en frontend. No se aplicó migración a las bases del proyecto.
+Desde esta entrega quedaron superados por entregas posteriores el QR de cobro y
+escaneo (CASH-03), el ticket digital de invitado (TKT-02), favoritos y repetición
+(FAV-01), ventas/resumen, perfil/historial, Stripe simulado y worker (FIN-01). La
+impresión y el renderizado QR están integrados en `frontend/unified`; la cámara
+física, HTTPS y la validación externa siguen pendientes. Cloudinary continúa
+simulado. Antes de uso real: revisar con Ángel/Enrique, aplicar la migración
+mediante el flujo aprobado, configurar clave segura y limpieza periódica. No se
+aplicó migración a las bases del proyecto.

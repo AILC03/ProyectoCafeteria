@@ -1,8 +1,14 @@
 # CASH-03 — QR de cobro y escaneo para efectivo
 
 Entrega local del 2026-11-09, verificada en PostgreSQL 17 aislado; pendiente
-revisión humana/integración y coordinación frontend. OpenAPI 0.8.0.
+revisión humana/integración. OpenAPI 0.8.0 en su corte; contrato vigente 0.13.0.
 [Criterios, archivos y evidencia](tasks/CASH-03-cash-qr.md).
+
+Continuidad 2026-11-27: el frontend unificado ya renderiza el QR, lo escanea con
+cámara o entrada manual y lo cobra con el flujo existente; la cámara física/HTTPS
+y la revisión humana siguen pendientes. La creación por canal de caja
+(`POST /cashier/orders`) ahora exige una caja abierta del propio empleado; la
+emisión/reimpresión y el escaneo continúan sin exigir caja abierta.
 
 ## Crear con QR sin romper consumidores existentes
 
@@ -84,4 +90,5 @@ de despliegue. No se ejecutó contra datos reales.
 No-store/no-referrer, también en errores tempranos. Token/payload solo en memoria
 frontend: no URL, analítica, logs, caché ni localStorage. No es QR de registro ni
 permiso de TKT-02 y no autoriza lectura pública de estado/comprobante. Sin nueva
-dependencia, proveedor externo, cámara, imagen QR, HTML/PDF, Stripe o worker.
+dependencia, proveedor externo ni cámara/imagen QR desde el backend; tampoco
+HTML/PDF, Stripe o worker.

@@ -4,8 +4,16 @@ Continuidad CASH-01/02 — 2026-10-27: [cobro efectivo y ticket](cash-implementa
 implementados localmente. CASH ahora exige pago SUCCEEDED y venta coherente al
 marcar LISTO, además de estado/paidAt. Las exclusiones inferiores corresponden
 a la entrega histórica ORD-01. AUTH-02 añadió registro final por QR de ticket el
-2026-10-31; OpenAPI vigente 0.6.0. Stripe/worker siguen pendientes. No se cambió
-cálculo ni snapshots de órdenes. Ver [estado reconciliado](README.md).
+2026-10-31; OpenAPI vigente 0.13.0. Stripe/worker siguen pendientes. No se cambió
+cálculo ni snapshots de órdenes. Desde el 2026-11-27, `POST /cashier/orders` exige
+caja propia abierta (BR-CASH-006); la orden móvil conserva su contrato.
+Ver [estado reconciliado](README.md).
+
+Continuidad E3-01 — 2026-11-27: `GET /api/v1/admin/orders` añade un listado de solo
+lectura para ADMINISTRADOR, filtrado por creación UTC, estado, origen y método, con
+cursor. Devuelve un resumen mínimo sin cliente, invitado ni líneas; el detalle usa
+`GET /orders/{id}`. No cobra, cancela ni modifica estados. Contrato OpenAPI 0.13.0.
+[Contrato, criterios y evidencia](tasks/ADM-ORD-01-admin-order-list.md).
 
 2026-10-26. Implementado y verificado en `dev`; pendiente de revisión humana y
 fusión hacia `main`.
@@ -106,9 +114,11 @@ descartando el valor original. No se devuelve token ni QR y no sirve para cobrar
 Su futura emisión/reemisión deberá implementarse con su propio flujo autorizado.
 
 **No hay caja ni cobro efectivo, Checkout/Stripe, pagos, webhooks, ventas, tickets,
-QR, correo, worker, reembolsos o expiración automática.** Crear CASH no exige caja
-abierta porque no cobra; la restricción de sesión/responsable aplica al futuro
-cobro. STRIPE solo se guarda como método elegido, no se contacta al proveedor.
+QR, correo, worker, reembolsos o expiración automática en esta entrega.** Desde el
+2026-11-27, la orden móvil (`POST /orders`) sigue sin exigir caja, pero la orden de
+caja (`POST /cashier/orders`) exige una sesión abierta del propio empleado y
+responde 409 `ORDER_CONFLICT` sin ella. La restricción de responsable del cobro se
+mantiene. STRIPE solo se guarda como método elegido, no se contacta al proveedor.
 Vencer paymentExpiresAt no cambia por sí solo el estado; no afirmar que el módulo
 completa el flujo de compra. No hay endpoint para forzar EN_PREPARACION o paidAt.
 Los tests de LISTO usan fixtures SQL de una orden pagada explícitamente aislados.

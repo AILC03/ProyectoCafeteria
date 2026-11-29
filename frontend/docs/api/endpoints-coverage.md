@@ -1,18 +1,34 @@
-# Cobertura de endpoints OpenAPI 0.11.0 en el frontend
+# Cobertura de endpoints — estado vigente y auditoría legada
 
-## Avance de `frontend/unified/` — TASK-11 (2026-11-20)
+## `frontend/unified/` — estado vigente 2026-11-27
 
-En el paquete unificado, `features/clientes/cart/` revalida cada línea del
-borrador mediante `GET /products/{productId}` y
-`GET /products/{productId}/options`; `features/clientes/orders/mobileOrders.ts`
-consume `POST /orders` para crear una orden móvil `CASH` o `STRIPE` pendiente.
-Mantiene una misma clave/cuerpo ante resultado incierto y no interpreta la
-creación como cobro. No solicita QR CASH, token de checkout ni retorno Stripe.
-Esta nota **no cambia** los estados de las aplicaciones legadas auditadas abajo.
+| Flujo | Endpoints usados | Estado |
+| --- | --- | --- |
+| Catálogo y carrito cliente | `GET /categories`, `/products`, `/products/{id}`, `/products/{id}/options`, `POST /orders` | Conectado; carrito lateral, IVA informativo y QR CASH opt-in. |
+| Cuenta, favoritos y repetición | `GET/PATCH /customers/me`, `GET /customers/me/orders`, `GET /customers/me/orders/{id}/ticket`, `GET/PUT/DELETE /customers/me/favorites`, `POST /customers/me/orders/{id}/repeat-preview` | Conectado; repetición carga el carrito sin pasos intermedios. |
+| Acceso y sesión | `GET /auth/csrf`, `POST /auth/login/customer`, `/auth/login/staff`, `/auth/refresh`, `/auth/logout`, `GET /auth/me` | Conectado, con refresh coordinado y guardas por rol. |
+| POS | `POST /cashier/orders`, `POST /cashier/customers/search`, `PATCH /cashier/orders/{id}/customer` | Conectado; crear orden exige caja propia abierta (409 `ORDER_CONFLICT`). |
+| Caja | `GET /cash-sessions/current`, `POST /cash-sessions`, `GET /cash-sessions/{id}`, `POST /cash-sessions/{id}/close` | Conectado; apertura desde POS o Administración y cierre según responsable. |
+| Supervisión de caja | `GET /admin/cash-sessions` | Conectado en Administración → Caja → Historial; solo lectura y solo `ADMINISTRADOR`. |
+| Supervisión de pedidos | `GET /admin/orders`, `GET /orders/{id}` | Conectado en Administración → Pedidos; listado mínimo con filtros/cursor y detalle autorizado, sin escribir. |
+| Administración de clientes | `POST /cashier/customers/search`, `GET /admin/customers/{id}`, `PATCH /admin/customers/{id}`, `POST /admin/customers/{id}/pin-reset` | Conectado en Administración → Clientes; búsqueda exacta, corrección auditada y reset con última venta; nunca devuelve NIP. |
+| Cobro y tickets | `POST /payments/cash`, `GET /sales/{id}/ticket`, `POST /cashier/orders/{id}/cash-qr`, `POST /cashier/orders/scan-cash-qr` | Conectado; escanear no cobra y el ticket se imprime desde snapshots. |
+| Cocina, ventas y administración | `GET /preparation/orders`, `POST /orders/{id}/ready`, `GET /sales`, `GET /sales/summary`, dashboard, catálogo, empleados y clientes | Conectado según rol; Stripe/Cloudinary/correo reales siguen fuera de alcance. |
 
-Inventario completo de las rutas definidas en [OpenAPI 0.11.0](../../../backend/docs/api/openapi.yaml)
+## Histórico: avance TASK-11 en `frontend/unified/` (2026-11-20)
+
+En aquel corte, `features/clientes/cart/` revalidaba cada línea del borrador
+mediante `GET /products/{productId}` y `GET /products/{productId}/options`;
+`features/clientes/orders/mobileOrders.ts` consumía `POST /orders` para crear una
+orden móvil `CASH` o `STRIPE` pendiente. No solicitaba QR CASH, token de checkout
+ni retorno Stripe. Esta nota **no cambia** los estados de las aplicaciones legadas
+auditadas abajo.
+
+## Auditoría de aplicaciones legadas — 2026-11-18
+
+Inventario de las rutas definidas en [OpenAPI 0.11.0](../../../backend/docs/api/openapi.yaml)
 contrastadas contra los módulos `src/api/` y componentes de `frontend/clientes/` y
-`frontend/empleados/` al **2026-11-18**.
+`frontend/empleados/`. Es histórico; no representa `frontend/unified/`.
 
 Leyenda de estado:
 - **Conectado**: Función API definida y llamada desde al menos una pantalla/flujo activo.
@@ -87,6 +103,7 @@ Leyenda de estado:
 | `GET /api/v1/cash-sessions/current` | — | `cash.js → getCurrentCashSession()` | **Conectado** | Usado en `ShiftWorkspace` y `cash.js` |
 | `GET /api/v1/cash-sessions/{id}` | — | — | **Pendiente** | Sin consulta de sesiones históricas por ID |
 | `POST /api/v1/cash-sessions/{id}/close` | — | `cash.js → closeCashSession()` | **Conectado** | Falta input UI para `exceptionalCloseReason` en admin |
+| `GET /api/v1/admin/cash-sessions` | — | — | **Pendiente (legado)** | No existe en las apps legadas; el paquete unificado lo integra en Administración → Caja. |
 | `POST /api/v1/payments/cash` | — | `cash.js → chargeCashOrder()` | **Conectado** | Llamado en `App.jsx` y `ScanQrModal.jsx` |
 | `POST /api/v1/cashier/orders/{id}/cash-qr` | — | — | **Pendiente** | Sin botón para emitir/reimprimir QR CASH de orden pendiente |
 | `POST /api/v1/cashier/orders/scan-cash-qr` | — | `cash.js → scanCashPaymentQr()` | **Conectado** | Pegado manual en `ScanQrModal.jsx`; falta cámara |

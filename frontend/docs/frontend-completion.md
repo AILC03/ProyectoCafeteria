@@ -1,5 +1,10 @@
 # Estado de completitud del frontend y límites operativos
 
+> **Documento histórico de las apps legadas.** Este corte (2026-11-18) describe
+> `frontend/clientes/` y `frontend/empleados/`. El estado vigente es
+> `frontend/unified/`; consultar el [índice](README.md) y el
+> [registro de unificación](specs/frontend-unification/FRONTEND-UNIFICATION-STATUS.md).
+
 Corte al **2026-11-18** frente al contrato [OpenAPI 0.11.0](../../backend/docs/api/openapi.yaml)
 (`FIN-01`) y las guías en `backend/docs/`. Este documento separa lo que ya funciona conectado a la
 API real de lo que opera con respaldo local o permanece pendiente de implementación en interfaz.

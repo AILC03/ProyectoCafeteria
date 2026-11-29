@@ -2,7 +2,7 @@
 
 ## Adiciones FIN-01 — 2026-11-10
 
-Contrato HTTP 0.11.0; [operación](backend-completion.md). Migración
+Contrato HTTP 0.14.0; [operación](backend-completion.md). Migración
 `20261110_backend_completion`, solo probada en PostgreSQL aislado:
 
 | Tabla                  | Campos/restricción                                                                                    | Uso                                                                                    |

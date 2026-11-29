@@ -1,5 +1,19 @@
 # Avance backend — historial de entregas
 
+## Caja administrativa, pedidos y gate del POS — 2026-11-27
+
+Historial administrativo de cajas de solo lectura (`GET /api/v1/admin/cash-sessions`)
+con filtros UTC, estado, diferencia y responsable, cursor y resumen separado de
+faltantes/sobrantes. `POST /api/v1/cashier/orders` exige una caja abierta del propio
+empleado; el cajero puede abrirla desde el POS y el administrador conserva el panel
+completo en Administración → Caja. Se añade `GET /api/v1/admin/orders`, listado de
+pedidos de solo lectura por periodo, estado, origen y método, con detalle por ID y
+sin datos personales en la lista. Se añade consulta mínima de cliente por ID para
+corrección auditada y reset presencial de NIP, con última venta pagada como
+verificación. OpenAPI 0.14.0. Frontend unificado integrado con carrito lateral,
+favoritos, repetición, QR, pedidos, clientes y supervisión de caja. Pendientes:
+revisión humana, cámara física/HTTPS, migraciones y validación externa.
+
 ## FIN-01 — 2026-11-10
 
 Cierre funcional en pruebas: ventas, cuentas/empleados, recuperación/correo,
@@ -16,7 +30,8 @@ de catálogo y cursor propio con microsegundos. Repetición con preview sin efec
 precio actual/avisos, bloqueo de selecciones inválidas y confirmación por ORD-01.
 Snapshots intactos, sin nueva migración/proveedor. OpenAPI 0.10.0; 109 pruebas
 HTTP/unitarias y 124 de integración PostgreSQL 17.11 aprobadas, db:verify correcto.
-Pendiente revisión/integración y frontend. [Tarea y evidencia](tasks/FAV-01-favorites-repeat.md).
+El frontend unificado integra favoritos y repetición (2026-11-26); pendiente
+revisión/integración humana. [Tarea y evidencia](tasks/FAV-01-favorites-repeat.md).
 
 ## CUS-01 local — 2026-11-09
 
@@ -34,8 +49,9 @@ escaneo protegido sin efectos de pago; utiliza cobro CASH existente. Original
 cifrado recuperable para replay 48h, hash como identidad y AAD separado de registro.
 Migración aditiva probada solo en bases temporales PostgreSQL 17.11; no aplicada
 a bases del proyecto. OpenAPI 0.8.0, 90 pruebas HTTP/unitarias y 104 de integración
-aprobadas; db:verify correcto. Pendiente revisión/integración y cámara/renderizado
-frontend. [Tarea y evidencia](tasks/CASH-03-cash-qr.md). TKT-02 se conserva.
+aprobadas; db:verify correcto. El renderizado/escaneo frontend se integró después
+(2026-11-27); siguen pendientes revisión/integración, cámara física y HTTPS.
+[Tarea y evidencia](tasks/CASH-03-cash-qr.md). TKT-02 se conserva.
 
 Estado reconciliado al 2026-11-09: [índice vigente](README.md). Las entradas
 siguientes conservan evidencia y exclusiones de cada fecha; no son por sí solas

@@ -36,6 +36,13 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     controller.createCashier,
   );
   router.get('/orders/:id', noStore, signedIn, controller.get);
+  router.get(
+    '/admin/orders',
+    privateCashResponse,
+    signedIn,
+    authorize('ADMINISTRADOR'),
+    controller.adminList,
+  );
   router.post(
     '/cashier/orders/:id/cash-qr',
     privateCashResponse,
@@ -51,6 +58,13 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     authorize('CAJERO'),
     protect,
     controller.scanCashQr,
+  );
+  router.get(
+    '/preparation/orders/history',
+    privateCashResponse,
+    signedIn,
+    authorize('PREPARACION', 'CAJERO'),
+    controller.kitchenHistory,
   );
   router.get(
     '/preparation/orders',

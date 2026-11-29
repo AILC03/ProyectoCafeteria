@@ -29,7 +29,9 @@ export interface ProductCustomizationDialogProps {
   productId: string;
   fallbackProduct: CatalogProduct;
   onClose: () => void;
-  onConfirm: (summary: ConfirmedCustomization) => void;
+  onConfirm: (summary: ConfirmedCustomization) => boolean | void;
+  confirmLabel?: string;
+  presentation?: 'pos';
 }
 
 const MIN_QUANTITY = 1;
@@ -43,6 +45,8 @@ export function ProductCustomizationDialog({
   fallbackProduct,
   onClose,
   onConfirm,
+  confirmLabel = 'Confirmar personalización',
+  presentation,
 }: ProductCustomizationDialogProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -55,6 +59,7 @@ export function ProductCustomizationDialog({
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -149,7 +154,8 @@ export function ProductCustomizationDialog({
 
   function handleConfirm(): void {
     if (!canConfirm) return;
-    onConfirm({
+    setConfirmError(null);
+    const accepted = onConfirm({
       productId: product.id,
       productName: product.name,
       quantity,
@@ -157,6 +163,9 @@ export function ProductCustomizationDialog({
       selectedLabels: estimate.selectedLabels,
       estimatedTotalCents: estimate.totalPriceCents,
     });
+    if (accepted === false) {
+      setConfirmError('No se pudo añadir al carrito. Revisa el límite de líneas y vuelve a intentarlo.');
+    }
   }
 
   function handleRetry(): void {
@@ -167,7 +176,7 @@ export function ProductCustomizationDialog({
 
   const dialogNode = (
     <div
-      className="auth-dialog-backdrop"
+      className={`auth-dialog-backdrop${presentation === 'pos' ? ' pos-customization-backdrop' : ' client-customization-backdrop'}`}
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -176,12 +185,13 @@ export function ProductCustomizationDialog({
       <section
         ref={dialogRef}
         tabIndex={-1}
-        className="auth-dialog catalog-dialog"
+        className={`auth-dialog catalog-dialog${presentation === 'pos' ? ' catalog-dialog-pos' : ' catalog-dialog-client'}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="customizer-title"
         aria-describedby="customizer-description"
       >
+        {presentation !== 'pos' && <div className="client-sheet-handle" aria-hidden="true" />}
         <div className="catalog-dialog-header">
           <div>
             <h2 id="customizer-title">{product.name}</h2>
@@ -309,12 +319,16 @@ export function ProductCustomizationDialog({
           </div>
         )}
 
+        {confirmError !== null && (
+          <p role="alert" className="form-alert">{confirmError}</p>
+        )}
+
         <div className="auth-dialog-actions">
           <button type="button" className="secondary-button" onClick={onClose}>
             Cancelar
           </button>
           <button type="button" disabled={!canConfirm} onClick={handleConfirm}>
-            Confirmar personalización
+            {confirmLabel}
           </button>
         </div>
       </section>

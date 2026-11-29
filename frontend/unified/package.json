@@ -19,10 +19,13 @@
     "test:components": "vitest run --project components",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --pass-with-no-tests",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "electron:dev": "electron .",
     "dist:win": "electron-builder --win portable nsis --x64"
   },
   "dependencies": {
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

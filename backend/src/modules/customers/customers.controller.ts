@@ -60,7 +60,16 @@ export function customersController(service: CustomersService) {
       ),
     );
   };
-  return { profile, history, favorites, addFavorite, removeFavorite, repeatPreview };
+  const cashQr: RequestHandler = async (request, response) => {
+    profileQuery.parse(request.query);
+    emptyMutationBody(request, true);
+    response.json(
+      jsonValue(
+        await service.cashQr(principal(response), BigInt(resourceId.parse(request.params.id))),
+      ),
+    );
+  };
+  return { profile, history, favorites, addFavorite, removeFavorite, repeatPreview, cashQr };
 }
 function emptyMutationBody(request: Request, required = false) {
   const hasBody =

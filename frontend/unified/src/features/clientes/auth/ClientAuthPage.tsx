@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useActorChange, useSession, useSessionManager, type Actor } from '../../../shared/auth/SessionProvider';
 import { PinInput } from './PinInput';
 import {
@@ -135,6 +135,14 @@ export function ClientAuthPage() {
   const manager = useSessionManager();
   const guest = useGuestSession();
   const navigate = useNavigate();
+  const location = useLocation();
+  const verification = (() => {
+    const state = location.state as { emailVerification?: { status?: unknown; message?: unknown } } | null;
+    const value = state?.emailVerification;
+    return value?.status === 'success' || value?.status === 'error'
+      ? { status: value.status, message: typeof value.message === 'string' ? value.message : '' }
+      : null;
+  })();
 
   const [identifier, setIdentifier] = useState('');
   const [pin, setPin] = useState('');
@@ -204,6 +212,13 @@ export function ClientAuthPage() {
   return (
     <section className="client-auth" aria-labelledby="page-title">
       <h1 id="page-title">Iniciar sesión</h1>
+      <div className="client-auth-hero"><span className="client-auth-eyebrow">Bienvenido</span><h2>Café de especialidad a tu alcance</h2><p>Haz tu pedido desde tu móvil, personaliza a tu gusto y recoge en barra.</p></div>
+
+      {verification !== null && (
+        <div className={`client-verification-notice client-verification-notice-${verification.status}`} role={verification.status === 'success' ? 'status' : 'alert'}>
+          <p>{verification.message}</p>
+        </div>
+      )}
 
       {session.status === 'recoverable-error' && (
         <div className="auth-card" role="status">

@@ -53,6 +53,26 @@ type AuthEventMode = 'normal' | 'suppressed';
 type ApiAuthEvent = { type: 'csrf-invalid' } | { type: 'pin-change-required' } | { type: 'session-expired' };
 const apiAuthListeners = new Set<(event: ApiAuthEvent) => void>();
 
+export type SessionRecoveryResult = 'recovered' | 'retry-later' | 'expired';
+let sessionRecoveryHandler: (() => Promise<SessionRecoveryResult>) | null = null;
+
+/**
+ * Registers the single session owner that may renew an expired access cookie.
+ * The HTTP client stays payload-free and never imports session code.
+ */
+export function registerSessionRecoveryHandler(
+  handler: () => Promise<SessionRecoveryResult>,
+): () => void {
+  sessionRecoveryHandler = handler;
+  return () => {
+    if (sessionRecoveryHandler === handler) sessionRecoveryHandler = null;
+  };
+}
+
+function isAuthEndpoint(endpoint: string): boolean {
+  return endpoint.replace(/^\/+/, '').startsWith('auth/');
+}
+
 export function subscribeToApiAuthEvents(listener: (event: ApiAuthEvent) => void): () => void {
   apiAuthListeners.add(listener);
   return () => apiAuthListeners.delete(listener);
@@ -202,6 +222,32 @@ async function apiFetchInternal<T = void>(endpoint: string, options: ApiFetchOpt
   const url = endpointUrl(endpoint);
   let response = await fetchResponse(url, init);
 
+  // Access cookies live 15 minutes. Renew once and retry the same request
+  // (including its idempotency key) before treating a 401 as definitive.
+  if (response.status === 401 && authEventMode === 'normal' && !isAuthEndpoint(endpoint)) {
+    const recovery = sessionRecoveryHandler;
+    if (recovery !== null) {
+      let outcome: SessionRecoveryResult = 'retry-later';
+      try {
+        outcome = await recovery();
+      } catch {
+        outcome = 'retry-later';
+      }
+      if (outcome === 'recovered') {
+        if (isMutation && !options.skipCsrf) {
+          headers.set('X-CSRF-Token', await getCsrfTokenInternal('normal'));
+        }
+        response = await fetchResponse(url, { ...init, headers });
+      } else if (outcome === 'retry-later') {
+        throw new ApiError(503, 'Session recovery unavailable', {
+          status: 503,
+          code: 'SESSION_RECOVERY_UNAVAILABLE',
+          detail: 'No se pudo renovar la sesión. Reintenta la misma operación.',
+        });
+      }
+    }
+  }
+
   if (isMutation && !options.skipCsrf && response.status === 403) {
     const problem = await readProblem(response.clone());
     if (problem?.code === 'CSRF_INVALID') {
@@ -244,6 +290,84 @@ async function apiFetchInternal<T = void>(endpoint: string, options: ApiFetchOpt
 
 export function apiFetch<T = void>(endpoint: string, options: ApiFetchOptions = {}): Promise<T> {
   return apiFetchInternal<T>(endpoint, options, 'normal');
+}
+
+export interface ApiFileResponse {
+  blob: Blob;
+  /** Raw header value; filename parsing/sanitizing belongs to the feature. */
+  contentDisposition: string | null;
+}
+
+export type ApiFileOptions = Omit<ApiFetchOptions, 'body' | 'method'>;
+
+/**
+ * Bounded GET extension for file downloads. It reuses the same credentials,
+ * Problem Details parsing and auth events as apiFetch, but returns the body as
+ * a Blob plus the Content-Disposition header instead of parsing JSON/text.
+ */
+export async function apiFetchFile(endpoint: string, options: ApiFileOptions = {}): Promise<ApiFileResponse> {
+  const headers = new Headers(options.headers);
+  if (!headers.has('Accept')) {
+    headers.set('Accept', 'text/csv, application/problem+json');
+  }
+
+  const init: RequestInit = {
+    ...options,
+    method: 'GET',
+    headers,
+    credentials: 'include',
+  };
+  const url = endpointUrl(endpoint);
+
+  let response: Response;
+  try {
+    response = await fetchResponse(url, init);
+  } catch (error) {
+    if (options.signal?.aborted) {
+      throw new DOMException('La descarga fue cancelada', 'AbortError');
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      publishApiAuthEvent({ type: 'session-expired' });
+    }
+    const problem = await readProblem(response);
+    if (problem !== undefined) {
+      if (response.status === 403 && problem.code === 'PIN_CHANGE_REQUIRED') {
+        publishApiAuthEvent({ type: 'pin-change-required' });
+      }
+      throw toApiError(response.status, response.statusText, problem);
+    }
+    const text = await response.text().catch(() => '');
+    throw new ApiError(response.status, text || response.statusText);
+  }
+
+  const contentType = (response.headers.get('content-type') ?? '').trim();
+  if (!/^text\/csv(?:;|$)/i.test(contentType)) {
+    const problem = await readProblem(response);
+    const fallbackProblem: ProblemDetails = problem ?? {};
+    throw new ApiError(response.status, 'Unexpected non-CSV response', {
+      ...fallbackProblem,
+      code: problem?.code ?? 'UNEXPECTED_CONTENT_TYPE',
+    });
+  }
+
+  let blob: Blob;
+  try {
+    blob = await response.blob();
+  } catch (error) {
+    if (options.signal?.aborted) {
+      throw new DOMException('La descarga fue cancelada', 'AbortError');
+    }
+    throw error;
+  }
+
+  return {
+    blob,
+    contentDisposition: response.headers.get('content-disposition'),
+  };
 }
 
 /**

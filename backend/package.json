@@ -40,6 +40,7 @@
     "api:features": "node scripts/update-feature-contract.mjs",
     "images:cleanup": "tsx scripts/cleanup-images.ts",
     "test:integration": "node scripts/run-integration.mjs",
+    "mail:test": "tsx scripts/send-test-email.ts",
     "tickets:cleanup": "tsx scripts/cleanup-ticket-secrets.ts"
   },
   "dependencies": {

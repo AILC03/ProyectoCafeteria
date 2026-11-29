@@ -1,5 +1,32 @@
 # Matriz de permisos vigentes
 
+## Historial reciente de cocina
+
+PREPARACION, CAJERO y ADMINISTRADOR pueden consultar `GET /api/v1/preparation/orders/history`.
+Solo devuelve folio, hora de finalización y artículos/opciones históricos de pedidos LISTO
+terminados en las últimas dos horas según el reloj del servidor. No permite ampliar el
+periodo, cobrar, editar ni reabrir pedidos. No amplía `GET /orders/{id}` para PREPARACION.
+Continuidad autorizada explícitamente por Ángel; la cola EN_PREPARACION se conserva.
+
+## Continuidad caja — 2026-11-27
+
+La toma de órdenes de caja exige una sesión abierta **del propio empleado**. El
+cajero puede abrir su caja desde el POS; el ADMINISTRADOR puede hacerlo desde el
+POS o desde Administración → Caja, donde conserva el panel completo, el cierre
+excepcional y el historial de solo lectura (`GET /api/v1/admin/cash-sessions`). El historial no permite abrir,
+cerrar ni modificar importes. Consultar una caja ajena no autoriza cobrarla ni
+cerrarla.
+
+El listado administrativo de pedidos (`GET /api/v1/admin/orders`) es de solo
+lectura y exclusivo de ADMINISTRADOR. No concede cobro, cancelación, cambio de
+estado ni acceso a datos personales en la lista; el detalle reutiliza
+`GET /api/v1/orders/{id}` con los permisos operativos existentes.
+
+La consulta administrativa de cliente (`GET /api/v1/admin/customers/{id}`) devuelve
+solo identidad, nombre, teléfono y última venta pagada para corrección o reset
+presencial. No expone correo, NIP, favoritos ni historial personal; corregir y
+restablecer NIP siguen exigiendo CSRF, motivo y auditoría.
+
 ## Continuidad FIN-01 — 2026-11-10
 
 La matriz inferior se mantiene. FIN-01 implementa edición propia con NIP para
@@ -25,13 +52,14 @@ propiedad y estado en backend, nunca solo controles del frontend.
 | -------------------------------------------- | -------------------- | --------------------------- | ------------------------------- | -------------------- | -------------------- | ------------------------------------------- |
 | Consultar menú disponible                    | Sí                   | Sí                          | Sí                              | No requerido         | Sí                   | Sí                                          |
 | Crear orden móvil                            | Sí                   | Propia                      | No por este canal               | No                   | No por este canal    | No por este canal                           |
-| Crear orden en caja                          | No                   | No                          | Sí                              | No                   | No                   | Sí                                          |
+| Crear orden en caja                          | No                   | No                          | Sí, con caja propia abierta     | No                   | No                   | Sí, con caja propia abierta                 |
 | Obtener QR CASH al crear con includeCashQr   | En su creación       | En su creación              | Por canal de caja               | No                   | No                   | Por canal de caja                           |
 | Emitir/reimprimir QR de orden CASH pendiente | No                   | No                          | Sí                              | No                   | No                   | Sí                                          |
 | Escanear QR CASH y consultar para cobro      | No                   | No                          | Sí                              | No                   | No                   | Sí                                          |
 | Buscar/asociar cliente antes del pago        | No                   | No                          | Teléfono/número y nombre mínimo | No                   | No                   | Sí                                          |
-| Abrir caja                                   | No                   | No                          | Si no hay sesión abierta        | No                   | No                   | Si no hay sesión abierta                    |
+| Abrir caja                                   | No                   | No                          | Sí, desde POS                   | No                   | No                   | Sí, desde POS o Administración              |
 | Consultar caja/resumen operativo             | No                   | No                          | Sí                              | No                   | Sí (solo lectura)    | Sí                                          |
+| Consultar historial administrativo de cajas  | No                   | No                          | No                              | No                   | No                   | Sí, solo lectura                            |
 | Obtener ticket CASH protegido para impresión | No                   | No                          | Sí                              | No                   | Sí (supervisión)     | Sí                                          |
 | Emitir/reemitir acceso digital de invitado   | No                   | No                          | Sí, compra pagada sin cliente   | No                   | No                   | Sí                                          |
 | Leer comprobante con X-Ticket-Token          | Solo ese comprobante | Solo ese comprobante        | Solo ese comprobante            | Solo ese comprobante | Solo ese comprobante | Solo ese comprobante                        |
@@ -40,6 +68,8 @@ propiedad y estado en backend, nunca solo controles del frontend.
 | Cerrar caja ajena excepcionalmente           | No                   | No                          | No                              | No                   | No                   | Sí, con motivo y auditoría                  |
 | Confirmar Stripe                             | No                   | No                          | No                              | No                   | No                   | No: proceso Backend                         |
 | Consultar ventas e historial operativo       | No                   | Solo órdenes propias        | Sí                              | No                   | Sí (supervisión)     | Sí                                          |
+| Consultar listado administrativo de pedidos  | No                   | No                          | No                              | No                   | No                   | Sí, solo lectura                            |
+| Consultar cliente para corrección/reset      | No                   | No                          | No                              | No                   | No                   | Sí, datos mínimos y última venta            |
 | Consultar cocina / preparación de órdenes    | No                   | No                          | Sí                              | Solo EN_PREPARACION  | No                   | Sí                                          |
 | Ajustes y configuración del sistema          | No                   | No                          | No                              | No                   | No                   | Sí                                          |
 | Marcar LISTO                                 | No                   | No                          | Desde EN_PREPARACION            | Desde EN_PREPARACION | No                   | Desde EN_PREPARACION                        |

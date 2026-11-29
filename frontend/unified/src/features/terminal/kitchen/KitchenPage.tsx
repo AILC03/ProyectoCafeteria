@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../shared/api/client';
 import { formatMxnCents } from '../../../shared/utils/money';
+import { KitchenHistory } from './KitchenHistory';
 import {
   formatKitchenError,
   getKitchenOrder,
@@ -21,6 +22,7 @@ function createdLabel(value: string): string {
 }
 
 export function KitchenPage() {
+  const [view, setView] = useState<'queue' | 'history'>('queue');
   const [query, setQuery] = useState<QueueQuery>(INITIAL_QUERY);
   const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState<KitchenPageData | null>(null);
@@ -37,6 +39,7 @@ export function KitchenPage() {
   const marking = useRef(new Set<string>());
 
   useEffect(() => {
+    if (view !== 'queue') return;
     let cancelled = false;
     const controller = new AbortController();
     paging.current = false;
@@ -74,7 +77,7 @@ export function KitchenPage() {
       });
 
     return () => { cancelled = true; controller.abort(); };
-  }, [query.index, refresh]);
+  }, [query.index, refresh, view]);
 
   function nextPage(): void {
     if (loading || paging.current || page?.nextCursor == null) return;
@@ -132,8 +135,20 @@ export function KitchenPage() {
 
   return (
     <section className="terminal-kitchen" aria-labelledby="kitchen-title">
-      <h1 id="kitchen-title" tabIndex={-1}>Cola de cocina</h1>
-      <button type="button" className="secondary-button" onClick={reload} disabled={loading}>Actualizar cola</button>
+      <div className="kitchen-workspace-heading"><div><h1 id="kitchen-title">Cocina</h1><p>Prepara, entrega y consulta tus pedidos.</p></div>
+        <span className="kitchen-workspace-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Zm8 1h2a2 2 0 0 1 0 4h-2M6 16h12M5 20h14M12 12v4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+      </div>
+      <nav className="kitchen-view-switch" aria-label="Vistas de cocina">
+        <button type="button" aria-pressed={view === 'queue'} disabled={Object.values(busy).some(Boolean)} onClick={() => setView('queue')}>En preparación</button>
+        <button type="button" aria-pressed={view === 'history'} disabled={Object.values(busy).some(Boolean)} onClick={() => setView('history')}>Pedidos anteriores</button>
+      </nav>
+      {view === 'history' ? <KitchenHistory /> : <>
+      <header className="kitchen-page-header">
+        <div><div className="kitchen-title-row"><h2 tabIndex={-1}>Cola de cocina</h2>
+          {!loading && page !== null && <span className="kitchen-count">{page.items.length} en esta página</span>}
+        </div><p>Pedidos pagados, listos para preparar.</p></div>
+        <button type="button" className="secondary-button" onClick={reload} disabled={loading}>Actualizar cola</button>
+      </header>
 
       <div className="kitchen-feedback" ref={feedback} tabIndex={-1}>
         {notice !== null && <p role="status">{notice}</p>}
@@ -141,9 +156,8 @@ export function KitchenPage() {
       </div>
       {error !== null && <p role="alert">{error}</p>}
 
-      {!loading && page !== null && page.items.length === 0 && (
-        <p role="status">No hay órdenes en preparación.</p>
-      )}
+      {loading && <p className="kitchen-empty" role="status">Consultando órdenes de cocina…</p>}
+      {!loading && page !== null && page.items.length === 0 && <p className="kitchen-empty" role="status">No hay órdenes en preparación.</p>}
 
       {!loading && page !== null && page.items.length > 0 && (
         <div className="kitchen-cards">
@@ -151,9 +165,10 @@ export function KitchenPage() {
             const detail = details[order.id];
             return (
               <article className="kitchen-card" key={order.id} aria-labelledby={`kitchen-order-${order.id}`}>
-                <h2 id={`kitchen-order-${order.id}`}>Orden {order.folio}</h2>
-                <p>{order.guestName ?? 'Cliente invitado'}</p>
-                <p>Creada: {createdLabel(order.createdAt)}</p>
+                <div className="kitchen-card-heading"><div><h2 id={`kitchen-order-${order.id}`}>Orden {order.folio}</h2><p>Cliente: {order.guestName ?? 'Cliente invitado'}</p></div>
+                  <span className="kitchen-time">Creada: {createdLabel(order.createdAt)}</span>
+                </div>
+                <div className="kitchen-card-content">
                 {detail === undefined
                   ? detailErrors[order.id] !== undefined
                     ? <p role="alert">Detalle no disponible: {detailErrors[order.id]}. Actualiza la cola para reintentar.</p>
@@ -164,22 +179,25 @@ export function KitchenPage() {
                         <li key={item.id}>
                           <span>{item.quantity} × {item.productName}</span>
                           {item.options.length > 0 && (
-                            <small>{item.options.map((option) => option.optionName).join(', ')}</small>
+                            <small>{item.options.map((option, index) => <span key={`${option.optionValueId}-${index}`}>{option.groupName}: <span>{option.optionName}</span>{index < item.options.length - 1 ? ' · ' : ''}</span>)}</small>
                           )}
                         </li>
                       ))}
                     </ul>
                     <p>Total: <strong>{formatMxnCents(detail.totalCents)}</strong></p>
                   </>}
+                </div>
+                <div className="kitchen-card-action">
                 <button
                   type="button"
                   className="primary-button"
-                  aria-label={`Marcar orden ${order.folio} como LISTO`}
+                  aria-label={busy[order.id] === true ? `Marcando orden ${order.folio} como LISTO…` : `Marcar orden ${order.folio} como LISTO`}
                   disabled={loading || detail === undefined || busy[order.id] === true}
                   onClick={() => { void markReady(order); }}
                 >
-                  {busy[order.id] === true ? 'Marcando…' : 'Marcar como LISTO'}
+                  {busy[order.id] === true ? `Marcando orden ${order.folio} como LISTO…` : `Marcar orden ${order.folio} como LISTO`}
                 </button>
+                </div>
               </article>
             );
           })}
@@ -191,6 +209,7 @@ export function KitchenPage() {
         <span>Página {query.index + 1}</span>
         <button type="button" className="secondary-button" onClick={nextPage} disabled={loading || page?.nextCursor == null}>Página siguiente</button>
       </nav>
+      </>}
     </section>
   );
 }

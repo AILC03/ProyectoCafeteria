@@ -10,6 +10,7 @@ export class TicketsService {
     readonly repository: CashRepository,
     readonly cipher?: TicketCipher,
     readonly now: () => Date = () => new Date(),
+    readonly frontendOrigin = 'http://localhost:5173',
   ) {}
   // Venta existente → orden → pago, compatible con el alta QR de esa compra.
   private async guestReceipt(tx: CashTransaction, id: bigint) {
@@ -144,7 +145,7 @@ export class TicketsService {
         qr = {
           purpose: 'CUSTOMER_REGISTRATION',
           token,
-          qrPayload: `cafeteria:register:${token}`,
+          qrPayload: `${this.frontendOrigin}/cliente/registro-ticket#token=${token}`,
           expiresAt: registration.expiresAt,
         };
       }
@@ -163,6 +164,20 @@ export class TicketsService {
         },
       };
     });
+  }
+  adminByOrder(actor: Principal, orderId: bigint) {
+    return this.repository
+      .transaction(async (tx) => {
+        if ((await tx.orders.actor(actor, this.now())) !== 'ADMINISTRADOR') throw forbidden();
+        const sale = await tx.sales.byOrder(orderId);
+        if (!sale) throw notFound();
+        return sale.id;
+      })
+      .then(async (saleId) => {
+        const result = await this.get(actor, saleId);
+        // Reimpresión administrativa: sin QR de registro ni token de alta.
+        return { data: { ...result.data, registration: null } };
+      });
   }
   async ownOrder(actor: Principal, id: bigint) {
     const saleId = await this.repository.transaction(async (tx) => {

@@ -1,5 +1,9 @@
 # Reglas de negocio en el frontend
 
+> **Documento legado.** El mapeo inferior corresponde a `frontend/clientes/` y
+> `frontend/empleados/`; no describe el paquete vigente `frontend/unified/`.
+> Consultar el [índice](README.md).
+
 Mapeo de las [reglas de negocio aprobadas](../../backend/docs/business-rules.md) respecto a su
 cumplimiento real en `frontend/clientes/` y `frontend/empleados/`. Los estados posibles son
 **Cumplida**, **Parcial** o **Desviación / Pendiente**.

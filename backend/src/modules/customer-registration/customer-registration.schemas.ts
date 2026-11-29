@@ -10,4 +10,5 @@ export const ticketRegistrationSchema = z
   })
   .strict();
 export type TicketRegistrationInput = z.infer<typeof ticketRegistrationSchema>;
+export const ticketValidationSchema = z.object({ token: registrationTokenSchema }).strict();
 export const registrationQuery = z.object({}).strict();

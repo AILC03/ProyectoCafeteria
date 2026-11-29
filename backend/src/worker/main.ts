@@ -3,8 +3,9 @@ import { parseEnvironment } from '../config/env.js';
 import { createDatabase } from '../config/database.js';
 import { mailConfiguration } from '../config/completion.js';
 import { WorkerRepository } from './worker.repository.js';
-import { WorkerService } from './worker.service.js';
+import { WorkerService, type MailTransport } from './worker.service.js';
 import { LocalSmtpTransport } from './mail.transport.js';
+import { BrevoTransport } from './brevo.transport.js';
 import { StripeRepository } from '../modules/payments/stripe.repository.js';
 import { StripeService } from '../modules/payments/stripe.service.js';
 import { ticketCipherConfiguration } from '../modules/tickets/tickets.cipher.js';
@@ -21,17 +22,20 @@ async function main() {
   process.once('SIGTERM', () => {
     closing = true;
   });
-  const config = mailConfiguration(process.env, env.FRONTEND_ORIGIN);
-  const mail =
-    config && process.env.SMTP_LOCAL_PORT && process.env.MAIL_FROM
-      ? {
-          cipher: config.cipher,
-          transport: new LocalSmtpTransport(
-            Number(process.env.SMTP_LOCAL_PORT),
-            process.env.MAIL_FROM,
-          ),
-        }
-      : undefined;
+  const config = mailConfiguration(process.env, env.PUBLIC_FRONTEND_ORIGIN ?? env.FRONTEND_ORIGIN);
+  const from = process.env.MAIL_FROM?.trim();
+  let transport: MailTransport | undefined;
+  if (from && process.env.BREVO_API_KEY)
+    transport = new BrevoTransport(
+      process.env.BREVO_API_KEY,
+      from,
+      process.env.MAIL_FROM_NAME?.trim() || "Coffee's POS",
+    );
+  else if (from && process.env.SMTP_LOCAL_PORT)
+    transport = new LocalSmtpTransport(Number(process.env.SMTP_LOCAL_PORT), from);
+  if (config && !transport)
+    throw new Error('Correo configurado sin transporte: define BREVO_API_KEY o SMTP_LOCAL_PORT.');
+  const mail = config && transport ? { cipher: config.cipher, transport } : undefined;
   // Sin configuración ni autorización de proveedor real: falla cerrado.
   const stripe = new StripeService(
     new StripeRepository(db),

@@ -1,6 +1,19 @@
 # Estrategia de pruebas
 
-## FIN-01 — cierre funcional en pruebas (2026-11-10)
+## Caja administrativa y gate del POS — 2026-11-27
+
+La suite de integración de caja cubre el historial administrativo (filtros, cursor,
+resumen separado de faltantes/sobrantes, solo ADMINISTRADOR) y el rechazo
+`ORDER_CONFLICT` al crear órdenes de caja sin sesión propia. La suite de órdenes
+cubre el listado administrativo E3-01: rango/filtros/cursor, DTO mínimo sin datos
+personales, detalle autorizado y ausencia de escrituras. En frontend, la suite
+unificada cubre apertura de caja por el cajero desde POS, cierre, caja ajena,
+supervisión administrativa, Administración → Pedidos y Administración → Clientes
+(consulta mínima, corrección y reset sin persistir el NIP). Los conteos de esta entrega se registran en
+[DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md) y en el estado
+del frontend; `npm test` sigue omitiendo integraciones de base de datos.
+
+## FIN-01 - cierre funcional en pruebas (2026-11-10)
 
 `tests/completion.test.ts` cubre cifrado/AAD, validación estricta, firma raw Stripe,
 fallo de persistencia de webhook, proveedor ausente y errores saneados del worker.

@@ -1,28 +1,34 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { formatMxnCents } from '../../../shared/utils/money';
-import { getSalesSummary, formatSalesError, type SalesSummary } from '../sales/salesApi';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { centsToPesosInput, formatMxnCents, parsePesosToCents } from '../../../shared/utils/money';
+import { DashboardSummary } from './dashboard/DashboardSummary';
+import { AdminCashPage } from './cash/AdminCashPage';
+import { AdminOrdersPage } from './orders/AdminOrdersPage';
+import { AdminCustomersPage } from './customers/AdminCustomersPage';
+import { SessionSettings } from './SessionSettings';
 import {
   deleteAdmin, formatAdminError, formatAdminMutationError, getConfiguration, isUncertainAdminMutation,
   listAdmin, putConfiguration, writeAdmin,
-  type AdminConfiguration, type AdminEntity, type AdminKind, type AdminProduct,
+  type AdminCategory, type AdminConfiguration, type AdminEntity, type AdminGroup, type AdminKind, type AdminProduct,
 } from './adminApi';
 
 const LABELS: Record<AdminKind, string> = {
   categories: 'Categorías', products: 'Productos', 'option-groups': 'Grupos de opciones',
   'option-values': 'Valores de opciones', employees: 'Personal',
 };
-const FIELDS: Record<AdminKind, Array<{ key: string; label: string; type?: string; required?: boolean }>> = {
+const FIELDS: Record<AdminKind, Array<{ key: string; label: string; type?: string; required?: boolean; hint?: string }>> = {
   categories: [{ key: 'name', label: 'Nombre', required: true }, { key: 'isActive', label: 'Activa', type: 'checkbox' }],
   products: [
-    { key: 'name', label: 'Nombre', required: true }, { key: 'categoryId', label: 'ID de categoría', required: true },
-    { key: 'basePriceCents', label: 'Precio en centavos', required: true }, { key: 'description', label: 'Descripción' },
+    { key: 'name', label: 'Nombre', required: true },
+    { key: 'categoryId', label: 'Categoría', type: 'category', required: true },
+    { key: 'basePricePesos', label: 'Precio en pesos', type: 'price', required: true, hint: 'Ej. 65 o 65.50' },
+    { key: 'description', label: 'Descripción' },
     { key: 'isAvailable', label: 'Disponible', type: 'checkbox' },
   ],
-  'option-groups': [{ key: 'name', label: 'Nombre', required: true }, { key: 'pricingScope', label: 'Ámbito del recargo', type: 'pricing', required: true }],
+  'option-groups': [{ key: 'name', label: 'Nombre', required: true }],
   'option-values': [
     { key: 'name', label: 'Nombre', required: true },
-    { key: 'globalSurchargeCents', label: 'Recargo global en centavos (vacío si es por producto)' },
+    { key: 'globalSurchargePesos', label: 'Recargo en pesos (opcional)', type: 'price', hint: 'Se aplica igual a todos los productos' },
     { key: 'isAvailable', label: 'Disponible', type: 'checkbox' },
   ],
   employees: [
@@ -33,11 +39,21 @@ const FIELDS: Record<AdminKind, Array<{ key: string; label: string; type?: strin
   ],
 };
 
+const NEW_REFERENCE = '__new__';
+
 function asForm(entity?: AdminEntity): Record<string, string | boolean> {
   if (entity === undefined) return { isActive: true, isAvailable: true, pricingScope: 'GLOBAL', role: 'CAJERO' };
   const form: Record<string, string | boolean> = {};
   for (const [key, value] of Object.entries(entity)) {
     if (value !== null && (typeof value === 'string' || typeof value === 'boolean')) form[key] = value;
+  }
+  if ('basePriceCents' in entity) {
+    form.basePricePesos = centsToPesosInput(entity.basePriceCents);
+    delete form.basePriceCents;
+  }
+  if ('globalSurchargeCents' in entity) {
+    form.globalSurchargePesos = entity.globalSurchargeCents === null ? '' : centsToPesosInput(entity.globalSurchargeCents);
+    delete form.globalSurchargeCents;
   }
   return form;
 }
@@ -45,29 +61,6 @@ function asForm(entity?: AdminEntity): Record<string, string | boolean> {
 function entityLabel(kind: AdminKind, entity: AdminEntity): string {
   if (kind === 'employees' && 'username' in entity) return `${entity.name} (${entity.username})`;
   return entity.name;
-}
-
-function Dashboard() {
-  const [summary, setSummary] = useState<SalesSummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    getSalesSummary({}).then((data) => { if (active) setSummary(data); })
-      .catch((reason) => { if (active) setError(formatSalesError(reason)); });
-    return () => { active = false; };
-  }, []);
-  return <section aria-labelledby="admin-dashboard-title" className="admin-panel">
-    <h2 id="admin-dashboard-title">Dashboard y corte</h2>
-    <p>Totales de ventas de la API, sin datos simulados. Para abrir y cerrar caja usa la vista de caja autorizada.</p>
-    {error !== null && <p role="alert">{error}</p>}
-    {summary !== null && <dl className="cash-summary">
-      <div><dt>Ventas</dt><dd>{summary.count}</dd></div>
-      <div><dt>Total</dt><dd>{formatMxnCents(summary.totalCents)}</dd></div>
-      <div><dt>Efectivo</dt><dd>{formatMxnCents(summary.cashCents)}</dd></div>
-      <div><dt>Tarjeta registrada</dt><dd>{formatMxnCents(summary.stripeCents)}</dd></div>
-    </dl>}
-    <p><Link to="/terminal/caja">Caja y corte</Link> · <Link to="/terminal/historial">Historial operativo</Link></p>
-  </section>;
 }
 
 function ConfigurationEditor({ product }: { product: AdminProduct }) {
@@ -108,7 +101,7 @@ function ConfigurationEditor({ product }: { product: AdminProduct }) {
     } finally { setBusy(false); }
   }
 
-  return <section className="admin-panel" aria-labelledby="configuration-title">
+  return <section className="admin-panel admin-config-editor" aria-labelledby="configuration-title">
     <h3 id="configuration-title">Opciones de {product.name}</h3>
     <p>Configuración completa por grupos y valores. Usa IDs existentes; guardar reemplaza la configuración completa del producto.</p>
     {loading && <p role="status">Cargando configuración…</p>}
@@ -139,9 +132,44 @@ function Collection({ kind }: { kind: AdminKind }) {
   const [editing, setEditing] = useState<AdminEntity | null>(null);
   const [form, setForm] = useState<Record<string, string | boolean>>(asForm());
   const [groupId, setGroupId] = useState('');
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [groups, setGroups] = useState<AdminGroup[]>([]);
+  const [referencesLoading, setReferencesLoading] = useState(false);
+  const [quickName, setQuickName] = useState('');
+  const [quickBusy, setQuickBusy] = useState(false);
+  const [quickError, setQuickError] = useState<string | null>(null);
   const [configuration, setConfiguration] = useState<AdminProduct | null>(null);
   const paging = useRef(false);
   const action = useRef(false);
+
+  useEffect(() => {
+    if (kind !== 'products' && kind !== 'option-values') return;
+    const controller = new AbortController();
+    setReferencesLoading(true);
+    setQuickError(null);
+    void Promise.all([
+      listAdmin('categories', undefined, false, controller.signal),
+      listAdmin('option-groups', undefined, false, controller.signal),
+    ]).then(([categoryPage, groupPage]) => {
+      if (controller.signal.aborted) return;
+      setCategories(categoryPage.items);
+      setGroups(groupPage.items);
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setQuickError(formatAdminError(reason));
+    }).finally(() => {
+      if (!controller.signal.aborted) setReferencesLoading(false);
+    });
+    return () => controller.abort();
+  }, [kind, refresh]);
+
+  const groupName = useMemo(() => new Map(groups.map((group) => [group.id, group.name])), [groups]);
+  const orderedItems = useMemo(() => kind === 'option-values'
+    ? [...items].sort((a, b) => {
+        const left = 'optionGroupId' in a ? a.optionGroupId : '';
+        const right = 'optionGroupId' in b ? b.optionGroupId : '';
+        return left.localeCompare(right) || a.name.localeCompare(b.name);
+      })
+    : items, [items, kind]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,6 +203,9 @@ function Collection({ kind }: { kind: AdminKind }) {
   function edit(entity: AdminEntity | null): void {
     setEditing(entity);
     setForm(asForm(entity ?? undefined));
+    setQuickName('');
+    setQuickError(null);
+    if (entity === null || !('optionGroupId' in entity)) setGroupId('');
     if (!uncertain) setActionError(null);
   }
 
@@ -200,9 +231,34 @@ function Collection({ kind }: { kind: AdminKind }) {
       const value = form[field.key];
       if (field.type === 'checkbox') input[field.key] = value === true;
       else if (field.key === 'password' && typeof value === 'string') input[field.key] = value;
+      else if (field.type === 'price') {
+        if (typeof value === 'string' && value.trim() !== '') {
+          const cents = parsePesosToCents(value);
+          if (cents === null) {
+            setActionError('El precio debe expresarse en pesos, con hasta dos decimales.');
+            setBusy(false);
+            action.current = false;
+            return;
+          }
+          input[field.key === 'basePricePesos' ? 'basePriceCents' : 'globalSurchargeCents'] = cents;
+        } else if (field.key === 'globalSurchargePesos') input.globalSurchargeCents = null;
+      }
       else if (typeof value === 'string' && value.trim() !== '') input[field.key] = value.trim();
-      else if (field.key === 'description' || field.key === 'globalSurchargeCents') input[field.key] = null;
+      else if (field.key === 'description') input[field.key] = null;
     }
+    if (kind === 'option-values' && editing === null && (groupId === '' || groupId === NEW_REFERENCE)) {
+      setActionError('Selecciona o registra un grupo de opciones.');
+      setBusy(false);
+      action.current = false;
+      return;
+    }
+    if (kind === 'products' && (typeof form.categoryId !== 'string' || form.categoryId === '' || form.categoryId === NEW_REFERENCE)) {
+      setActionError('Selecciona o registra una categoría.');
+      setBusy(false);
+      action.current = false;
+      return;
+    }
+    if (kind === 'option-groups' && editing === null) input.pricingScope = 'GLOBAL';
     if (editing !== null) {
       for (const key of Object.keys(input)) {
         if (key !== 'reason' && input[key] === (editing as unknown as Record<string, unknown>)[key]) delete input[key];
@@ -236,7 +292,32 @@ function Collection({ kind }: { kind: AdminKind }) {
     finally { setBusy(false); action.current = false; }
   }
 
-  return <section aria-labelledby="admin-collection-title" className="admin-panel">
+  async function createReference(kindToCreate: 'categories' | 'option-groups'): Promise<void> {
+    if (quickBusy || quickName.trim() === '' || uncertain) return;
+    setQuickBusy(true);
+    setQuickError(null);
+    try {
+      const saved = kindToCreate === 'categories'
+        ? await writeAdmin('categories', { name: quickName.trim(), isActive: true })
+        : await writeAdmin('option-groups', { name: quickName.trim(), pricingScope: 'GLOBAL' });
+      if (kindToCreate === 'categories') {
+        setCategories((current) => [...current, saved as AdminCategory].sort((a, b) => a.name.localeCompare(b.name)));
+        setForm((current) => ({ ...current, categoryId: saved.id }));
+      } else {
+        setGroups((current) => [...current, saved as AdminGroup].sort((a, b) => a.name.localeCompare(b.name)));
+        setGroupId(saved.id);
+      }
+      setQuickName('');
+      setQuickError(null);
+    } catch (reason) {
+      if (isUncertainAdminMutation(reason)) setUncertain(true);
+      setQuickError(formatAdminMutationError(reason));
+    } finally {
+      setQuickBusy(false);
+    }
+  }
+
+  return <section aria-labelledby="admin-collection-title" className={`admin-panel admin-collection admin-collection-${kind}`}>
     <h2 id="admin-collection-title">{LABELS[kind]}</h2>
     <p>Los cambios se confirman únicamente con la respuesta de la API. No se habilitan servicios externos ni restablecimiento de NIP.</p>
     {kind !== 'employees' && <label className="admin-inline"><input type="checkbox" checked={includeDeleted}
@@ -247,10 +328,13 @@ function Collection({ kind }: { kind: AdminKind }) {
     {notice !== null && <p role="status">{notice}</p>}
     {!loading && items.length === 0 && error === null && <p role="status">No hay registros en esta página.</p>}
     <ul className="admin-list">
-      {items.map((item) => <li key={item.id}>
+      {orderedItems.map((item) => <li key={item.id}>
         <strong>{entityLabel(kind, item)}</strong> <span>ID {item.id}</span>
+        {kind === 'option-values' && 'optionGroupId' in item && <span className="admin-option-group-label">Grupo: {groupName.get(item.optionGroupId) ?? `ID ${item.optionGroupId}`}</span>}
+        {kind === 'products' && 'imageUrl' in item && item.imageUrl === null && <span className="admin-no-image">Sin imagen</span>}
         {'basePriceCents' in item && <span>{formatMxnCents(item.basePriceCents)}</span>}
-        {'role' in item && <span>{item.role}{item.isActive ? '' : ' · Inactivo'}</span>}
+        {kind === 'products' && 'isAvailable' in item && <span className={`admin-product-state${item.isAvailable ? '' : ' admin-product-state-soldout'}`}>{item.isAvailable ? 'Disponible' : 'Agotado'}</span>}
+        {'role' in item && <><span className="admin-employee-role">{item.role}</span><span className={`admin-employee-state${item.isActive ? '' : ' admin-employee-state-inactive'}`}>{item.isActive ? 'Activo' : 'Inactivo'}</span></>}
         {'deletedAt' in item && item.deletedAt !== null && <span> · Baja registrada</span>}
         <button type="button" disabled={busy || uncertain || 'deletedAt' in item && item.deletedAt !== null}
           onClick={() => edit(item)}>Editar</button>
@@ -267,22 +351,79 @@ function Collection({ kind }: { kind: AdminKind }) {
     </nav>
     <form className="admin-form" onSubmit={(event) => { void submit(event); }}>
       <h3>{editing === null ? `Crear ${LABELS[kind].toLowerCase()}` : `Editar ${editing.name}`}</h3>
-      {kind === 'option-values' && editing === null && <label>ID del grupo de opciones
-        <input value={groupId} onChange={(event) => setGroupId(event.target.value)} required inputMode="numeric" />
-      </label>}
-      {FIELDS[kind].filter((field) => editing === null ? field.key !== 'reason' : field.key !== 'password' && field.key !== 'username')
+      {kind === 'products' && <>
+        <label>Categoría
+          <select value={String(form.categoryId ?? '')} required disabled={referencesLoading}
+            onChange={(event) => setForm((previous) => ({ ...previous, categoryId: event.target.value }))}>
+            <option value="">Selecciona una categoría</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            <option value={NEW_REFERENCE}>Registrar categoría…</option>
+          </select>
+        </label>
+        {form.categoryId === NEW_REFERENCE && <section className="admin-quick-create" aria-labelledby="quick-category-title">
+          <h4 id="quick-category-title">Nueva categoría</h4>
+          <label>Nombre de la categoría
+            <input value={quickName} maxLength={120} required onChange={(event) => setQuickName(event.target.value)} />
+          </label>
+          <div className="admin-inline-actions">
+            <button type="button" disabled={quickBusy || quickName.trim() === ''} onClick={() => { void createReference('categories'); }}>
+              {quickBusy ? 'Creando…' : 'Crear categoría'}
+            </button>
+            <button type="button" className="secondary-button" disabled={quickBusy}
+              onClick={() => { setForm((previous) => ({ ...previous, categoryId: '' })); setQuickName(''); setQuickError(null); }}>
+              Cancelar
+            </button>
+          </div>
+          {quickError !== null && <p role="alert">{quickError}</p>}
+        </section>}
+      </>}
+      {kind === 'option-values' && editing === null && <>
+        <label>Grupo de opciones
+          <select value={groupId} required disabled={referencesLoading}
+            onChange={(event) => setGroupId(event.target.value)}>
+            <option value="">Selecciona un grupo</option>
+            {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+            <option value={NEW_REFERENCE}>Registrar grupo…</option>
+          </select>
+        </label>
+        {groupId === NEW_REFERENCE && <section className="admin-quick-create" aria-labelledby="quick-group-title">
+          <h4 id="quick-group-title">Nuevo grupo de opciones</h4>
+          <label>Nombre del grupo
+            <input value={quickName} maxLength={120} required onChange={(event) => setQuickName(event.target.value)} />
+          </label>
+          <p className="field-hint">El recargo de sus valores se aplica igual a todos los productos.</p>
+          <div className="admin-inline-actions">
+            <button type="button" disabled={quickBusy || quickName.trim() === ''} onClick={() => { void createReference('option-groups'); }}>
+              {quickBusy ? 'Creando…' : 'Crear grupo'}
+            </button>
+            <button type="button" className="secondary-button" disabled={quickBusy}
+              onClick={() => { setGroupId(''); setQuickName(''); setQuickError(null); }}>
+              Cancelar
+            </button>
+          </div>
+          {quickError !== null && <p role="alert">{quickError}</p>}
+        </section>}
+      </>}
+      {FIELDS[kind].filter((field) => {
+        if (field.key === 'categoryId') return false;
+        if (editing === null) return field.key !== 'reason';
+        return field.key !== 'password' && field.key !== 'username';
+      })
         .map((field) => <label key={field.key}>{field.label}
           {field.type === 'checkbox' ? <input type="checkbox" checked={form[field.key] === true}
             onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.checked }))} />
-            : field.type === 'pricing' || field.type === 'role' ? <select value={String(form[field.key] ?? '')}
+            : field.type === 'role' ? <select value={String(form[field.key] ?? '')}
               onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))}>
-              {field.type === 'role' && form.role === 'GERENTE' && <option value="GERENTE" disabled>GERENTE (legado, no asignable)</option>}
-              {(field.type === 'role' ? ['CAJERO', 'PREPARACION', 'ADMINISTRADOR'] : ['GLOBAL', 'PER_PRODUCT'])
+              {form.role === 'GERENTE' && <option value="GERENTE" disabled>GERENTE (legado, no asignable)</option>}
+              {['CAJERO', 'PREPARACION', 'ADMINISTRADOR']
                 .map((option) => <option key={option} value={option}>{option}</option>)}
             </select>
-              : <input type={field.type ?? 'text'} value={String(form[field.key] ?? '')}
+              : <input type={field.type === 'price' ? 'text' : field.type ?? 'text'} inputMode={field.type === 'price' ? 'decimal' : undefined}
+                value={String(form[field.key] ?? '')}
                 required={field.required} maxLength={field.key === 'description' ? 1500 : field.key === 'reason' ? 500 : undefined}
+                placeholder={field.type === 'price' ? '0.00' : undefined}
                 onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))} />}
+          {field.hint !== undefined && <span className="field-hint">{field.hint}</span>}
         </label>)}
       <button type="submit" disabled={busy || uncertain || loading}>{busy ? 'Guardando…' : 'Guardar'}</button>
       {editing !== null && <button type="button" disabled={busy} onClick={() => edit(null)}>Cancelar edición</button>}
@@ -293,23 +434,62 @@ function Collection({ kind }: { kind: AdminKind }) {
 
 export function AdminPage() {
   const location = useLocation();
-  const navigate = useNavigate();
+  const heading = useRef<HTMLHeadingElement>(null);
   const section = location.pathname.split('/').filter(Boolean)[2];
+  const configuration = section === 'configuracion';
+  const cash = section === 'caja';
+  const orders = section === 'pedidos';
+  const customers = section === 'clientes';
   const kind: AdminKind | 'dashboard' = section === 'catalogo' ? 'products'
     : section === 'categorias' ? 'categories' : section === 'grupos' ? 'option-groups'
       : section === 'valores' ? 'option-values' : section === 'personal' ? 'employees' : 'dashboard';
-  const routes: Record<AdminKind | 'dashboard', string> = {
-    dashboard: '', categories: 'categorias', products: 'catalogo', 'option-groups': 'grupos',
-    'option-values': 'valores', employees: 'personal',
-  };
-  return <section className="terminal-admin" aria-labelledby="admin-title">
-    <h1 id="admin-title">Administración</h1>
-    <nav aria-label="Secciones administrativas" className="admin-tabs">
-      {(['dashboard', 'categories', 'products', 'option-groups', 'option-values', 'employees'] as const)
-        .map((tab) => <button type="button" key={tab} aria-current={kind === tab ? 'page' : undefined}
-          onClick={() => { void navigate(`/terminal/administracion${routes[tab] === '' ? '' : `/${routes[tab]}`}`); }}>
-          {tab === 'dashboard' ? 'Dashboard y corte' : LABELS[tab]}</button>)}
-    </nav>
-    {kind === 'dashboard' ? <Dashboard /> : <Collection key={kind} kind={kind} />}
-  </section>;
+  useEffect(() => { heading.current?.focus(); }, [location.pathname]);
+  return <div className="terminal-admin terminal-admin-shell">
+    <aside className="admin-sidebar">
+      <nav aria-label="Secciones administrativas">
+        <div className="admin-nav-group">
+          <p className="admin-nav-label">Operación</p>
+          <ul>
+            <li><NavLink end to="/terminal/administracion">Inicio</NavLink></li>
+            <li><NavLink to="/terminal/historial">Ventas</NavLink></li>
+            <li><NavLink to="/terminal/administracion/pedidos">Pedidos</NavLink></li>
+            <li><NavLink to="/terminal/administracion/clientes">Clientes</NavLink></li>
+            <li><NavLink to="/terminal/administracion/caja">Caja</NavLink></li>
+          </ul>
+        </div>
+        <div className="admin-nav-group">
+          <p className="admin-nav-label">Catálogo</p>
+          <ul>
+            <li><NavLink to="/terminal/administracion/catalogo">{LABELS.products}</NavLink></li>
+            <li><NavLink to="/terminal/administracion/categorias">{LABELS.categories}</NavLink></li>
+            <li><NavLink to="/terminal/administracion/grupos">{LABELS['option-groups']}</NavLink></li>
+            <li><NavLink to="/terminal/administracion/valores">{LABELS['option-values']}</NavLink></li>
+          </ul>
+        </div>
+        <div className="admin-nav-group">
+          <p className="admin-nav-label">Equipo</p>
+          <ul>
+            <li><NavLink to="/terminal/administracion/personal">{LABELS.employees}</NavLink></li>
+            <li><NavLink to="/terminal/administracion/configuracion">Configuración</NavLink></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+    <section className="admin-main" aria-labelledby="admin-title">
+      <h1 id="admin-title" ref={heading} tabIndex={-1}>Administración</h1>
+      {configuration ? (
+        <SessionSettings />
+      ) : orders ? (
+        <AdminOrdersPage />
+      ) : customers ? (
+        <AdminCustomersPage />
+      ) : cash ? (
+        <AdminCashPage />
+      ) : kind === 'dashboard' ? (
+        <DashboardSummary />
+      ) : (
+        <Collection key={kind} kind={kind} />
+      )}
+    </section>
+  </div>;
 }

@@ -207,6 +207,22 @@ export class AccountsService {
       return { data: { ...data, role: data.role.name } };
     });
   }
+  customerDetail(actor: Principal, id: bigint) {
+    return this.repository.transaction(async (tx) => {
+      await this.actor(tx, actor, 'ADMINISTRADOR');
+      const user = await tx.user.findFirst({
+        where: { id, accountType: 'CUSTOMER', isActive: true, role: { name: 'CLIENTE' } },
+        select: customerFields,
+      });
+      if (!user) throw notFound();
+      const recentSale = await tx.sale.findFirst({
+        where: { order: { customerId: id }, payment: { status: 'SUCCEEDED' } },
+        orderBy: [{ soldAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, saleNumber: true, soldAt: true },
+      });
+      return { data: { ...user, recentSale } };
+    });
+  }
   correctCustomer(actor: Principal, id: bigint, body: z.infer<typeof input.customerUpdate>) {
     return this.unique(() =>
       this.repository.transaction(async (tx) => {
@@ -272,10 +288,11 @@ export class AccountsService {
     if (!this.mail) throw unavailable();
     const reference = `customer:${userId}:${randomUUID()}`;
     // Fragmento: no se envía al servidor ni como query; frontend lo borra al capturar.
+    const path = kind === 'verification' ? 'cliente/verificar-correo' : 'cliente/recuperar-nip';
     const value = {
       to: email,
       subject: kind === 'verification' ? 'Verifica tu correo' : 'Recupera tu NIP',
-      text: `${this.mail.frontendOrigin}/${kind === 'verification' ? 'verificar-correo' : 'recuperar-nip'}#token=${token}`,
+      text: `${this.mail.frontendOrigin}/${path}#token=${token}`,
     };
     await tx.outboxMessage.create({
       data: {

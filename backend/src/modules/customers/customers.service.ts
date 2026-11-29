@@ -1,14 +1,20 @@
+import { createHash } from 'node:crypto';
 import { decodeCursor, paginate } from '../../shared/http/pagination.js';
 import { unavailable, notFound } from '../../shared/http/problem.js';
-import { digest, forbidden } from '../auth/auth.tokens.js';
+import { digest, forbidden, opaque } from '../auth/auth.tokens.js';
 import type { Principal } from '../auth/auth.types.js';
+import { orderConflict } from '../orders/orders.pricing.js';
+import type { TicketCipher } from '../tickets/tickets.cipher.js';
 import type { CustomersRepository } from './customers.repository.js';
 import { repeatSelection } from './customers.repeat.js';
+
+const hash = (input: string) => createHash('sha256').update(input).digest('hex');
 
 export class CustomersService {
   constructor(
     readonly repository: CustomersRepository,
     readonly now: () => Date = () => new Date(),
+    readonly cashQrCipher?: TicketCipher,
   ) {}
   profile(actor: Principal) {
     return this.repository.transaction(async (tx) => {
@@ -84,6 +90,50 @@ export class CustomersService {
           source,
           await tx.orders.products([...new Set(source.items.map((item) => item.productId))]),
         ),
+      };
+    });
+  }
+  cashQr(actor: Principal, id: bigint) {
+    return this.repository.transaction(async (tx) => {
+      if ((await tx.orders.actor(actor, this.now())) !== 'CLIENTE') throw forbidden();
+      await tx.orders.lockOrder(id);
+      const order = await tx.orders.get(id);
+      if (!order || order.customerId !== actor.userId) throw notFound();
+      if (
+        order.paymentMethod !== 'CASH' ||
+        order.status !== 'PENDIENTE_PAGO' ||
+        order.paidAt ||
+        order.paymentExpiresAt <= this.now()
+      )
+        throw orderConflict('Orden no cobrable en efectivo');
+      let secret = await tx.orders.cashQr(id);
+      if (!secret?.cashQrEncryptedPayload) {
+        if (!this.cashQrCipher) throw unavailable();
+        const token = opaque();
+        await tx.orders.saveCashQr(
+          id,
+          hash(token),
+          this.cashQrCipher.seal(token, id),
+          this.cashQrCipher.version,
+        );
+        await tx.orders.audit(actor.userId, 'ORDER_CASH_QR_ISSUED', id, this.now());
+        secret = await tx.orders.cashQr(id);
+      }
+      if (!secret?.cashQrEncryptedPayload || !secret.cashQrKeyVersion || !this.cashQrCipher)
+        throw unavailable();
+      const token = this.cashQrCipher.open(
+        secret.cashQrEncryptedPayload,
+        id,
+        secret.cashQrKeyVersion,
+      );
+      if (hash(token) !== secret.cashQrTokenHash) throw unavailable();
+      return {
+        data: {
+          purpose: 'CASH_PAYMENT',
+          token,
+          qrPayload: `cafeteria:cash:${token}`,
+          expiresAt: secret.paymentExpiresAt,
+        },
       };
     });
   }

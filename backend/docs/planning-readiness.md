@@ -1,11 +1,15 @@
 # Cierre de planeación antes de desarrollo
 
-> **Estado reconciliado — 2026-11-10.** ADR 0001–0012 aceptados. FIN-01 completa
+> **Estado reconciliado — 2026-11-27.** ADR 0001–0013 aceptados. FIN-01 completa
 > implementación funcional en pruebas sobre el avance previo, incluidos Stripe,
-> recuperación, worker/correo, clientes/favoritos y ventas. Proveedores simulados;
-> Stripe runtime deshabilitado, migraciones recientes no aplicadas a bases del proyecto.
-> Pendientes revisión humana, frontend, configuración y validación externa autorizadas.
-> Ver [índice vigente](README.md) y [operación FIN-01](backend-completion.md).
+> recuperación, worker/correo, clientes/favoritos y ventas. La entrega del
+> 2026-11-27 añade caja administrativa, listado administrativo de pedidos, consulta
+> mínima de clientes y gate de caja propia en POS; el frontend unificado ya integra
+> esos flujos. Proveedores simulados; Stripe runtime
+> deshabilitado, migraciones recientes no aplicadas a bases del proyecto.
+> Pendientes revisión humana, configuración, cámara física/HTTPS y validación
+> externa autorizadas. Ver [índice vigente](README.md), [operación FIN-01](backend-completion.md)
+> y [DOC-03](tasks/DOC-03-documentation-reconciliation-2026-11-27.md).
 > La evidencia inferior corresponde al cierre de planeación de 2026-10-18 y se
 > conserva como historial, no como lista de trabajo actual.
 

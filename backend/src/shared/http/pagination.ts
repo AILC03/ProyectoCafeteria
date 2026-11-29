@@ -27,10 +27,13 @@ const cursorSchema = z
       'admin-option-groups',
       'admin-option-values',
       'preparation-orders',
+      'kitchen-history',
       'customer-orders',
       'customer-favorites',
       'sales',
       'employees',
+      'admin-cash-sessions',
+      'admin-orders',
     ]),
     filters: z.string(),
     id: idSchema,
@@ -46,10 +49,13 @@ export type CursorScope =
   | 'admin-option-groups'
   | 'admin-option-values'
   | 'preparation-orders'
+  | 'kitchen-history'
   | 'customer-orders'
   | 'customer-favorites'
   | 'sales'
-  | 'employees';
+  | 'employees'
+  | 'admin-cash-sessions'
+  | 'admin-orders';
 export function decodeCursor(
   token: string | undefined,
   scope: CursorScope,

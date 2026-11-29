@@ -1,5 +1,9 @@
 # QR de cobro en efectivo (`CASH-03`)
 
+> **Documento legado.** Describe `frontend/clientes/` y `frontend/empleados/`. El
+> paquete vigente es `frontend/unified/`; su carrito, QR y cobro se documentan en el
+> [índice](README.md) y en la [integración](specs/frontend-unification/FRONTEND-UNIFICATION-INTEGRATION.md).
+
 Documenta el flujo de pago en efectivo originado desde el portal de clientes (`frontend/clientes`)
 y cobrado en la terminal de empleados (`frontend/empleados`) usando QR de cobro (`CASH-03`).
 

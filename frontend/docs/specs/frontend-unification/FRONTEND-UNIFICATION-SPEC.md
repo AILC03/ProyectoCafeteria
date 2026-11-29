@@ -63,8 +63,9 @@ La matriz exacta de acciones, métodos y estados seguirá siendo `backend/docs/p
 | `/terminal` | Público | Bienvenida e inicio de acceso de personal. |
 | `/terminal/pos` | CAJERO o ADMINISTRADOR | Toma de pedidos y cobro autorizado. |
 | `/terminal/cocina` | PREPARACION, o rol autorizado por API | Cola y actualización de preparación. |
-| `/terminal/caja` | CAJERO o ADMINISTRADOR | Turno, corte y consultas de caja autorizadas. |
-| `/terminal/administracion/*` | ADMINISTRADOR | Dashboard, catálogo y personal según permisos backend. |
+| `/terminal/caja` | CAJERO o ADMINISTRADOR | Ruta anterior; redirige a `/terminal/pos`. |
+| `/terminal/administracion/caja` | ADMINISTRADOR | Panel completo de caja e historial de solo lectura. |
+| `/terminal/administracion/*` | ADMINISTRADOR | Dashboard, catálogo, personal y caja según permisos backend. |
 
 Una ruta no autorizada mostrará un estado de acceso denegado y redirigirá a la entrada apropiada; nunca mostrará datos almacenados localmente como sustituto de una sesión válida.
 
