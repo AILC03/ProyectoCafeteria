@@ -573,6 +573,12 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 - `hyb09` (suite visual heredada) sigue fuera de la matriz por mocks incompletos y expectativas antiguas del POS.
 - Revisión independiente y aceptación visual humana permanecen pendientes; no se declara el cierre como aceptado.
 
+### Aceptación visual del responsable (2026-11-28)
+
+El responsable revisó las capturas de `evidence/` (baseline, selector, gráficas, Ventas, Productos, Categorías, Caja, Inicio y las tres vistas) y las aprobó como correctas («muy bien»). Esta aceptación cubre **solo la evidencia visual simulada**, no la conciliación con API real ni los hallazgos de la revisión técnica independiente.
+
+**La revisión independiente posterior identificó bloqueos** (Analítica sin selector de métrica, filtros no persistidos en URL, enlaces de detalle ausentes en las vistas de Inicio, horas repetidas/parciales no distinguidas y documentación que sobrestima cobertura). Esos bloqueos deben corregirse antes de DA2-14 y antes de declarar aceptada la entrega.
+
 ### Revisión y aceptación
 
 - Revisión técnica independiente: **pendiente**.
