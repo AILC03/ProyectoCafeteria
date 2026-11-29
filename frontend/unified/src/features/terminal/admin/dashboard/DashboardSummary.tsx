@@ -8,6 +8,15 @@ import { useDashboardPeriodFilter } from './periodFilter';
 import { PeriodFilters } from './PeriodFilters';
 import { SummaryCards } from './SummaryCards';
 import { HomeCharts } from './HomeCharts';
+import { HomeSalesView } from './HomeSalesView';
+import { HomeProductsView } from './HomeProductsView';
+import { HomeCategoriesView } from './HomeCategoriesView';
+import { useSearchParams } from 'react-router-dom';
+import { ADMIN_SPACES, adminSectionHref, resolveAdminSection } from '../navigation/adminSections';
+import { SectionNav } from '../navigation/SectionNav';
+
+const INICIO_SPACE = ADMIN_SPACES.inicio;
+const INICIO_SECTIONS = INICIO_SPACE.sections.map((section) => ({ id: section.id, label: section.label, href: adminSectionHref(INICIO_SPACE, section.id) }));
 
 /**
  * Inicio administrativo (DA2-02/09).
@@ -22,6 +31,8 @@ export function DashboardSummary({ now = () => new Date() }: { now?: () => Date 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [searchParams] = useSearchParams();
+  const section = resolveAdminSection(INICIO_SPACE, searchParams).section;
   const request = useRef(0);
 
   useEffect(() => {
@@ -101,13 +112,16 @@ export function DashboardSummary({ now = () => new Date() }: { now?: () => Date 
 
       {!loading && summary !== null && <SummaryCards summary={summary} />}
 
-      <HomeCharts
-        from={period.from}
-        to={period.to}
-        method={method}
-        summary={summary}
-        refresh={refresh}
-      />
+      <SectionNav ariaLabel={INICIO_SPACE.navLabel} items={INICIO_SECTIONS} activeId={section} />
+      {section === 'ventas' ? (
+        <HomeSalesView from={period.from} to={period.to} method={method} summary={summary} refresh={refresh} />
+      ) : section === 'productos' ? (
+        <HomeProductsView from={period.from} to={period.to} method={method} refresh={refresh} />
+      ) : section === 'categorias' ? (
+        <HomeCategoriesView from={period.from} to={period.to} method={method} refresh={refresh} />
+      ) : (
+        <HomeCharts from={period.from} to={period.to} method={method} summary={summary} refresh={refresh} />
+      )}
     </section>
   );
 }

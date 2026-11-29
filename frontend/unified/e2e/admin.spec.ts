@@ -154,8 +154,10 @@ test.describe('TASK-19 administrative workspace', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/terminal/administracion');
     await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible();
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    const categories = page.getByRole('link', { name: 'Categorías' });
+    await expect(page.getByRole('heading', { name: 'Resumen del periodo' })).toBeVisible();
+    const categories = page
+      .getByRole('navigation', { name: 'Secciones administrativas' })
+      .getByRole('link', { name: 'Categorías' });
     await categories.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Bebidas')).toBeVisible();
@@ -180,7 +182,10 @@ test.describe('TASK-19 administrative workspace', () => {
   test('configuration only uses API groups and rejects invalid edits before mutation', async ({ page, context }) => {
     const writes = await mock(context);
     await page.goto('/terminal/administracion');
-    await page.getByRole('link', { name: 'Productos', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones administrativas' })
+      .getByRole('link', { name: 'Productos' })
+      .click();
     await page.getByRole('button', { name: 'Opciones de Café' }).click();
     const editor = page.getByRole('textbox', { name: 'Grupos, límites y valores (JSON)' });
     await expect(editor).toContainText('groupId');

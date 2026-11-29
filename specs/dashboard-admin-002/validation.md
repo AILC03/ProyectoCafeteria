@@ -16,7 +16,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-07 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-07/](evidence/da2-07/), pruebas abajo |
 | DA2-08 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-08/](evidence/da2-08/), pruebas abajo |
 | DA2-09 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-09/](evidence/da2-09/), pruebas abajo |
-| DA2-10…DA2-14 | No iniciadas | — | — |
+| DA2-10–12 | Implementadas; revisión independiente pendiente | 2026-11-28 | [evidence/da2-10-12/](evidence/da2-10-12/), pruebas abajo |
+| DA2-13–14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -500,6 +501,45 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 
 - Capturas a 1440, 1280, 768 y 390 px; sin overflow global. Altura de Inicio ≈1 500 px a 1440 (antes 4 940).
 - `AdminSalesAnalytics` no se montó en Ventas porque `SalesSeries` conserva la cobertura de aceptación existente; queda disponible para la vista de Inicio de DA2-10.
+- Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-10/11/12 — Vistas de Inicio: Ventas, Productos y Categorías
+
+### Alcance ejecutado
+
+- Inicio añade las secciones `Resumen · Ventas · Productos · Categorías`, con el bloque de resumen persistente.
+- **Ventas:** una sola consulta de serie alimenta evolución (selector de métrica), actividad por intervalo y comparación actual/anterior del resumen.
+- **Productos:** dos consultas diferenciadas (top y bottom) con métrica y top 5/10/20; no consulta catálogo ni participación.
+- **Categorías:** una sola consulta alimenta dona y barras, conservando `sharePercent` del servidor.
+- Errores por panel, sin polling; actualizar refresca solo la vista activa.
+- Se ocultan las etiquetas de columna cuando hay más de 12 intervalos para evitar solapamiento; la tabla exacta conserva todas.
+
+### Archivos
+
+- `dashboard/HomeSalesView.tsx`, `HomeProductsView.tsx`, `HomeCategoriesView.tsx`, ajuste en `DashboardSummary.tsx`.
+- `navigation/adminSections.ts` (secciones de Inicio), `charts/ColumnChart.tsx` (etiquetas).
+- Pruebas: `HomeViews.component.test.tsx`, `e2e/admin-home-views.spec.ts`, actualización de `admin.spec.ts`.
+- Evidencia: `evidence/da2-10-12/`.
+
+### Comandos ejecutados
+
+| Comando | Resultado |
+| --- | --- |
+| `typecheck` / `lint` | OK |
+| `test` | **907 pruebas en 70 archivos** |
+| `test:e2e` (completa) | **122/122** |
+| `build` | OK |
+
+### Evidencia y limitaciones
+
+- Capturas de las tres vistas a 1440 y 390 px, sin overflow.
+- En las capturas, los mocks de ranking devuelven el mismo orden para `top` y `bottom`; el orden real lo decide el servidor.
 - Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación

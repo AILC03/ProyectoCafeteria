@@ -76,7 +76,9 @@ export function ColumnChart({
                     }}
                   />
                 </span>
-                <span className="admin-column-label">{item.label}</span>
+                {items.length <= 12 && (
+                  <span className="admin-column-label">{item.label}</span>
+                )}
               </li>
             ))}
           </ul>

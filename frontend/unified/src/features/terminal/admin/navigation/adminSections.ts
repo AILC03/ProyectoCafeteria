@@ -30,7 +30,12 @@ export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
     id: 'inicio',
     path: '/terminal/administracion',
     navLabel: 'Secciones de Inicio',
-    sections: [{ id: 'resumen', label: 'Resumen' }],
+    sections: [
+      { id: 'resumen', label: 'Resumen' },
+      { id: 'ventas', label: 'Ventas' },
+      { id: 'productos', label: 'Productos' },
+      { id: 'categorias', label: 'Categorías' },
+    ],
     defaultSection: 'resumen',
   },
   ventas: {
