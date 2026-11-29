@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PeriodFilters } from '../dashboard/PeriodFilters';
 import { useDashboardPeriodFilter } from '../dashboard/periodFilter';
+import { parseAdminFilters } from '../navigation/adminSections';
 import {
   ADMIN_SECTION_PARAM,
   ADMIN_SPACES,
@@ -34,8 +35,17 @@ export function AdminProductsPage({
   /** Catálogo CRUD existente, inyectado para evitar dependencias circulares. */
   catalog: ReactNode;
 } = { catalog: null }) {
-  const filter = useDashboardPeriodFilter(now);
   const [searchParams, setSearchParams] = useSearchParams();
+  const parsed = parseAdminFilters(searchParams);
+  const initialFilter =
+    parsed.error === null
+      ? {
+          from: parsed.filters.from,
+          to: parsed.filters.to,
+          method: parsed.filters.method ?? ('ALL' as const),
+        }
+      : {};
+  const filter = useDashboardPeriodFilter(now, initialFilter);
   const resolved = resolveAdminSection(PRODUCTOS_SPACE, searchParams);
   const section = resolved.section;
 
@@ -46,7 +56,6 @@ export function AdminProductsPage({
     setSearchParams(next, { replace: true });
   }, [resolved.invalid, searchParams, setSearchParams]);
 
-  const filterKey = `${filter.period.from}|${filter.period.to}|${filter.method}`;
 
   return (
     <div className="admin-products-space">
@@ -79,14 +88,12 @@ export function AdminProductsPage({
           />
           {section === 'ranking' ? (
             <ProductRanking
-              key={filterKey}
               from={filter.period.from}
               to={filter.period.to}
               method={filter.method}
             />
           ) : (
             <NoMovementProducts
-              key={filterKey}
               from={filter.period.from}
               to={filter.period.to}
               method={filter.method}

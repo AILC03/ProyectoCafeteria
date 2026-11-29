@@ -3,12 +3,19 @@ import {
   createCustomPeriod,
   createPresetPeriod,
   defaultPeriod,
+  periodRangeFromInstants,
   type PeriodPreset,
   type PeriodRange,
 } from './periods';
 import type { DashboardMethod } from './summaryApi';
 
 export type SummaryMethod = 'ALL' | DashboardMethod;
+
+export type InitialDashboardFilter = {
+  from?: string;
+  to?: string;
+  method?: SummaryMethod;
+};
 
 export type DashboardPeriodFilter = {
   period: PeriodRange;
@@ -30,9 +37,21 @@ export type DashboardPeriodFilter = {
  * Solo gestiona selección y validación de entrada: los límites IANA, presets y
  * conversión a UTC siguen en `periods.ts`. No consulta ni calcula métricas.
  */
-export function useDashboardPeriodFilter(now: () => Date): DashboardPeriodFilter {
-  const [period, setPeriod] = useState<PeriodRange>(() => defaultPeriod(now()));
-  const [method, setMethod] = useState<SummaryMethod>('ALL');
+export function useDashboardPeriodFilter(
+  now: () => Date,
+  initial: InitialDashboardFilter = {},
+): DashboardPeriodFilter {
+  const [period, setPeriod] = useState<PeriodRange>(() => {
+    if (initial.from !== undefined && initial.to !== undefined) {
+      try {
+        return periodRangeFromInstants(initial.from, initial.to);
+      } catch {
+        return defaultPeriod(now());
+      }
+    }
+    return defaultPeriod(now());
+  });
+  const [method, setMethod] = useState<SummaryMethod>(initial.method ?? 'ALL');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   const [filterError, setFilterError] = useState<string | null>(null);

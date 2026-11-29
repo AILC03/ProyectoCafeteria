@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { type PeriodRange } from '../dashboard/periods';
 import { useDashboardPeriodFilter } from '../dashboard/periodFilter';
 import { PeriodFilters } from '../dashboard/PeriodFilters';
+import { parseAdminFilters } from '../navigation/adminSections';
 import {
   ADMIN_SECTION_PARAM,
   ADMIN_SPACES,
@@ -10,7 +11,7 @@ import {
   resolveAdminSection,
 } from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
-import { AdminSalesAnalytics } from './AdminSalesAnalytics';
+import { SalesSeries } from '../analytics/SalesSeries';
 import { AdminSalesHistory, type SalesPageLimit } from './AdminSalesHistory';
 
 const VENTAS_SPACE = ADMIN_SPACES.ventas;
@@ -25,8 +26,17 @@ const VENTAS_SECTION_ITEMS = VENTAS_SPACE.sections.map((section) => ({
  * periodo y método; solo la sección activa se monta y consulta.
  */
 export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } = {}) {
-  const filter = useDashboardPeriodFilter(now);
   const [searchParams, setSearchParams] = useSearchParams();
+  const parsed = parseAdminFilters(searchParams);
+  const initialFilter =
+    parsed.error === null
+      ? {
+          from: parsed.filters.from,
+          to: parsed.filters.to,
+          method: parsed.filters.method ?? ('ALL' as const),
+        }
+      : {};
+  const filter = useDashboardPeriodFilter(now, initialFilter);
   const [limit, setLimit] = useState<SalesPageLimit>(20);
   const resolved = resolveAdminSection(VENTAS_SPACE, searchParams);
   const section = resolved.section;
@@ -79,12 +89,7 @@ export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } 
       />
 
       {section === 'analitica' ? (
-        <AdminSalesAnalytics
-          key={filterKey}
-          from={period.from}
-          to={period.to}
-          method={method}
-        />
+        <SalesSeries from={period.from} to={period.to} method={method} />
       ) : (
         <AdminSalesHistory
           key={filterKey}

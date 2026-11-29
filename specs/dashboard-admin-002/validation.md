@@ -15,7 +15,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-06 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-06/](evidence/da2-06/), pruebas abajo |
 | DA2-07 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-07/](evidence/da2-07/), pruebas abajo |
 | DA2-08 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-08/](evidence/da2-08/), pruebas abajo |
-| DA2-09…DA2-14 | No iniciadas | — | — |
+| DA2-09 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-09/](evidence/da2-09/), pruebas abajo |
+| DA2-10…DA2-14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -460,6 +461,45 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 
 - Capturas de Historial y Turno a 1440 y 390 px, sin overflow.
 - La suite visual `hyb09` sigue fallando por su mock incompleto: el escenario abre `/caja` (Historial) y su mock no cubre `/api/v1/admin/cash-sessions`, además de expectativas antiguas del POS. No es una regresión de esta tarea; el aislamiento se verifica en la suite nueva.
+- Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-09 — Inicio ejecutivo y retirada de detalles
+
+### Alcance ejecutado
+
+- `DashboardSummary` conserva el bloque de la imagen 1 y ya no monta series, ranking, sin movimiento, categorías, caja ni últimas ventas.
+- `HomeCharts` añade cuatro gráficas: tendencia de ventas, dona de pagos, top 5 productos y barras por categoría.
+- Cada panel consulta su recurso con aborto y estado independiente; una caída no oculta los demás.
+- «Actualizar resumen» refresca el resumen y las gráficas; no hay polling.
+- Los enlaces a Ventas/Productos/Categorías llevan `from`, `to` y `method`; las páginas leen esos filtros al entrar (`periodRangeFromInstants` + `parseAdminFilters`).
+- Se ajustó el contraste de la etiqueta central de la dona detectado por axe.
+
+### Archivos
+
+- `dashboard/HomeCharts.tsx`, `dashboard/DashboardSummary.tsx`, `dashboard/periods.ts`, `dashboard/periodFilter.ts`.
+- `styles/terminal/admin-dashboard-charts.css`; ajuste en `admin-charts.css`.
+- Páginas de Ventas/Productos/Categorías: filtros iniciales desde URL.
+- Pruebas: `DashboardSummary.component.test.tsx` reescrita; suites `dashboard-*` retargetizadas a sus módulos; `accessibility.spec.ts` actualizada; casos de ProductRanking/SalesSeries limitados a su panel (la cobertura de Inicio vive en la nueva suite).
+
+### Comandos ejecutados
+
+| Comando | Resultado |
+| --- | --- |
+| `typecheck` / `lint` | OK |
+| `test` | **902 pruebas en 69 archivos** |
+| `test:e2e` (completa) | **118/118** |
+| `build` | OK |
+
+### Evidencia y limitaciones
+
+- Capturas a 1440, 1280, 768 y 390 px; sin overflow global. Altura de Inicio ≈1 500 px a 1440 (antes 4 940).
+- `AdminSalesAnalytics` no se montó en Ventas porque `SalesSeries` conserva la cobertura de aceptación existente; queda disponible para la vista de Inicio de DA2-10.
 - Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación

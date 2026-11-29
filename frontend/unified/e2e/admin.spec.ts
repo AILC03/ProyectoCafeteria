@@ -169,7 +169,7 @@ test.describe('TASK-19 administrative workspace', () => {
 
   test('opens a protected ticket from latest sales without charging', async ({ page, context }) => {
     await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas');
     await page.getByRole('button', { name: 'Ver ticket V000009' }).click();
     await expect(page.getByRole('heading', { name: 'Ticket reimpreso' })).toBeVisible();
     await expect(page.getByText('Ticket V000009')).toBeVisible();

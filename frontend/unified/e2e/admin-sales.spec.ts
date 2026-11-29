@@ -167,23 +167,13 @@ test.describe('DA2-04 Ventas administrativas', () => {
     const state = await mock(context);
     await page.goto('/terminal/administracion/ventas?vista=analitica');
 
-    await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
-    const figure = page.getByRole('figure');
-    await expect(figure).toBeVisible();
-    await expect(figure.locator('.admin-chart-line-path')).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
+    await expect(page.locator('.dashboard-series-chart')).toBeVisible();
     expect(state.seriesQueries[0]!.get('granularity')).toBe('hour');
     expect(state.salesQueries).toEqual([]);
+    await expect(page.getByRole('table', { name: /Series de ventas por/ })).toBeVisible();
 
-    await page.getByLabel('Métrica').selectOption('units');
-    await expect(figure.getByRole('img', { name: /unidad Unidades/ })).toBeVisible();
-
-    await figure.locator('summary').click();
-    await expect(figure.getByRole('table')).toBeVisible();
-
-    await page
-      .getByRole('group', { name: 'Granularidad' })
-      .getByRole('button', { name: 'Día' })
-      .click();
+    await page.getByRole('button', { name: 'Día', exact: true }).click();
     await expect.poll(() => state.seriesQueries.at(-1)!.get('granularity')).toBe('day');
 
     await page.getByLabel('Método de pago').selectOption('CASH');
@@ -205,7 +195,7 @@ test.describe('DA2-04 Ventas administrativas', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mock(context);
     await page.goto('/terminal/administracion/ventas?vista=analitica');
-    await expect(page.getByRole('figure')).toBeVisible();
+    await expect(page.locator('.dashboard-series-chart')).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

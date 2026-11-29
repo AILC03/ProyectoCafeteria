@@ -1,48 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { delay, HttpResponse, http } from 'msw';
-import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { server } from '../../../../test/server';
 import { categoryParticipationForUrl } from '../../../../test/categoryFixture';
 import { noMovementForUrl } from '../../../../test/noMovementFixture';
 import { productRankingForUrl } from '../../../../test/rankingFixture';
 import { salesSeriesForUrl } from '../../../../test/seriesFixture';
-import { DashboardSummary } from '../dashboard/DashboardSummary';
 import { CSV_EXPORT_RANGE_UNAVAILABLE } from '../downloads/csvDownload';
 import { barHeightPercent, formatSeriesCount, SalesSeries } from './SalesSeries';
 
-const now = () => new Date('2026-11-24T20:00:00.000Z');
 const todayFrom = '2026-11-24T08:00:00.000Z';
 const todayTo = '2026-11-25T08:00:00.000Z';
 
-function summaryFor(url: string) {
-  const query = new URL(url).searchParams;
-  const from = query.get('from')!;
-  const to = query.get('to')!;
-  const duration = Date.parse(to) - Date.parse(from);
-  return {
-    generatedAt: '2026-11-24T18:30:00.000Z',
-    currency: 'MXN',
-    period: {
-      from,
-      to,
-      timeZone: 'America/Tijuana',
-      previousFrom: new Date(Date.parse(from) - duration).toISOString(),
-      previousTo: from,
-    },
-    totalCents: '1234500',
-    ticketCount: '42',
-    averageTicketCents: '29393',
-    unitsSold: '87',
-    paymentMix: { cashCents: '800000', stripeCents: '434500' },
-    comparison: {
-      totalCents: { previous: '1000000', change: '234500', changePercent: '23.45' },
-      ticketCount: { previous: '38', change: '4', changePercent: '10.53' },
-      averageTicketCents: { previous: '26316', change: '3077', changePercent: '11.69' },
-      unitsSold: { previous: '80', change: '7', changePercent: '8.75' },
-    },
-  };
-}
 
 function renderSeries(props: { from?: string; to?: string; method?: 'ALL' | 'CASH' | 'STRIPE' } = {}) {
   return render(
@@ -54,13 +23,6 @@ function renderSeries(props: { from?: string; to?: string; method?: 'ALL' | 'CAS
   );
 }
 
-function renderDashboard() {
-  return render(
-    <MemoryRouter>
-      <DashboardSummary now={now} />
-    </MemoryRouter>,
-  );
-}
 
 const fallDst = {
   generatedAt: '2026-11-24T18:30:00.000Z',
@@ -176,21 +138,6 @@ const zero = {
   ],
 };
 
-const cashSession = {
-  id: '7',
-  employeeId: '3',
-  openedAt: '2026-11-24T08:00:00.000Z',
-  closedAt: null,
-  closedByEmployeeId: null,
-  exceptionalCloseReason: null,
-  openingAmountCents: '100000',
-  expectedCashCents: null,
-  countedCashCents: null,
-  differenceCents: null,
-  cashSalesCents: '4500',
-  successfulPayments: '1',
-  computedExpectedCashCents: '104500',
-};
 
 beforeEach(() => {
   server.use(
@@ -338,70 +285,6 @@ describe('sales-series panel', () => {
     await waitFor(() => expect(calls).toBe(2));
   });
 
-  test('reuses the summary period and method, and series updates leave other panels untouched', async () => {
-    const summaryQueries: URLSearchParams[] = [];
-    const salesQueries: URLSearchParams[] = [];
-    const seriesQueries: URLSearchParams[] = [];
-    let cashRequests = 0;
-    server.use(
-      http.get('/api/v1/admin/dashboard/summary', ({ request }) => {
-        summaryQueries.push(new URL(request.url).searchParams);
-        return HttpResponse.json({ data: summaryFor(request.url) });
-      }),
-      http.get('/api/v1/cash-sessions/current', () => {
-        cashRequests += 1;
-        return HttpResponse.json({ data: cashSession });
-      }),
-      http.get('/api/v1/sales', ({ request }) => {
-        salesQueries.push(new URL(request.url).searchParams);
-        return HttpResponse.json({
-          data: [{
-            id: '9',
-            saleNumber: 'V000009',
-            orderId: '8',
-            paymentId: '7',
-            totalCents: '4500',
-            soldAt: '2026-11-24T18:00:00.000Z',
-            method: 'CASH',
-          }],
-          page: { limit: 5, nextCursor: null },
-        });
-      }),
-      http.get('/api/v1/admin/dashboard/sales-series', ({ request }) => {
-        seriesQueries.push(new URL(request.url).searchParams);
-        return HttpResponse.json({ data: salesSeriesForUrl(request.url) });
-      }),
-    );
-    renderDashboard();
-    expect(await screen.findByText('Ventas registradas')).toBeInTheDocument();
-    expect(await screen.findByText('V000009')).toBeInTheDocument();
-    expect(await screen.findByText('Empleado #3')).toBeInTheDocument();
-    await screen.findByRole('table', { name: /Series de ventas por hora/ });
-    expect(seriesQueries[0].get('from')).toBe(todayFrom);
-    expect(seriesQueries[0].get('to')).toBe(todayTo);
-    expect(seriesQueries[0].get('granularity')).toBe('hour');
-    expect(seriesQueries[0].has('method')).toBe(false);
-    const summaryCalls = summaryQueries.length;
-    const salesCalls = salesQueries.length;
-
-    fireEvent.click(screen.getByRole('button', { name: 'Actualizar series' }));
-    await waitFor(() => expect(seriesQueries.length).toBe(2));
-    expect(summaryQueries.length).toBe(summaryCalls);
-    expect(salesQueries.length).toBe(salesCalls);
-    expect(cashRequests).toBe(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Día' }));
-    await waitFor(() => expect(seriesQueries.at(-1)?.get('granularity')).toBe('day'));
-    expect(summaryQueries.length).toBe(summaryCalls);
-    expect(salesQueries.length).toBe(salesCalls);
-    expect(cashRequests).toBe(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Últimos 7 días' }));
-    await waitFor(() => expect(seriesQueries.at(-1)?.get('from')).toBe('2026-11-18T08:00:00.000Z'));
-    fireEvent.change(screen.getByLabelText('Método de pago'), { target: { value: 'STRIPE' } });
-    await waitFor(() => expect(seriesQueries.at(-1)?.get('method')).toBe('STRIPE'));
-    expect(cashRequests).toBe(1);
-  });
 
   test('formats 20+ digit ticket, unit and bucket counts exactly with BigInt', async () => {
     const huge = '123456789012345678901';
@@ -585,35 +468,4 @@ describe('sales-series panel', () => {
     abort.mockRestore();
   });
 
-  test('a failed series keeps the summary, cash and latest sales visible', async () => {
-    server.use(
-      http.get('/api/v1/admin/dashboard/summary', ({ request }) =>
-        HttpResponse.json({ data: summaryFor(request.url) }),
-      ),
-      http.get('/api/v1/cash-sessions/current', () => HttpResponse.json({ data: cashSession })),
-      http.get('/api/v1/sales', () =>
-        HttpResponse.json({
-          data: [{
-            id: '9',
-            saleNumber: 'V000009',
-            orderId: '8',
-            paymentId: '7',
-            totalCents: '4500',
-            soldAt: '2026-11-24T18:00:00.000Z',
-            method: 'CASH',
-          }],
-          page: { limit: 5, nextCursor: null },
-        }),
-      ),
-      http.get('/api/v1/admin/dashboard/sales-series', () =>
-        HttpResponse.json({ title: 'No disponible' }, { status: 503 }),
-      ),
-    );
-    renderDashboard();
-    expect((await screen.findAllByText('$12,345.00')).length).toBeGreaterThan(0);
-    expect(await screen.findByText('Empleado #3')).toBeInTheDocument();
-    expect(await screen.findByText('V000009')).toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no están disponibles/);
-    expect(screen.queryByRole('table', { name: /series de ventas/i })).not.toBeInTheDocument();
-  });
 });

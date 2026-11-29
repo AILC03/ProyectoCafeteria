@@ -175,6 +175,25 @@ export function periodQuery(value: PeriodRange): { from: string; to: string } {
   return { from: value.from, to: value.to };
 }
 
+/**
+ * Reconstruye un periodo válido desde instantes UTC (por ejemplo, filtros
+ * recibidos por enlace). La etiqueta usa fechas locales inclusivas.
+ */
+export function periodRangeFromInstants(from: string, to: string): PeriodRange {
+  if (!UTC_INSTANT.test(from) || !UTC_INSTANT.test(to)) {
+    throw new TypeError('Los límites del periodo deben ser instantes UTC.');
+  }
+  validateDuration(from, to);
+  const start = zonedParts(new Date(from), BUSINESS_TIME_ZONE);
+  const end = zonedParts(new Date(Date.parse(to) - 1), BUSINESS_TIME_ZONE);
+  return {
+    preset: 'custom',
+    from,
+    to,
+    label: `${formatLocalDate(start)} a ${formatLocalDate(end)}`,
+  };
+}
+
 /** Precise integer counts used by dashboard metrics; never routes through Number. */
 export function formatInteger(value: string): string {
   if (!/^(0|[1-9][0-9]{0,18})$/.test(value)) {

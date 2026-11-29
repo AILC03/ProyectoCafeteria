@@ -157,7 +157,7 @@ async function downloadFromButton(page: Page, name: string) {
 test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
   test('downloads all five datasets with the visible filters, keyboard and no writes', async ({ page, context }) => {
     const mocks = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas');
 
     await expect(page.getByRole('button', { name: 'Descargar ventas (CSV)' })).toBeVisible();
 
@@ -178,22 +178,33 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
     expect(cash.filename).toBe('download-sales-export.csv');
     expect(cash.body).toContain('#meta,export,sales-export');
 
-    // Series follow their visible granularity.
+    // Series follow their visible granularity (same period and method).
+    await page
+      .getByRole('navigation', { name: 'Secciones de ventas' })
+      .getByRole('link', { name: 'Analítica' })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
     await page.getByRole('button', { name: 'Día', exact: true }).click();
     const series = await downloadFromButton(page, 'Descargar series (CSV)');
     expect(series.filename).toBe('download-sales-series-export.csv');
 
     // Ranking follows metric, direction and top.
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await page.getByLabel('Métrica del ranking').selectOption('amount');
     await page.getByLabel('Cantidad de productos').selectOption('10');
     const ranking = await downloadFromButton(page, 'Descargar ranking (CSV)');
     expect(ranking.filename).toBe('download-product-ranking-export.csv');
 
     // No-movement export exists independently and does not paginate.
+    await page
+      .getByRole('navigation', { name: 'Secciones de productos' })
+      .getByRole('link', { name: 'Sin movimiento' })
+      .click();
     const noMovement = await downloadFromButton(page, 'Descargar sin movimiento (CSV)');
     expect(noMovement.filename).toBe('download-no-movement-products-export.csv');
 
     // Category participation follows its metric.
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await page.getByLabel('Métrica de participación').selectOption('amount');
     const categories = await downloadFromButton(page, 'Descargar participación (CSV)');
     expect(categories.filename).toBe('download-category-participation-export.csv');
@@ -233,7 +244,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
     const downloads: string[] = [];
     page.on('download', (download) => downloads.push(download.suggestedFilename()));
 
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas');
     await page.getByRole('button', { name: 'Descargar ventas (CSV)' }).click();
 
     await expect(page.getByRole('alert')).toContainText('Demasiadas consultas. Inténtalo más tarde.');
@@ -242,7 +253,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
   });
 
-  test('keeps every panel rendered and disables exports for the 1999-12-31 range', async ({
+  test('disables each export for the 1999-12-31 range in its module', async ({
     page,
     context,
   }) => {
@@ -250,37 +261,27 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
     const downloads: string[] = [];
     page.on('download', (download) => downloads.push(download.suggestedFilename()));
 
-    await page.goto('/terminal/administracion');
-    await expect(page.getByRole('button', { name: 'Descargar ventas (CSV)' })).toBeVisible();
+    for (const [url, button] of [
+      ['/terminal/administracion/ventas', 'Descargar ventas (CSV)'],
+      ['/terminal/administracion/ventas?vista=analitica', 'Descargar series (CSV)'],
+      ['/terminal/administracion/catalogo?vista=ranking', 'Descargar ranking (CSV)'],
+      ['/terminal/administracion/catalogo?vista=sin-movimiento', 'Descargar sin movimiento (CSV)'],
+      ['/terminal/administracion/categorias?vista=participacion', 'Descargar participación (CSV)'],
+    ] as const) {
+      await page.goto(url);
+      await expect(page.getByRole('button', { name: button, exact: true })).toBeVisible();
+      await page.getByLabel('Desde').fill('1999-12-31');
+      await page.getByLabel('Hasta').fill('1999-12-31');
+      await page.getByRole('button', { name: 'Aplicar rango' }).click();
 
-    await page.getByLabel('Desde').fill('1999-12-31');
-    await page.getByLabel('Hasta').fill('1999-12-31');
-    await page.getByRole('button', { name: 'Aplicar rango' }).click();
-
-    await expect(page.getByText('1999-12-31 a 1999-12-31')).toBeVisible();
-    for (const heading of [
-      'Resumen del periodo',
-      'Series de ventas',
-      'Ranking de productos',
-      'Activos sin movimiento',
-      'Participación por categorías',
-    ]) {
-      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      await expect(page.getByText('1999-12-31 a 1999-12-31')).toBeVisible();
+      await expect(page.getByRole('button', { name: button, exact: true })).toBeDisabled();
+      await expect(
+        page.getByText(
+          'La exportación no está disponible para rangos anteriores al 1 de enero de 2000.',
+        ),
+      ).toHaveCount(1);
     }
-    for (const name of [
-      'Descargar ventas (CSV)',
-      'Descargar series (CSV)',
-      'Descargar ranking (CSV)',
-      'Descargar sin movimiento (CSV)',
-      'Descargar participación (CSV)',
-    ]) {
-      await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
-    }
-    await expect(
-      page.getByText(
-        'La exportación no está disponible para rangos anteriores al 1 de enero de 2000.',
-      ),
-    ).toHaveCount(5);
 
     // No export request is fired for an unsupported range and nothing downloads.
     expect(mocks.csvRequests).toEqual([]);
@@ -306,7 +307,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
       },
     });
 
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas');
     await page.getByRole('button', { name: 'Descargar ventas (CSV)' }).click();
     await startedPromise;
     await expect(page.getByText('Descargando las ventas del periodo.')).toBeVisible();

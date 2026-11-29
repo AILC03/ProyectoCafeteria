@@ -191,7 +191,7 @@ describe('Administración → Ventas', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Serie de ventas' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Series de ventas' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Secciones de ventas' });
     expect(within(nav).getByRole('link', { name: 'Analítica' })).toHaveAttribute(
       'aria-current',
@@ -215,7 +215,7 @@ describe('Administración → Ventas', () => {
     expect(
       await screen.findByText('No hay ventas en el periodo seleccionado.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Serie de ventas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Series de ventas' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute(
       'aria-current',
       'page',

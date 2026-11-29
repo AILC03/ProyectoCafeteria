@@ -116,7 +116,7 @@ async function mock(context: BrowserContext, seriesStatus = 200) {
 test.describe('TASK-DA-E2-02 sales series panel', () => {
   test('renders exact series, accessible table, DST labels and keyboard granularity', async ({ page, context }) => {
     const writes = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas?vista=analitica');
     await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
     const hourTable = page.getByRole('table', { name: /Series de ventas por hora/ });
     await expect(hourTable).toBeVisible();
@@ -163,15 +163,17 @@ test.describe('TASK-DA-E2-02 sales series panel', () => {
     expect(writes).toEqual([]);
   });
 
-  test('keeps summary, cash and latest sales when only series is unavailable', async ({ page, context }) => {
+  test('el error de series no afecta la navegación ni provoca escrituras', async ({ page, context }) => {
     const writes = await mock(context, 503);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas?vista=analitica');
     await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Las series no están disponibles');
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    await expect(page.getByText('V000009')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reintentar series' })).toBeVisible();
     await expect(page.getByRole('table', { name: /Series de ventas/ })).toHaveCount(0);
+    await expect(
+      page.getByRole('navigation', { name: 'Secciones de ventas' }).getByRole('link', { name: 'Historial' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descargar series (CSV)' })).toBeVisible();
     expect(writes).toEqual([]);
   });
 });

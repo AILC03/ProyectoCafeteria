@@ -142,7 +142,7 @@ async function mock(
 test.describe('TASK-DA-E2-06 product ranking panel', () => {
   test('renders the accessible default ranking with complete metadata', async ({ page, context }) => {
     const state = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await expect(page.getByRole('heading', { name: 'Ranking de productos' })).toBeVisible();
     const table = page.getByRole('table', { name: /Ranking de productos por unidades/ });
     await expect(table).toBeVisible();
@@ -164,7 +164,7 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
 
   test('changes metric, direction and top with the keyboard and passes axe', async ({ page, context }) => {
     const state = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     const table = page.getByRole('table', { name: /Ranking de productos/ });
     await expect(table).toBeVisible();
 
@@ -204,7 +204,7 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
 
   test('shows the zero state and never fills the top with invented rows', async ({ page, context }) => {
     await mock(context, 'zero');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await expect(
       page.getByText('No hay productos con movimiento para el ranking de este periodo.'),
     ).toBeVisible();
@@ -214,7 +214,7 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
 
   test('renders exact values above 2^53 without Number rounding', async ({ page, context }) => {
     await mock(context, 'large');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     const table = page.getByRole('table', { name: /Ranking de productos/ });
     await expect(table).toBeVisible();
     await expect(table.getByText('ID 9007199254740993')).toBeVisible();
@@ -224,7 +224,7 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
 
   test('renders product ids and amounts with more than 19 digits', async ({ page, context }) => {
     await mock(context, 'over19');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     const table = page.getByRole('table', { name: /Ranking de productos/ });
     await expect(table).toBeVisible();
     await expect(table.getByText('ID 123456789012345678901')).toBeVisible();
@@ -234,7 +234,7 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
 
   test('reports an invalid DTO without rendering a ranking table', async ({ page, context }) => {
     await mock(context, 'invalid');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await expect(page.getByRole('alert')).toContainText('La respuesta del ranking no se puede verificar');
     await expect(page.getByRole('table', { name: /Ranking de productos/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Reintentar ranking' })).toBeVisible();
@@ -242,7 +242,7 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
 
   test('reports 429 once without a retry loop (P-4)', async ({ page, context }) => {
     const state = await mock(context, '429');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await expect(page.getByRole('alert')).toContainText('Demasiadas consultas');
     const initialCalls = state.rankingCalls();
     // React StrictMode is enabled in `main.tsx` and double-invokes effects in the
@@ -261,29 +261,27 @@ test.describe('TASK-DA-E2-06 product ranking panel', () => {
     await expect(page.getByRole('button', { name: 'Reintentar ranking' })).toBeVisible();
   });
 
-  test('keeps summary, series, cash and sales when only the ranking fails', async ({ page, context }) => {
+  test('muestra solo el error del ranking y conserva la navegación', async ({ page, context }) => {
     await mock(context, 'ranking-down');
-    await page.goto('/terminal/administracion');
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    await expect(page.getByRole('table', { name: /Series de ventas/ })).toBeVisible();
-    await expect(page.getByText('Sin caja abierta.')).toBeVisible();
-    await expect(page.getByText('V000009')).toBeVisible();
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
+    await expect(page.getByRole('heading', { name: 'Análisis de productos' })).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('El ranking no está disponible');
     await expect(page.getByRole('table', { name: /Ranking de productos/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Catálogo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descargar ranking (CSV)' })).toBeVisible();
   });
 
-  test('keeps the ranking visible when the summary is unavailable', async ({ page, context }) => {
+  test('el ranking se mantiene visible sin depender del resumen de Inicio', async ({ page, context }) => {
     await mock(context, 'summary-down');
-    await page.goto('/terminal/administracion');
-    await expect(page.getByRole('alert')).toContainText('resumen');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await expect(page.getByRole('table', { name: /Ranking de productos/ })).toBeVisible();
-    await expect(page.getByText('V000009')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
   test('captures stable V-VIS snapshots for the ranking panel', async ({ page, context }) => {
     await mock(context);
     await page.clock.setFixedTime(new Date('2026-11-24T20:00:00.000Z'));
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     await expect(page.getByRole('table', { name: /Ranking de productos/ })).toBeVisible();
     for (const [width, height] of [
       [1280, 900],
