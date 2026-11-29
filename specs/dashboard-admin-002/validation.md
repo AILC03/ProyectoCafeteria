@@ -14,7 +14,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-05 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-05/](evidence/da2-05/), pruebas abajo |
 | DA2-06 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-06/](evidence/da2-06/), pruebas abajo |
 | DA2-07 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-07/](evidence/da2-07/), pruebas abajo |
-| DA2-08…DA2-14 | No iniciadas | — | — |
+| DA2-08 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-08/](evidence/da2-08/), pruebas abajo |
+| DA2-09…DA2-14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -422,6 +423,43 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 
 - Capturas de catálogo y participación a 1440 y 390 px, sin overflow.
 - La dona de participación llega en DA2-12; aquí se conserva la representación y tabla existentes con CSV.
+- Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-08 — Aislar Historial y Caja del turno
+
+### Alcance ejecutado
+
+- `AdminCashPage` queda como shell: encabezado, selector y una sola sección montada.
+- `CashHistory` conserva filtros, métricas, tabla, detalle y paginación existentes.
+- `Caja del turno` ya no ejecuta la consulta del historial; Historial no consulta la caja actual.
+- Entrada por defecto: Historial. Se conservan `CashSessionPanel`, permisos, motivo de cierre excepcional y bloqueo ante resultado incierto.
+
+### Archivos
+
+- `admin/cash/AdminCashPage.tsx` (shell) y `admin/cash/CashHistory.tsx` (nuevo).
+- Pruebas: dos casos nuevos de aislamiento en `AdminCashPage.component.test.tsx`; `e2e/admin-cash-sections.spec.ts`.
+- Evidencia: `evidence/da2-08/`.
+
+### Comandos ejecutados
+
+| Comando | Resultado |
+| --- | --- |
+| `typecheck` / `lint` | OK |
+| `test` | **920 pruebas en 69 archivos** |
+| `test:e2e -- admin-cash-sections.spec.ts` | 4/4 |
+| `test:e2e` (completa) | **118/118** |
+| `build` | OK |
+
+### Evidencia y limitaciones
+
+- Capturas de Historial y Turno a 1440 y 390 px, sin overflow.
+- La suite visual `hyb09` sigue fallando por su mock incompleto: el escenario abre `/caja` (Historial) y su mock no cubre `/api/v1/admin/cash-sessions`, además de expectativas antiguas del POS. No es una regresión de esta tarea; el aislamiento se verifica en la suite nueva.
 - Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -168,5 +168,60 @@ describe('Administración → Caja', () => {
       'aria-current',
       'page',
     );
+  });
+
+  test('Caja del turno no consulta el historial', async () => {
+    const calls: string[] = [];
+    server.use(
+      http.get('/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: {
+            id: '1',
+            name: 'Ana',
+            role: 'ADMINISTRADOR',
+            accountType: 'STAFF',
+            mustChangePin: false,
+          },
+        }),
+      ),
+      http.get('/api/v1/auth/csrf', () => HttpResponse.json({ data: { csrfToken: 'test' } })),
+      http.get('/api/v1/admin/cash-sessions', () => {
+        calls.push('history');
+        return HttpResponse.json({ data: [], summary, page: { limit: 20, nextCursor: null } });
+      }),
+      http.get('/api/v1/cash-sessions/current', () => {
+        calls.push('current');
+        return HttpResponse.json({ data: null });
+      }),
+    );
+    render(
+      <MemoryRouter initialEntries={['/terminal/administracion/caja?vista=turno']}>
+        <SessionProvider>
+          <AdminCashPage now={fixedNow} />
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Caja del turno' })).toBeInTheDocument();
+    await waitFor(() => expect(calls).toContain('current'));
+    expect(calls).not.toContain('history');
+  });
+
+  test('Historial no consulta la caja actual', async () => {
+    const calls: string[] = [];
+    server.use(
+      http.get('/api/v1/admin/cash-sessions', () => {
+        calls.push('history');
+        return HttpResponse.json({ data: [], summary, page: { limit: 20, nextCursor: null } });
+      }),
+      http.get('/api/v1/cash-sessions/current', () => {
+        calls.push('current');
+        return HttpResponse.json({ data: null });
+      }),
+    );
+    renderCash();
+    await screen.findByRole('heading', { name: 'Historial de caja' });
+    await waitFor(() => expect(calls).toContain('history'));
+    expect(calls).not.toContain('current');
   });
 });
