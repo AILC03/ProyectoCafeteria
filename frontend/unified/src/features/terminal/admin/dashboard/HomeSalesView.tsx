@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import { BarChart } from '../charts/BarChart';
 import { ColumnChart } from '../charts/ColumnChart';
@@ -6,8 +7,13 @@ import { LineChart } from '../charts/LineChart';
 import { formatInteger } from './periods';
 import type { SummaryMethod } from './periodFilter';
 import type { DashboardSummary } from './summaryApi';
-import { seriesBucketLabel } from './HomeCharts';
+import {
+  repeatedHourKeys,
+  seriesBucketLabel,
+  seriesBucketNote,
+} from '../analytics/seriesDisplay';
 import { getSalesSeries, hourSeriesAllowed, type SalesSeries } from '../analytics/seriesApi';
+import { ADMIN_SPACES, buildAdminHref } from '../navigation/adminSections';
 
 type Metric = 'amount' | 'tickets' | 'units';
 
@@ -66,20 +72,29 @@ export function HomeSalesView({
 
   const config = METRICS[metric];
   const values = series === null ? [] : config.value(series);
+  const repeated = series === null ? new Set<string>() : repeatedHourKeys(series.buckets);
   const points =
     series === null
       ? []
       : values.map((value, index) => ({
-          label: seriesBucketLabel(series.buckets[index]!.localStart),
+          label: seriesBucketLabel(series.buckets[index]!.localStart, series.granularity),
           value,
+          note: seriesBucketNote(series.buckets[index]!, series.granularity, repeated),
         }));
   const tickets =
     series === null
       ? []
       : series.buckets.map((bucket) => ({
-          label: seriesBucketLabel(bucket.localStart),
+          label: seriesBucketLabel(bucket.localStart, series.granularity),
           value: bucket.ticketCount,
         }));
+  const analiticaHref = buildAdminHref(ADMIN_SPACES.ventas, 'analitica', {
+    from,
+    to,
+    ...(method === 'ALL' ? {} : { method }),
+    metric,
+    granularity: series?.granularity ?? (hourSeriesAllowed(from, to) ? 'hour' : 'day'),
+  });
   const comparison =
     summary === null
       ? []
@@ -153,6 +168,10 @@ export function HomeSalesView({
           />
         )}
       </div>
+
+      <p className="dashboard-chart-link">
+        <Link to={analiticaHref}>Ver analítica completa de ventas</Link>
+      </p>
     </div>
   );
 }

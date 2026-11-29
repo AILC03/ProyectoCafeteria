@@ -111,4 +111,71 @@ describe('Inicio — vistas gráficas', () => {
     expect(await screen.findByText('Comportamiento de ventas')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Resumen' })).toHaveAttribute('aria-current', 'page');
   });
+
+  test('los enlaces de detalle llevan métrica, top y dirección', async () => {
+    renderHome('/terminal/administracion?vista=productos');
+    await screen.findByText('Más vendidos');
+
+    fireEvent.change(screen.getByLabelText('Métrica'), { target: { value: 'amount' } });
+    fireEvent.change(screen.getByLabelText('Cantidad'), { target: { value: '10' } });
+
+    const top = new URL(
+      screen.getByRole('link', { name: 'Ver ranking de más vendidos' }).getAttribute('href')!,
+      'http://local',
+    );
+    expect(top.pathname).toBe('/terminal/administracion/catalogo');
+    expect(top.searchParams.get('vista')).toBe('ranking');
+    expect(top.searchParams.get('metric')).toBe('amount');
+    expect(top.searchParams.get('top')).toBe('10');
+    expect(top.searchParams.get('direction')).toBe('top');
+
+    const bottom = new URL(
+      screen.getByRole('link', { name: 'Ver ranking de menos vendidos' }).getAttribute('href')!,
+      'http://local',
+    );
+    expect(bottom.searchParams.get('metric')).toBe('amount');
+    expect(bottom.searchParams.get('top')).toBe('10');
+    expect(bottom.searchParams.get('direction')).toBe('bottom');
+  });
+
+  test('Ventas y Categorías enlazan al módulo con su métrica', async () => {
+    const ventas = renderHome('/terminal/administracion?vista=ventas');
+    await screen.findByText('Evolución de ventas');
+    fireEvent.change(screen.getByLabelText('Métrica'), { target: { value: 'tickets' } });
+    const analitica = new URL(
+      screen
+        .getByRole('link', { name: 'Ver analítica completa de ventas' })
+        .getAttribute('href')!,
+      'http://local',
+    );
+    expect(analitica.pathname).toBe('/terminal/administracion/ventas');
+    expect(analitica.searchParams.get('vista')).toBe('analitica');
+    expect(analitica.searchParams.get('metric')).toBe('tickets');
+    ventas.unmount();
+
+    renderHome('/terminal/administracion?vista=categorias');
+    await screen.findByText('Distribución por categoría');
+    fireEvent.change(screen.getByLabelText('Métrica'), { target: { value: 'amount' } });
+    const participacion = new URL(
+      screen.getByRole('link', { name: 'Ver participación completa' }).getAttribute('href')!,
+      'http://local',
+    );
+    expect(participacion.pathname).toBe('/terminal/administracion/categorias');
+    expect(participacion.searchParams.get('vista')).toBe('participacion');
+    expect(participacion.searchParams.get('metric')).toBe('amount');
+  });
+
+  test('Resumen distingue hora repetida y cobertura parcial en la etiqueta', async () => {
+    renderHome(
+      '/terminal/administracion?from=2026-11-01T07:30:00.000Z&to=2026-11-01T09:30:00.000Z',
+    );
+    await screen.findByText('Comportamiento de ventas');
+
+    const details = screen.getAllByText('Ver datos')[0]!.closest('details')!;
+    const table = details.querySelector('table')!;
+    expect(table.textContent).toContain('UTC-07:00');
+    expect(table.textContent).toContain('UTC-08:00');
+    expect(table.textContent).toContain('Parcial');
+    expect(table.textContent).toContain('Hora repetida');
+  });
 });
