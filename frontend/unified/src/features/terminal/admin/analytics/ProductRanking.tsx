@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import { BUSINESS_TIME_ZONE } from '../dashboard/periods';
-import { formatSeriesCount as formatRankingCount } from './SalesSeries';
+import { formatSeriesCount as formatRankingCount } from './seriesCount';
 import {
   formatProductRankingError,
   getProductRanking,
@@ -151,15 +151,33 @@ export function ProductRanking({
   from,
   to,
   method,
+  initialMetric = 'units',
+  initialDirection = 'top',
+  initialTop = '5',
+  onFiltersChange,
 }: {
   from: string;
   to: string;
   method: RankingMethod;
+  initialMetric?: ProductRankingMetric;
+  initialDirection?: ProductRankingDirection;
+  initialTop?: ProductRankingTop;
+  onFiltersChange?: (next: {
+    metric: ProductRankingMetric;
+    direction: ProductRankingDirection;
+    top: ProductRankingTop;
+  }) => void;
 }) {
-  const [metric, setMetric] = useState<ProductRankingMetric>('units');
-  const [direction, setDirection] = useState<ProductRankingDirection>('top');
-  const [top, setTop] = useState<ProductRankingTop>('5');
+  const [metric, setMetric] = useState<ProductRankingMetric>(initialMetric);
+  const [direction, setDirection] = useState<ProductRankingDirection>(initialDirection);
+  const [top, setTop] = useState<ProductRankingTop>(initialTop);
   const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    setMetric(initialMetric);
+    setDirection(initialDirection);
+    setTop(initialTop);
+  }, [initialMetric, initialDirection, initialTop]);
   const key = `${from}|${to}|${method}|${metric}|${direction}|${top}`;
   const [state, setState] = useState<RankingState>({
     key,
@@ -230,6 +248,7 @@ export function ProductRanking({
           setMetric(next.metric);
           setDirection(next.direction);
           setTop(next.top);
+          onFiltersChange?.(next);
         }}
       />
 

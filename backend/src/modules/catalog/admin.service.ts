@@ -157,13 +157,38 @@ export class AdminService {
     return this.write(actor, 'OPTION_VALUE_CREATED', async (tx) => {
       const group = await this.group(tx, groupId);
       this.price(group.pricingScope, data.globalSurchargeCents);
-      return tx.optionValue.create({
+      const value = await tx.optionValue.create({
         data: {
           ...data,
           optionGroupId: groupId,
           globalSurchargeCents: data.globalSurchargeCents ?? null,
         },
       });
+      // A group is the shared definition of its values: every product using the
+      // group must receive the new value, including after an admin page reload.
+      const assignments = await tx.productOptionGroup.findMany({
+        where: { optionGroupId: groupId, product: { deletedAt: null } },
+        select: { id: true, maxSelections: true },
+      });
+      if (assignments.length > 0) {
+        await tx.productOptionValue.createMany({
+          data: assignments.map((assignment) => ({
+            productOptionGroupId: assignment.id,
+            optionValueId: value.id,
+            surchargeOverrideCents: group.pricingScope === 'PER_PRODUCT' ? 0n : null,
+          })),
+          skipDuplicates: true,
+        });
+        const emptyAssignments = assignments
+          .filter((assignment) => assignment.maxSelections === 0)
+          .map((assignment) => assignment.id);
+        if (emptyAssignments.length > 0)
+          await tx.productOptionGroup.updateMany({
+            where: { id: { in: emptyAssignments } },
+            data: { maxSelections: 1 },
+          });
+      }
+      return value;
     });
   }
   private async validateMinimums(tx: Tx, optionValueId: bigint) {
@@ -210,6 +235,35 @@ export class AdminService {
         data: { deletedAt: new Date(), isAvailable: false },
       });
       await this.validateMinimums(tx, id);
+      // A retired value must disappear from product selections immediately,
+      // not remain as an unavailable reference until an admin unchecks it.
+      const assignments = await tx.productOptionValue.findMany({
+        where: { optionValueId: id },
+        include: { productOptionGroup: true },
+      });
+      if (assignments.length > 0) {
+        await tx.productOptionValue.deleteMany({ where: { optionValueId: id } });
+        const affected = new Map(
+          assignments.map((assignment) => [
+            assignment.productOptionGroupId.toString(),
+            assignment.productOptionGroup,
+          ]),
+        );
+        for (const assignment of affected.values()) {
+          const remaining = await tx.productOptionValue.count({
+            where: { productOptionGroupId: assignment.id },
+          });
+          await tx.productOptionGroup.update({
+            where: { id: assignment.id },
+            data: {
+              maxSelections: Math.max(
+                assignment.minSelections,
+                Math.min(assignment.maxSelections, remaining),
+              ),
+            },
+          });
+        }
+      }
       return result;
     });
   }

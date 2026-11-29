@@ -137,7 +137,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
     context,
   }) => {
     const state = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await expect(
       page.getByRole('heading', { name: 'Participación por categorías' }),
     ).toBeVisible();
@@ -162,9 +162,6 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
       );
     expect(shares).toEqual(['66.67 %', '25.00 %', '8.33 %']);
     await expect(page.getByText(/no se recalculan ni se normalizan a 100 %/)).toBeVisible();
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    await expect(page.getByRole('table', { name: /Series de ventas por/ })).toBeVisible();
-    await expect(page.getByRole('table', { name: /Ranking de productos/ })).toBeVisible();
 
     expect(state.categoryQueries[0].get('metric')).toBe('units');
     expect([...state.categoryQueries[0].keys()]).toEqual(['from', 'to', 'metric']);
@@ -179,7 +176,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
     context,
   }) => {
     const state = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     const table = page.getByRole('table', { name: /Participación por categoría actual/ });
     await expect(table).toBeVisible();
 
@@ -212,7 +209,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
   }) => {
     await mock(context);
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await expect(
       page.getByRole('table', { name: /Participación por categoría actual/ }),
     ).toBeVisible();
@@ -238,7 +235,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
 
   test('shows an explicit zero state without a table', async ({ page, context }) => {
     await mock(context, 'zero');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await expect(
       page.getByText('No hay categorías con movimiento en el rango y método seleccionados.'),
     ).toBeVisible();
@@ -253,7 +250,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
     context,
   }) => {
     await mock(context, 'base-zero');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     const table = page.getByRole('table', { name: /Participación por categoría actual/ });
     await expect(table).toBeVisible();
     await page.getByLabel('Métrica de participación').selectOption('amount');
@@ -273,11 +270,9 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
     context,
   }) => {
     const state = await mock(context, 'categories-down');
-    await page.goto('/terminal/administracion');
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    await expect(page.getByRole('table', { name: /Series de ventas por/ })).toBeVisible();
-    await expect(page.getByRole('table', { name: /Ranking de productos/ })).toBeVisible();
-    await expect(page.getByRole('table', { name: /Productos sin movimiento/ })).toHaveCount(0);
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
+    await expect(page.getByRole('heading', { name: 'Análisis de categorías' })).toBeVisible();
+    await expect(page.getByLabel('Método de pago')).toBeVisible();
     await expect(page.getByRole('alert')).toContainText(
       'La participación por categorías no está disponible',
     );
@@ -295,7 +290,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
 
   test('reports an invalid DTO without rendering rows', async ({ page, context }) => {
     await mock(context, 'invalid');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await expect(page.getByRole('alert')).toContainText(
       'La respuesta de participación por categorías no se puede verificar',
     );
@@ -309,7 +304,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
     context,
   }) => {
     const state = await mock(context, 'ok', cashier);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await expect(page.getByRole('heading', { name: 'Acceso no disponible' })).toBeVisible();
     await page.waitForTimeout(150);
     expect(state.categoryRequests).toEqual([]);
@@ -321,7 +316,7 @@ test.describe('TASK-DA-E2-14 category participation panel', () => {
   }) => {
     await mock(context);
     await page.clock.setFixedTime(new Date('2026-11-24T20:00:00.000Z'));
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/categorias?vista=participacion');
     await expect(
       page.getByRole('table', { name: /Participación por categoría actual/ }),
     ).toBeVisible();

@@ -113,7 +113,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800
     });
     try {
       await session.page.goto(`${ORIGINS.unified}/terminal/administracion/caja`);
-      await session.page.getByRole('button', { name: 'Caja del turno' }).click();
+      await session.page.getByRole('link', { name: 'Caja del turno' }).click();
       await expect(session.page.getByRole('heading', { name: 'Caja cerrada' })).toBeVisible();
       await session.page.getByLabel('Fondo inicial (MXN)').fill('500');
       await session.page.getByRole('button', { name: 'Abrir caja' }).click();

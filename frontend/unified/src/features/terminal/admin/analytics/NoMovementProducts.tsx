@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BUSINESS_TIME_ZONE } from '../dashboard/periods';
 import type { DashboardMethod } from '../dashboard/summaryApi';
-import { formatSeriesCount } from './SalesSeries';
+import { formatSeriesCount } from './seriesCount';
 import {
   formatNoMovementError,
   getDashboardNoMovement,

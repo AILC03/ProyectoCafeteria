@@ -123,7 +123,7 @@ async function mock(
 test.describe('TASK-DA-E2-10 no-movement products panel', () => {
   test('B01 retains keyboard focus while busy and ignores repeated refresh activation', async ({ page, context }) => {
     await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
     const panel = page.getByRole('region', { name: 'Activos sin movimiento', exact: true });
     await expect(panel.getByRole('table')).toBeVisible();
     let refreshes = 0;
@@ -154,10 +154,9 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
   test('B02 both tables are named tab stops with visible focus, native horizontal scrolling and full-page axe', async ({ page, context }) => {
     await mock(context);
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=ranking');
     for (const [name, precedingSelect] of [
       ['Tabla desplazable del ranking de productos', 'Cantidad de productos'],
-      ['Tabla desplazable de activos sin movimiento', 'Productos por página'],
     ] as const) {
       const region = page.getByRole('region', { name, exact: true });
       await expect(region.getByRole('table')).toBeVisible();
@@ -170,6 +169,22 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
       await region.press('ArrowRight');
       await expect.poll(() => region.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
     }
+
+    await page
+      .getByRole('navigation', { name: 'Secciones de productos' })
+      .getByRole('link', { name: 'Sin movimiento' })
+      .click();
+    const listRegion = page.getByRole('region', {
+      name: 'Tabla desplazable de activos sin movimiento',
+      exact: true,
+    });
+    await expect(listRegion.getByRole('table')).toBeVisible();
+    await page.getByLabel('Productos por página').focus();
+    await page.keyboard.press('Tab');
+    await expect(listRegion).toBeFocused();
+    await expect(listRegion).toHaveCSS('outline-style', 'solid');
+    await expect(listRegion).toHaveCSS('outline-width', '3px');
+
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations).toEqual([]);
@@ -180,7 +195,7 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
     context,
   }) => {
     const state = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
     await expect(page.getByRole('heading', { name: 'Activos sin movimiento' })).toBeVisible();
     await expect(
       page.getByText('Sin movimiento en el rango y método seleccionados', { exact: true }),
@@ -231,7 +246,7 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
     context,
   }) => {
     const state = await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
     const table = page.getByRole('table', { name: /Productos sin movimiento/ });
     await expect(table).toBeVisible();
     await page.getByRole('button', { name: 'Cargar más' }).click();
@@ -264,7 +279,7 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
 
   test('shows the zero state without claiming global absence of sales', async ({ page, context }) => {
     await mock(context, 'zero');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
     await expect(
       page.getByText(/No hay productos sin movimiento en el rango y método seleccionados/),
     ).toBeVisible();
@@ -281,12 +296,9 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
     context,
   }) => {
     const state = await mock(context, 'no-movement-down');
-    await page.goto('/terminal/administracion');
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    await expect(page.getByRole('table', { name: /Series de ventas/ })).toBeVisible();
-    await expect(page.getByRole('table', { name: /Ranking de productos/ })).toBeVisible();
-    await expect(page.getByText('Sin caja abierta.')).toBeVisible();
-    await expect(page.getByText('V000009')).toBeVisible();
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
+    await expect(page.getByRole('heading', { name: 'Análisis de productos' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Catálogo' })).toBeVisible();
     await expect(page.getByRole('alert')).toContainText(
       'La lista de productos sin movimiento no está disponible',
     );
@@ -300,7 +312,7 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
 
   test('reports an invalid DTO without rendering rows', async ({ page, context }) => {
     await mock(context, 'invalid');
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
     await expect(page.getByRole('alert')).toContainText(
       'La respuesta de la lista no se puede verificar',
     );
@@ -310,7 +322,7 @@ test.describe('TASK-DA-E2-10 no-movement products panel', () => {
   test('captures stable V-VIS snapshots for the no-movement panel', async ({ page, context }) => {
     await mock(context);
     await page.clock.setFixedTime(new Date('2026-11-24T20:00:00.000Z'));
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/catalogo?vista=sin-movimiento');
     await expect(page.getByRole('table', { name: /Productos sin movimiento/ })).toBeVisible();
     for (const [width, height] of [
       [1280, 900],

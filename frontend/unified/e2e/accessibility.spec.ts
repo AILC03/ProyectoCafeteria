@@ -221,11 +221,9 @@ test.describe('Automated accessibility (axe-core, WCAG 2.1 A/AA)', () => {
   test('administration dashboard has no WCAG A/AA violations with an ADMINISTRADOR session', async ({ page, context }) => {
     await mockApi(context, ADMINISTRADOR);
     await page.goto('/terminal/administracion');
-    await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible();
-    await expect(page.getByText('$65.00').first()).toBeVisible();
-    await expect(
-      page.getByRole('table', { name: /Series de ventas por hora/ }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Resumen del periodo' })).toBeVisible();
+    await expect(page.getByText('Comportamiento de ventas').first()).toBeVisible();
+    await expect(page.getByText('Métodos de pago').first()).toBeVisible();
     await expectNoA11yViolations(page, '/terminal/administracion (ADMINISTRADOR)');
   });
 });

@@ -22,6 +22,7 @@
 .terminal-layout .admin-collection-products .admin-list button { min-height: 44px; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; font-weight: 700; }
 .terminal-layout .admin-collection-categories > button,
 .terminal-layout .admin-collection-products > button { justify-self: start; min-height: 44px; border-radius: 999px; background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+.terminal-layout .admin-collection-products > .admin-add-product { background: #0f172a; border-color: #0f172a; color: #fff; font-weight: 700; }
 .terminal-layout .admin-collection-categories > .admin-form,
 .terminal-layout .admin-collection-products > .admin-form { max-width: 100%; padding: 1.2rem; background: #fff; border: 1px solid var(--term-border-light); border-radius: 16px; box-shadow: var(--term-shadow-sm); }
 .terminal-layout .admin-collection-categories .admin-form h3,
