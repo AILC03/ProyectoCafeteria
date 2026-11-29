@@ -151,7 +151,7 @@ test.describe('Terminal staff access (TASK-13)', () => {
     await page.goto('/terminal/acceso');
     await loginAs(page, 'cocinero1');
     await expect(page).toHaveURL(/\/terminal\/cocina$/);
-    await expect(page.getByRole('heading', { name: 'Cocina' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cocina', exact: true })).toBeVisible();
 
     await page.goto('/terminal/pos');
     await expect(page.getByRole('heading', { name: 'Acceso no disponible' })).toBeVisible();
