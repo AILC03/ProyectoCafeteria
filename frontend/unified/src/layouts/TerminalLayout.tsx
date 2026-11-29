@@ -17,6 +17,7 @@ import '../styles/terminal/admin-shell.css';
 import '../styles/terminal/admin-sections.css';
 import '../styles/terminal/admin-charts.css';
 import '../styles/terminal/admin-sales.css';
+import '../styles/terminal/admin-products.css';
 import '../styles/terminal/admin-catalog.css';
 import '../styles/terminal/admin-options.css';
 import '../styles/terminal/admin-staff.css';

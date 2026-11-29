@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { centsToPesosInput, formatMxnCents, parsePesosToCents } from '../../../shared/utils/money';
 import { DashboardSummary } from './dashboard/DashboardSummary';
 import { AdminCashPage } from './cash/AdminCashPage';
+import { AdminProductsPage } from './products/AdminProductsPage';
 import { AdminSalesPage } from './sales/AdminSalesPage';
 import { clearAdminContext } from './navigation/adminSections';
 import { AdminOrdersPage } from './orders/AdminOrdersPage';
@@ -493,6 +494,8 @@ export function AdminPage() {
         <AdminCashPage />
       ) : sales ? (
         <AdminSalesPage />
+      ) : section === 'catalogo' ? (
+        <AdminProductsPage catalog={<Collection key="products" kind="products" />} />
       ) : kind === 'dashboard' ? (
         <DashboardSummary />
       ) : (
