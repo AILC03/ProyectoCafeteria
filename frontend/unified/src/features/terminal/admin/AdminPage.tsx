@@ -10,6 +10,9 @@ import { clearAdminContext } from './navigation/adminSections';
 import { AdminOrdersPage } from './orders/AdminOrdersPage';
 import { AdminCustomersPage } from './customers/AdminCustomersPage';
 import { SessionSettings } from './SessionSettings';
+import { ProductOptionsFields } from './ProductOptionsFields';
+import { listAllAdmin } from './adminReferences';
+import { PosDialog } from '../pos/PosDialog';
 import {
   deleteAdmin, formatAdminError, formatAdminMutationError, getConfiguration, isUncertainAdminMutation,
   listAdmin, putConfiguration, writeAdmin,
@@ -67,57 +70,88 @@ function entityLabel(kind: AdminKind, entity: AdminEntity): string {
   return entity.name;
 }
 
-function ConfigurationEditor({ product }: { product: AdminProduct }) {
-  const [draft, setDraft] = useState('');
+function ConfigurationEditor({ product, pending, open, onClose }: { product: AdminProduct; pending?: AdminConfiguration; open: boolean; onClose: () => void }) {
+  const [draft, setDraft] = useState<AdminConfiguration | null>(null);
+  const [fieldsBlocked, setFieldsBlocked] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [uncertain, setUncertain] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inlineBusy, setInlineBusy] = useState(false);
+  const [inlineDraft, setInlineDraft] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const saving = useRef(false);
+  const closeBlocked = useRef(false);
+  closeBlocked.current = busy || inlineBusy;
+
+  useEffect(() => {
+    if (!open) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const dialog = document.getElementById('configuration-title')?.closest<HTMLElement>('[role="dialog"]');
+    // Reopening may mount fields disabled while their references load. Focus
+    // the shell explicitly rather than a descendant of a disabled fieldset.
+    dialog?.focus();
+    function keepFocusDuringWrite(event: KeyboardEvent): void {
+      if (event.key === 'Tab' && closeBlocked.current) { event.preventDefault(); event.stopPropagation(); dialog?.focus(); }
+    }
+    document.addEventListener('keydown', keepFocusDuringWrite, true);
+    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', keepFocusDuringWrite, true); };
+  }, [open]);
+
+  function close(): void {
+    // PosDialog's Escape listener captures its initial dismissible value;
+    // the updated callback/ref remains authoritative throughout each write.
+    if (closeBlocked.current || saving.current) return;
+    if ((dirty || inlineDraft) && !window.confirm('¿Cerrar las opciones? Los cambios sin guardar no se enviarán al servidor.')) return;
+    onClose();
+  }
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    setDraft('');
+    setDraft(null);
     getConfiguration(product.id, controller.signal)
-      .then((config) => { if (!controller.signal.aborted) { setDraft(JSON.stringify(config, null, 2)); setUncertain(false); } })
+      .then((config) => { if (!controller.signal.aborted) { setDraft(refresh === 0 && pending !== undefined ? pending : config); setDirty(refresh === 0 && pending !== undefined); setUncertain(false); } })
       .catch((reason) => { if (!controller.signal.aborted) setError(formatAdminError(reason)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [product.id, refresh]);
+  }, [product.id, refresh, pending]);
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (busy || uncertain) return;
+    if (saving.current || busy || uncertain || fieldsBlocked || loading || draft === null || !event.currentTarget.checkValidity()) return;
+    saving.current = true;
     setError(null);
     setNotice(null);
     setBusy(true);
     try {
-      const parsed: unknown = JSON.parse(draft);
-      const config = await putConfiguration(product.id, parsed as AdminConfiguration);
-      setDraft(JSON.stringify(config, null, 2));
+      await putConfiguration(product.id, draft);
+      setDirty(false);
       setNotice('Configuración guardada y verificada.');
     } catch (reason) {
       if (isUncertainAdminMutation(reason)) setUncertain(true);
-      setError(reason instanceof SyntaxError ? 'La configuración debe ser JSON válido.' : formatAdminMutationError(reason));
-    } finally { setBusy(false); }
+      setError(formatAdminMutationError(reason));
+    } finally { setBusy(false); saving.current = false; }
   }
 
-  return <section className="admin-panel admin-config-editor" aria-labelledby="configuration-title">
-    <h3 id="configuration-title">Opciones de {product.name}</h3>
-    <p>Configuración completa por grupos y valores. Usa IDs existentes; guardar reemplaza la configuración completa del producto.</p>
+  if (!open) return null;
+  return <PosDialog titleId="configuration-title" title={`Opciones de ${product.name}`} className="admin-options-dialog" onClose={close} hideClose={busy || inlineBusy} dismissible={!busy && !inlineBusy}
+    description="Selecciona los grupos y valores del producto. Guardar reemplaza su configuración completa.">
+    <div className="admin-options-dialog-content">
     {loading && <p role="status">Cargando configuración…</p>}
     {error !== null && <p role="alert">{error}</p>}
     {notice !== null && <p role="status">{notice}</p>}
-    {uncertain && <button type="button" disabled={loading || busy} onClick={() => setRefresh((value) => value + 1)}>Consultar configuración antes de continuar</button>}
-    {!loading && draft !== '' && <form onSubmit={(event) => { void save(event); }}>
-      <label htmlFor="admin-configuration">Grupos, límites y valores (JSON)</label>
-      <textarea id="admin-configuration" rows={12} value={draft} onChange={(event) => setDraft(event.target.value)} required spellCheck={false} />
-      <button type="submit" disabled={busy || uncertain}>Guardar configuración</button>
+    {(uncertain || error !== null && draft === null) && <button type="button" disabled={loading || busy} onClick={() => setRefresh((value) => value + 1)}>Consultar configuración antes de continuar</button>}
+    {!loading && draft !== null && <form onChangeCapture={() => setDirty(true)} onSubmit={(event) => { void save(event); }}>
+      <ProductOptionsFields key={refresh} value={draft} onChange={(next) => { setDraft(next); setDirty(true); }} onBlocked={setFieldsBlocked} onMutationBusy={setInlineBusy} onPendingDraft={setInlineDraft} disabled={busy || uncertain} />
+      <button type="submit" disabled={busy || uncertain || fieldsBlocked}>Guardar configuración</button>
     </form>}
-  </section>;
+    </div>
+  </PosDialog>;
 }
 
 function Collection({ kind }: { kind: AdminKind }) {
@@ -143,6 +177,11 @@ function Collection({ kind }: { kind: AdminKind }) {
   const [quickBusy, setQuickBusy] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
   const [configuration, setConfiguration] = useState<AdminProduct | null>(null);
+  const [configurationOpen, setConfigurationOpen] = useState(false);
+  const [pendingConfiguration, setPendingConfiguration] = useState<AdminConfiguration | undefined>();
+  const [newOptions, setNewOptions] = useState<AdminConfiguration>({ groups: [] });
+  const [optionsBlocked, setOptionsBlocked] = useState(true);
+  const [optionsVersion, setOptionsVersion] = useState(0);
   const paging = useRef(false);
   const action = useRef(false);
 
@@ -152,12 +191,12 @@ function Collection({ kind }: { kind: AdminKind }) {
     setReferencesLoading(true);
     setQuickError(null);
     void Promise.all([
-      listAdmin('categories', undefined, false, controller.signal),
-      listAdmin('option-groups', undefined, false, controller.signal),
+      listAllAdmin('categories', controller.signal),
+      listAllAdmin('option-groups', controller.signal),
     ]).then(([categoryPage, groupPage]) => {
       if (controller.signal.aborted) return;
-      setCategories(categoryPage.items);
-      setGroups(groupPage.items);
+      setCategories(categoryPage);
+      setGroups(groupPage);
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setQuickError(formatAdminError(reason));
     }).finally(() => {
@@ -221,7 +260,7 @@ function Collection({ kind }: { kind: AdminKind }) {
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (action.current || uncertain || loading) return;
+    if (action.current || uncertain || loading || quickBusy || (kind === 'products' && editing === null && optionsBlocked) || !event.currentTarget.checkValidity()) return;
     action.current = true;
     setBusy(true);
     setActionError(null);
@@ -270,6 +309,26 @@ function Collection({ kind }: { kind: AdminKind }) {
     }
     try {
       const saved = await writeAdmin(kind, input, editing?.id, kind === 'option-values' && editing === null ? groupId : undefined);
+      if (kind === 'products' && editing === null && 'basePriceCents' in saved) {
+        // The POST is confirmed. Never repeat it if the separate configuration PUT fails.
+        edit(saved);
+        setConfiguration(null);
+        setConfigurationOpen(false);
+        setPendingConfiguration(undefined);
+        resetAfterMutation();
+        try {
+          if (newOptions.groups.length > 0) await putConfiguration(saved.id, newOptions);
+          setNotice(`${saved.name} y sus opciones guardados en el servidor.`);
+          setNewOptions({ groups: [] }); setOptionsVersion((current) => current + 1);
+        } catch (reason) {
+          setConfiguration(saved);
+          // Read before any retry; an uncertain PUT may already have applied.
+          setPendingConfiguration(isUncertainAdminMutation(reason) ? undefined : newOptions);
+          setNotice(`${saved.name} creado. No vuelvas a registrarlo; pulsa Opciones para revisarlas.`);
+          setActionError(formatAdminMutationError(reason));
+        }
+        return;
+      }
       setNotice(`${saved.name} guardado en el servidor.`);
       edit(null);
       resetAfterMutation();
@@ -343,7 +402,10 @@ function Collection({ kind }: { kind: AdminKind }) {
         <button type="button" disabled={busy || uncertain || 'deletedAt' in item && item.deletedAt !== null}
           onClick={() => edit(item)}>Editar</button>
         {kind === 'products' && 'basePriceCents' in item && <button type="button" disabled={busy}
-          onClick={() => setConfiguration(item)}>Opciones de {item.name}</button>}
+          onClick={() => {
+            if (configuration?.id !== item.id) { setPendingConfiguration(undefined); setConfiguration(item); }
+            setConfigurationOpen(true);
+          }}>Opciones de {item.name}</button>}
         {kind !== 'employees' && <button type="button" disabled={busy || uncertain || 'deletedAt' in item && item.deletedAt !== null}
           onClick={() => { void remove(item); }}>Dar de baja</button>}
       </li>)}
@@ -429,10 +491,11 @@ function Collection({ kind }: { kind: AdminKind }) {
                 onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))} />}
           {field.hint !== undefined && <span className="field-hint">{field.hint}</span>}
         </label>)}
-      <button type="submit" disabled={busy || uncertain || loading}>{busy ? 'Guardando…' : 'Guardar'}</button>
+      {kind === 'products' && editing === null && <ProductOptionsFields key={optionsVersion} value={newOptions} onChange={setNewOptions} onBlocked={setOptionsBlocked} disabled={busy || uncertain} />}
+      <button type="submit" disabled={busy || uncertain || loading || quickBusy || kind === 'products' && editing === null && optionsBlocked}>{busy ? 'Guardando…' : 'Guardar'}</button>
       {editing !== null && <button type="button" disabled={busy} onClick={() => edit(null)}>Cancelar edición</button>}
     </form>
-    {configuration !== null && <ConfigurationEditor key={configuration.id} product={configuration} />}
+    {configuration !== null && <ConfigurationEditor key={configuration.id} product={configuration} pending={pendingConfiguration} open={configurationOpen} onClose={() => setConfigurationOpen(false)} />}
   </section>;
 }
 

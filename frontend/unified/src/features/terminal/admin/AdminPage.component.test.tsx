@@ -45,6 +45,7 @@ function dashboardSummary(url: string) {
 function setup(actor = admin, path = '/terminal/administracion') {
   server.use(
     http.get('/api/v1/auth/me', () => HttpResponse.json({ data: actor })),
+    http.get('/api/v1/admin/option-values', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
     http.get('/api/v1/admin/dashboard/summary', ({ request }) =>
       HttpResponse.json({ data: dashboardSummary(request.url) }),
     ),
@@ -65,7 +66,233 @@ function setup(actor = admin, path = '/terminal/administracion') {
 beforeEach(() => setCsrfToken('admin-test'));
 afterEach(() => invalidateCsrfToken());
 
+function setupOptionsDialog() {
+  const product = { id: '8', categoryId: '1', name: 'Latte', description: null, basePriceCents: '6550', imageUrl: null, imagePublicId: null, imageVersion: null, isAvailable: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z', updatedAt: '2026-01-01T12:00:00.000Z' };
+  server.use(
+    http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })),
+    http.get('/api/v1/admin/option-groups', () => HttpResponse.json({ data: [{ id: '3', name: 'Leche', pricingScope: 'PER_PRODUCT', deletedAt: null }], page: { limit: 20, nextCursor: null } })),
+    http.get('/api/v1/admin/products', () => HttpResponse.json({ data: [product], page: { limit: 20, nextCursor: null } })),
+    http.get('/api/v1/admin/products/8/configuration', () => HttpResponse.json({ data: { groups: [{ groupId: '3', minSelections: 0, maxSelections: 1, values: [{ valueId: '4', surchargeOverrideCents: '0' }] }] } })),
+  );
+  setup(admin, '/terminal/administracion/catalogo');
+  server.use(http.get('/api/v1/admin/option-values', () => HttpResponse.json({ data: [{ id: '4', optionGroupId: '3', name: 'Avena', globalSurchargeCents: null, isAvailable: true, deletedAt: null }], page: { limit: 20, nextCursor: null } })));
+}
+
+describe('product options modal (D-39)', () => {
+  test.each(['Escape', 'Cerrar', 'backdrop'])('opens a portal, traps/restores focus and closes via %s without moving registration into the dialog', async (method) => {
+    setupOptionsDialog();
+    const opener = await screen.findByRole('button', { name: 'Opciones de Latte' });
+    opener.focus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole('dialog', { name: 'Opciones de Latte' });
+    expect(document.querySelector('.admin-collection')?.contains(dialog)).toBe(false);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(within(dialog).queryByLabelText('Categoría')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Guardar configuración' })).toBeEnabled());
+    const close = within(dialog).getByRole('button', { name: 'Cerrar' });
+    const last = within(dialog).getByRole('button', { name: 'Guardar configuración' });
+    last.focus(); fireEvent.keyDown(document, { key: 'Tab' }); expect(close).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true }); expect(last).toHaveFocus();
+    if (method === 'Escape') fireEvent.keyDown(document, { key: 'Escape' });
+    else if (method === 'Cerrar') fireEvent.click(close);
+    else fireEvent.click(dialog.parentElement!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+    expect(document.body.style.overflow).not.toBe('hidden');
+  });
+
+  test('confirms closing changed options and keeps the configuration draft when reopened', async () => {
+    setupOptionsDialog();
+    const opener = await screen.findByRole('button', { name: 'Opciones de Latte' });
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole('dialog');
+    const surcharge = await within(dialog).findByLabelText(/Recargo en pesos para Avena/);
+    fireEvent.change(surcharge, { target: { value: '3.25' } });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(confirm).toHaveBeenCalled(); expect(screen.getByRole('dialog')).toBeInTheDocument();
+    confirm.mockReturnValue(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(opener);
+    expect(await within(screen.getByRole('dialog')).findByLabelText(/Recargo en pesos para Avena/)).toHaveValue('3.25');
+    confirm.mockRestore();
+  });
+
+  test.each(['add group', 'remove group', 'create value'])('confirms unsaved programmatic draft changes after %s and allows canceling close', async (action) => {
+    setupOptionsDialog();
+    server.use(
+      http.get('/api/v1/admin/option-groups', () => HttpResponse.json({ data: [
+        { id: '3', name: 'Leche', pricingScope: 'PER_PRODUCT', deletedAt: null },
+        { id: '5', name: 'Tamaño', pricingScope: 'PER_PRODUCT', deletedAt: null },
+      ], page: { limit: 20, nextCursor: null } })),
+      http.put('/api/v1/admin/products/8/configuration', async ({ request }) => HttpResponse.json({ data: await request.json() })),
+      http.post('/api/v1/admin/option-groups/3/values', () => HttpResponse.json({ data: { id: '6', optionGroupId: '3', name: 'Entera', globalSurchargeCents: null, isAvailable: true, deletedAt: null } }, { status: 201 })),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Latte' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = await within(dialog).findByRole('button', { name: 'Guardar configuración' });
+    await waitFor(() => expect(save).toBeEnabled());
+    if (action !== 'remove group') {
+      if (action === 'add group') fireEvent.change(within(dialog).getByLabelText('Grupo de opciones'), { target: { value: '5' } });
+      else fireEvent.change(within(dialog).getByLabelText('Nombre del nuevo valor para Leche'), { target: { value: 'Entera' } });
+      // Clear the dirty flag from the preceding DOM event. Only the next
+      // programmatic draft mutation should require confirmation afterwards.
+      fireEvent.click(save);
+      expect(await within(dialog).findByText('Configuración guardada y verificada.')).toBeInTheDocument();
+      await waitFor(() => expect(save).toBeEnabled());
+    }
+    if (action === 'add group') fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar grupo' }));
+    else if (action === 'remove group') fireEvent.click(within(dialog).getByRole('button', { name: 'Retirar grupo Leche' }));
+    else {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Crear valor' }));
+      expect(await within(dialog).findByRole('checkbox', { name: 'Entera' })).toBeChecked();
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cerrar' })).toBeVisible());
+      expect(within(dialog).getByLabelText('Nombre del nuevo valor para Leche')).toHaveValue('');
+    }
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(dialog).toBeInTheDocument();
+      if (action === 'add group') expect(within(dialog).getByRole('group', { name: 'Tamaño' })).toBeInTheDocument();
+      else if (action === 'remove group') expect(within(dialog).queryByRole('group', { name: 'Leche' })).not.toBeInTheDocument();
+      else expect(within(dialog).getByRole('checkbox', { name: 'Entera' })).toBeChecked();
+    } finally { confirm.mockRestore(); }
+  });
+
+  test('blocks closing during PUT and keeps uncertainty across reopening until explicit reconciliation', async () => {
+    setupOptionsDialog();
+    let puts = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    server.use(http.put('/api/v1/admin/products/8/configuration', async () => { puts++; await gate; return HttpResponse.error(); }));
+    const opener = await screen.findByRole('button', { name: 'Opciones de Latte' });
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Guardar configuración' })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar configuración' }));
+    await waitFor(() => expect(puts).toBe(1));
+    expect(within(dialog).queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' }); fireEvent.click(dialog.parentElement!);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    release();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Resultado incierto');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    fireEvent.click(opener);
+    const reopened = screen.getByRole('dialog');
+    expect(reopened.contains(document.activeElement)).toBe(true);
+    expect(within(reopened).getByRole('button', { name: 'Guardar configuración' })).toBeDisabled();
+    expect(puts).toBe(1);
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Consultar configuración antes de continuar' }));
+    await waitFor(() => expect(within(reopened).getByRole('button', { name: 'Guardar configuración' })).toBeEnabled());
+    expect(puts).toBe(1);
+  });
+
+  test('still confirms unfinished inline fields after saving the product configuration', async () => {
+    setupOptionsDialog();
+    server.use(http.put('/api/v1/admin/products/8/configuration', async ({ request }) => HttpResponse.json({ data: await request.json() })));
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Latte' }));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Guardar configuración' })).toBeEnabled());
+    fireEvent.change(within(dialog).getByLabelText('Grupo de opciones'), { target: { value: '__new__' } });
+    fireEvent.change(within(dialog).getByLabelText('Nombre del grupo'), { target: { value: 'Sin crear' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar configuración' }));
+    expect(await within(dialog).findByText('Configuración guardada y verificada.')).toBeInTheDocument();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    expect(confirm).toHaveBeenCalled(); expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Nombre del grupo')).toHaveValue('Sin crear');
+    confirm.mockRestore();
+  });
+
+  test('blocks Escape and backdrop closing during an inline group write', async () => {
+    setupOptionsDialog();
+    let posts = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    server.use(http.post('/api/v1/admin/option-groups', async () => { posts++; await gate; return HttpResponse.error(); }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Latte' }));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Guardar configuración' })).toBeEnabled());
+    fireEvent.change(within(dialog).getByLabelText('Grupo de opciones'), { target: { value: '__new__' } });
+    fireEvent.change(within(dialog).getByLabelText('Nombre del grupo'), { target: { value: 'Extra' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Crear grupo' }));
+    await waitFor(() => expect(posts).toBe(1));
+    expect(within(dialog).queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' }); fireEvent.click(dialog.parentElement!);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    release();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Resultado incierto');
+    expect(posts).toBe(1);
+  });
+});
+
 describe('administrative workspace (TASK-19)', () => {
+  test.each(['rejected', 'uncertain'])('product registration keeps a confirmed product after %s options PUT and reconciles without another POST', async (failure) => {
+    let posts = 0;
+    let puts = 0;
+    let reads = 0;
+    let persisted: unknown = { groups: [] };
+    const product = { id: '8', categoryId: '1', name: 'Latte', description: null, basePriceCents: '6550', imageUrl: null, imagePublicId: null, imageVersion: null, isAvailable: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z', updatedAt: '2026-01-01T12:00:00.000Z' };
+    server.use(
+      http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/option-groups', () => HttpResponse.json({ data: [{ id: '3', name: 'Leche', pricingScope: 'PER_PRODUCT', deletedAt: null }], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/products', () => HttpResponse.json({ data: posts > 0 ? [product] : [], page: { limit: 20, nextCursor: null } })),
+      http.post('/api/v1/admin/products', () => { posts++; return HttpResponse.json({ data: product }, { status: 201 }); }),
+      http.get('/api/v1/admin/products/8/configuration', () => { reads++; return HttpResponse.json({ data: persisted }); }),
+      http.put('/api/v1/admin/products/8/configuration', async ({ request }) => {
+        puts++;
+        const body: unknown = await request.json();
+        if (puts === 1 && failure === 'rejected') return HttpResponse.json({ status: 409, code: 'CONFLICT', title: 'Conflicto' }, { status: 409 });
+        persisted = body;
+        return puts === 1 ? HttpResponse.error() : HttpResponse.json({ data: persisted });
+      }),
+    );
+    setup(admin, '/terminal/administracion/catalogo');
+    server.use(http.get('/api/v1/admin/option-values', () => HttpResponse.json({ data: [{ id: '4', optionGroupId: '3', name: 'Avena', globalSurchargeCents: null, isAvailable: true, deletedAt: null }], page: { limit: 20, nextCursor: null } })));
+    fireEvent.change(await screen.findByLabelText('Categoría'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Latte' } });
+    fireEvent.change(screen.getByLabelText(/Precio en pesos/), { target: { value: '65.50' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Grupo de opciones'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar grupo' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Avena' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText(/creado. No vuelvas a registrarlo/)).toBeInTheDocument();
+    if (failure === 'uncertain') expect(screen.getByRole('alert')).toHaveTextContent('Resultado incierto');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Latte' }));
+    const retry = await screen.findByRole('button', { name: 'Guardar configuración' });
+    await waitFor(() => expect(retry).toBeEnabled());
+    expect(screen.getByRole('checkbox', { name: 'Avena' })).toBeChecked();
+    expect(reads).toBe(1);
+    expect(puts).toBe(1);
+    fireEvent.click(retry);
+    expect(await screen.findByText('Configuración guardada y verificada.')).toBeInTheDocument();
+    expect(posts).toBe(1);
+    expect(puts).toBe(2);
+  });
+
+  test('configuration read failure offers explicit retry and never enables saving before a successful read', async () => {
+    const product = { id: '8', categoryId: '1', name: 'Latte', description: null, basePriceCents: '6550', imageUrl: null, imagePublicId: null, imageVersion: null, isAvailable: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z', updatedAt: '2026-01-01T12:00:00.000Z' };
+    server.use(
+      http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/option-groups', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/products', () => HttpResponse.json({ data: [product], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/products/8/configuration', () => HttpResponse.error()),
+    );
+    setup(admin, '/terminal/administracion/catalogo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Latte' }));
+    const retry = await screen.findByRole('button', { name: 'Consultar configuración antes de continuar' });
+    expect(screen.queryByRole('button', { name: 'Guardar configuración' })).not.toBeInTheDocument();
+    server.use(http.get('/api/v1/admin/products/8/configuration', () => HttpResponse.json({ data: { groups: [] } })));
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar configuración' })).toBeEnabled());
+  });
+
   test('creates a product with a category select and price typed in pesos', async () => {
     const bodies: unknown[] = [];
     server.use(
@@ -81,6 +308,7 @@ describe('administrative workspace (TASK-19)', () => {
     fireEvent.change(await screen.findByLabelText('Categoría'), { target: { value: '1' } });
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Latte' } });
     fireEvent.change(screen.getByLabelText(/Precio en pesos/), { target: { value: '65.50' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(bodies).toEqual([{ name: 'Latte', categoryId: '1', basePriceCents: '6550', description: null, isAvailable: true }]));
   });
