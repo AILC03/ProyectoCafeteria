@@ -17,7 +17,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-08 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-08/](evidence/da2-08/), pruebas abajo |
 | DA2-09 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-09/](evidence/da2-09/), pruebas abajo |
 | DA2-10–12 | Implementadas; revisión independiente pendiente | 2026-11-28 | [evidence/da2-10-12/](evidence/da2-10-12/), pruebas abajo |
-| DA2-13–14 | No iniciadas | — | — |
+| DA2-13 | Verificación automática completa; revisión y aceptación humanas pendientes | 2026-11-28 | [evidence/da2-13/verification.md](evidence/da2-13/verification.md) |
+| DA2-14 | No iniciada — requiere entorno live autorizado | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -541,6 +542,36 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 - Capturas de las tres vistas a 1440 y 390 px, sin overflow.
 - En las capturas, los mocks de ranking devuelven el mismo orden para `top` y `bottom`; el orden real lo decide el servidor.
 - Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-13 — Verificación transversal
+
+### Alcance ejecutado
+
+- Ejecución completa de tipos, lint, pruebas, E2E y build sobre la rama.
+- Matriz RF/CA → evidencia en [evidence/da2-13/verification.md](evidence/da2-13/verification.md).
+- Correcciones aplicadas dentro del alcance: contraste de la dona, jerarquía de encabezados en Productos/Categorías y etiquetas de columna con muchos intervalos.
+
+### Comandos ejecutados
+
+| Comando | Resultado |
+| --- | --- |
+| `typecheck` | OK |
+| `lint` | OK |
+| `test` | **907 pruebas en 70 archivos** |
+| `test:e2e` | **122 pruebas** |
+| `build` | OK |
+
+### Limitaciones
+
+- Evidencia **simulada**: no acredita exactitud de API/BD (DA2-14).
+- `hyb09` (suite visual heredada) sigue fuera de la matriz por mocks incompletos y expectativas antiguas del POS.
+- Revisión independiente y aceptación visual humana permanecen pendientes; no se declara el cierre como aceptado.
 
 ### Revisión y aceptación
 
