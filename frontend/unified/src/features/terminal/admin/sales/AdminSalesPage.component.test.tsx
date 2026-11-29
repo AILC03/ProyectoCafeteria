@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { invalidateCsrfToken, setCsrfToken } from '../../../../shared/api/client';
 import { server } from '../../../../test/server';
+import { salesSeriesForUrl } from '../../../../test/seriesFixture';
 import { AdminSalesPage } from './AdminSalesPage';
 
 const fixedNow = () => new Date('2026-11-24T20:00:00.000Z');
@@ -169,5 +170,55 @@ describe('Administración → Ventas', () => {
         /todas las ventas filtradas, no solo la página visible/,
       ),
     ).toBeInTheDocument();
+  });
+
+  test('la sección Analítica se monta desde la URL y no consulta el historial', async () => {
+    const salesCalls: string[] = [];
+    const seriesCalls: URLSearchParams[] = [];
+    server.use(
+      http.get('/api/v1/sales', () => {
+        salesCalls.push('sales');
+        return HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } });
+      }),
+      http.get('/api/v1/admin/dashboard/sales-series', ({ request }) => {
+        seriesCalls.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: salesSeriesForUrl(request.url) });
+      }),
+    );
+    render(
+      <MemoryRouter initialEntries={['/terminal/administracion/ventas?vista=analitica']}>
+        <AdminSalesPage now={fixedNow} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Serie de ventas' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Secciones de ventas' });
+    expect(within(nav).getByRole('link', { name: 'Analítica' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(seriesCalls.length).toBeGreaterThan(0);
+    expect(salesCalls).toEqual([]);
+  });
+
+  test('una sección desconocida vuelve al Historial sin mostrar Analítica', async () => {
+    server.use(
+      http.get('/api/v1/sales', () =>
+        HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } }),
+      ),
+    );
+    render(
+      <MemoryRouter initialEntries={['/terminal/administracion/ventas?vista=otra']}>
+        <AdminSalesPage now={fixedNow} />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText('No hay ventas en el periodo seleccionado.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Serie de ventas' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });

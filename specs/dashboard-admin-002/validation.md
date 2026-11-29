@@ -11,7 +11,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-02 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-02/](evidence/da2-02/), pruebas abajo |
 | DA2-03 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-03/](evidence/da2-03/), pruebas abajo |
 | DA2-04 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-04/](evidence/da2-04/), pruebas abajo |
-| DA2-05…DA2-14 | No iniciadas | — | — |
+| DA2-05 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-05/](evidence/da2-05/), pruebas abajo |
+| DA2-06…DA2-14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -286,6 +287,61 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 ### Limitaciones
 
 - El detalle de una orden concreta se consulta en Pedidos; no se añadió un deep link por orden en esta tarea.
+- Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-05 — Analítica de Ventas
+
+### Alcance ejecutado
+
+- `Ventas` pasa a tener secciones `Historial` y `Analítica` (enlaces con `aria-current`).
+- El periodo y método se comparten entre secciones; cambiar filtros remonta solo la sección activa y reinicia cursor/ticket.
+- Analítica consulta `/admin/dashboard/sales-series` con métrica (importe, tickets, unidades) y granularidad hora/día; la tabla exacta vive en «Ver datos».
+- Historial sigue disponible sin consultar la serie; Analítica no consulta `/sales`.
+- Solo se consulta la sección montada; no hay prefetch ni polling.
+
+### Archivos
+
+- `admin/sales/AdminSalesPage.tsx` (shell con filtros y selector), `AdminSalesHistory.tsx` (extraído), `AdminSalesAnalytics.tsx` (nuevo).
+- `admin/navigation/adminSections.ts`: espacio `ventas` con sus dos secciones.
+- `admin/analytics/seriesApi.ts`: `MAX_HOUR_SERIES_MS` y `hourSeriesAllowed` exportados para no duplicar el límite; `SalesSeries.tsx` los reutiliza sin cambio de comportamiento.
+- Pruebas: `AdminSalesAnalytics.component.test.tsx` y nuevos casos en `AdminSalesPage.component.test.tsx`; E2E ampliado en `admin-sales.spec.ts`.
+- Evidencia: `evidence/da2-05/`.
+
+### Criterios cubiertos
+
+- Selector de métrica y Hora/Día según el máximo de 31 días; fallback diario explicado y Hora deshabilitada.
+- Etiquetas horarias conservan el offset para distinguir horas repetidas en el cambio de horario.
+- Datos exactos plegados con una fila por intervalo; sin segunda consulta.
+- Error de serie recuperable (no se muestra como cero) y carga independiente.
+- Filtros compartidos: cambiar método en Analítica y volver a Historial conserva el método.
+- Sin escrituras durante la consulta del ticket ni la exportación.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run lint` | OK |
+| `npm.cmd run test` | **909 pruebas en 67 archivos, todas aprobadas** |
+| `npm.cmd run test -- src/features/terminal/admin/sales` | 14 aprobadas |
+| `npm.cmd run test:e2e -- admin-sales.spec.ts` | 6/6 |
+| `npm.cmd run test:e2e` (suite completa) | **107/107 aprobadas** |
+| `npm.cmd run build` | OK |
+
+### Evidencia visual
+
+- `analitica-1440x900.png`, `analitica-768x1024.png`, `analitica-390x844.png`; sin overflow global.
+
+### Limitaciones
+
+- Solo se dibuja la serie elegida; la gráfica de actividad por intervalo en Inicio corresponde a DA2-10.
+- La comparación actual/anterior en Inicio es DA2-10, no de esta pantalla.
 - Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación

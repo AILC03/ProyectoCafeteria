@@ -57,6 +57,14 @@ const MAX_BUCKETS: Record<SalesSeriesGranularity, number> = {
   day: 368,
 };
 
+/** La granularidad horaria admite hasta 31 días absolutos (contrato E2). */
+export const MAX_HOUR_SERIES_MS = MAX_DURATION_MS.hour;
+
+export function hourSeriesAllowed(from: string, to: string): boolean {
+  const duration = Date.parse(to) - Date.parse(from);
+  return Number.isFinite(duration) && duration > 0 && duration <= MAX_HOUR_SERIES_MS;
+}
+
 export class UnverifiableSalesSeriesError extends Error {
   constructor() {
     super('La respuesta de las series no se puede verificar');

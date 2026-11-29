@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { salesSeriesForUrl } from '../src/test/seriesFixture';
 
 // DA2-04: historial administrativo de Ventas con mocks. No acredita API real.
 const administrator = {
@@ -42,12 +43,13 @@ const ticket = {
 
 type State = {
   salesQueries: URLSearchParams[];
+  seriesQueries: URLSearchParams[];
   exports: URLSearchParams[];
   writes: string[];
 };
 
 async function mock(context: BrowserContext, options: { empty?: boolean } = {}): Promise<State> {
-  const state: State = { salesQueries: [], exports: [], writes: [] };
+  const state: State = { salesQueries: [], seriesQueries: [], exports: [], writes: [] };
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -70,6 +72,10 @@ async function mock(context: BrowserContext, options: { empty?: boolean } = {}):
       });
     }
     if (pathname === '/api/v1/sales/9/ticket') return json({ data: ticket });
+    if (pathname === '/api/v1/admin/dashboard/sales-series') {
+      state.seriesQueries.push(url.searchParams);
+      return json({ data: salesSeriesForUrl(request.url()) });
+    }
     if (pathname === '/api/v1/admin/dashboard/sales-export.csv') {
       state.exports.push(url.searchParams);
       return route.fulfill({
@@ -151,6 +157,55 @@ test.describe('DA2-04 Ventas administrativas', () => {
     await expect(page.getByText('No hay ventas en el periodo seleccionado.')).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
     expect(state.writes).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('analítica comparte filtros, dibuja la serie y no consulta el historial', async ({ page, context }) => {
+    const state = await mock(context);
+    await page.goto('/terminal/administracion/ventas?vista=analitica');
+
+    await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
+    const figure = page.getByRole('figure');
+    await expect(figure).toBeVisible();
+    await expect(figure.locator('.admin-chart-line-path')).toHaveCount(1);
+    expect(state.seriesQueries[0]!.get('granularity')).toBe('hour');
+    expect(state.salesQueries).toEqual([]);
+
+    await page.getByLabel('Métrica').selectOption('units');
+    await expect(figure.getByRole('img', { name: /unidad Unidades/ })).toBeVisible();
+
+    await figure.locator('summary').click();
+    await expect(figure.getByRole('table')).toBeVisible();
+
+    await page
+      .getByRole('group', { name: 'Granularidad' })
+      .getByRole('button', { name: 'Día' })
+      .click();
+    await expect.poll(() => state.seriesQueries.at(-1)!.get('granularity')).toBe('day');
+
+    await page.getByLabel('Método de pago').selectOption('CASH');
+    await expect.poll(() => state.seriesQueries.at(-1)!.get('method')).toBe('CASH');
+
+    await page
+      .getByRole('navigation', { name: 'Secciones de ventas' })
+      .getByRole('link', { name: 'Historial' })
+      .click();
+    await expect(page.getByRole('table', { name: 'Ventas del periodo seleccionado' })).toBeVisible();
+    expect(state.salesQueries.at(-1)!.get('method')).toBe('CASH');
+    expect(state.writes).toEqual([]);
+
+    const violations = (await new AxeBuilder({ page }).include('.admin-sales').analyze()).violations;
+    expect(violations).toEqual([]);
+  });
+
+  test('la analítica cabe a 390 px sin desbordamiento', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mock(context);
+    await page.goto('/terminal/administracion/ventas?vista=analitica');
+    await expect(page.getByRole('figure')).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

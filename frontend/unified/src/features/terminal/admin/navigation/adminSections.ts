@@ -9,7 +9,7 @@ import { MAX_PERIOD_MS } from '../dashboard/periods';
 
 export const ADMIN_SECTION_PARAM = 'vista';
 
-export type AdminSpaceId = 'inicio' | 'caja';
+export type AdminSpaceId = 'inicio' | 'ventas' | 'caja';
 
 export type AdminSection = {
   id: string;
@@ -32,6 +32,16 @@ export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
     navLabel: 'Secciones de Inicio',
     sections: [{ id: 'resumen', label: 'Resumen' }],
     defaultSection: 'resumen',
+  },
+  ventas: {
+    id: 'ventas',
+    path: '/terminal/administracion/ventas',
+    navLabel: 'Secciones de ventas',
+    sections: [
+      { id: 'historial', label: 'Historial' },
+      { id: 'analitica', label: 'Analítica' },
+    ],
+    defaultSection: 'historial',
   },
   caja: {
     id: 'caja',

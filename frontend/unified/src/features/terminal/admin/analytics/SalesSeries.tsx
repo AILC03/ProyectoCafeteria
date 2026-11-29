@@ -4,6 +4,7 @@ import { BUSINESS_TIME_ZONE } from '../dashboard/periods';
 import {
   formatSalesSeriesError,
   getSalesSeries,
+  hourSeriesAllowed,
   type SalesSeries as SalesSeriesData,
   type SalesSeriesBucket,
   type SalesSeriesGranularity,
@@ -19,7 +20,6 @@ type SeriesState = {
   loading: boolean;
 };
 
-const MAX_HOUR_SERIES_MS = 31 * 24 * 60 * 60 * 1000;
 const SERIES_COUNT = /^(0|[1-9][0-9]*)$/;
 
 const localInstant = new Intl.DateTimeFormat('es-MX', {
@@ -183,8 +183,7 @@ export function SalesSeries({
 }) {
   const [granularity, setGranularity] = useState<SalesSeriesGranularity>('hour');
   const [refresh, setRefresh] = useState(0);
-  const duration = Date.parse(to) - Date.parse(from);
-  const hourAllowed = Number.isFinite(duration) && duration <= MAX_HOUR_SERIES_MS;
+  const hourAllowed = hourSeriesAllowed(from, to);
   // Contract limitation: hour series accept at most 31x24 h. Larger periods fall
   // back to day so the panel never sends a request the contract rejects.
   const activeGranularity: SalesSeriesGranularity = hourAllowed ? granularity : 'day';
