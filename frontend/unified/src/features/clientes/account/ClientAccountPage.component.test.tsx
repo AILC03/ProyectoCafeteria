@@ -42,6 +42,16 @@ describe('customer account', () => {
     expect(calls).toBe(0);
   });
 
+  test('opens the order detail as a modal instead of appending it to the page', async () => {
+    mockAccount();
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver orden A000012' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Orden A000012' });
+    expect(within(dialog).getByText('1 × Agua')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog', { name: 'Orden A000012' })).not.toBeInTheDocument();
+  });
+
   test('favorite deletion is optimistic and rolls back on failure; cursor remains opaque', async () => {
     mockAccount();
     server.use(http.delete('/api/v1/customers/me/favorites/9', () => HttpResponse.json({ code: 'DEPENDENCY_UNAVAILABLE' }, { status: 503 })));

@@ -77,18 +77,22 @@
   position: fixed; inset: 0; z-index: 35; border: 0; padding: 0;
   background: rgb(31 17 10 / 38%); cursor: pointer;
 }
-.client-layout .client-dialog-backdrop {
+.client-dialog-backdrop {
   position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
   padding: 1rem; background: rgb(31 17 10 / 45%);
 }
-.client-layout .client-dialog {
+.client-dialog {
   width: min(42rem, 100%); max-height: min(86vh, 48rem); overflow: auto;
   padding: 1.25rem; border: 1px solid #e8dcd2; border-radius: 1rem;
-  background: #fff; box-shadow: 0 24px 60px rgb(45 26 18 / 22%);
+  background: #fff; color: #0f0301; box-shadow: 0 24px 60px rgb(45 26 18 / 22%);
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
 }
-.client-layout .client-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
-.client-layout .client-dialog-header h2 { margin: 0; font-size: 1.25rem; }
-.client-layout .client-dialog-body { display: grid; gap: .9rem; margin-top: 1rem; }
+.client-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.client-dialog-header h2 { margin: 0; font-size: 1.25rem; }
+.client-dialog-header .secondary-button { min-height: 44px; color: #713419; border-color: #713419; }
+.client-dialog-body { display: grid; gap: .9rem; margin-top: 1rem; }
+.client-dialog .client-order-items { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.client-dialog .client-order-items li { display: flex; justify-content: space-between; gap: 1rem; }
 .client-layout .client-page-heading { display: grid; gap: .35rem; margin-bottom: 1.25rem; }
 .client-layout .client-page-heading h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); }
 .client-layout .client-page-heading p { margin: 0; color: #514037; }

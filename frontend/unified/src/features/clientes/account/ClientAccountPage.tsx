@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/client';
 import { useSession, useSessionManager } from '../../../shared/auth/SessionProvider';
 import { formatMxnCents } from '../../../shared/utils/money';
+import { ClientDialog } from '../../../shared/ui/ClientDialog';
 import { changeFavorite, checkedPreview, getFavorites, getOrder, getOrders, getPreview, getProfile, patchProfile, requestRecoveryEmail, type Favorite, type OrderDetail, type OrderSummary, type Page, type Profile } from './accountApi';
 import { clientCartStore } from '../cart/clientCartStore';
 
@@ -47,6 +48,7 @@ export function ClientAccountPage() {
   const [repeatError, setRepeatError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const epoch = useRef(0);
+  const detailRequest = useRef(0);
   const active = useRef<AbortController | null>(null);
   const busy = useRef(false);
 
@@ -158,10 +160,26 @@ export function ClientAccountPage() {
 
   async function openOrder(id: string) {
     const revision = epoch.current;
+    const request = detailRequest.current + 1;
+    detailRequest.current = request;
     setDetail(null); setDetailError(null); setDetailLoading(true);
-    try { const result = await getOrder(id); if (revision === epoch.current) setDetail(result); }
-    catch (error) { if (revision === epoch.current) setDetailError(message(error)); }
-    finally { if (revision === epoch.current) setDetailLoading(false); }
+    try {
+      const result = await getOrder(id);
+      if (revision === epoch.current && detailRequest.current === request) setDetail(result);
+    }
+    catch (error) {
+      if (revision === epoch.current && detailRequest.current === request) setDetailError(message(error));
+    }
+    finally {
+      if (revision === epoch.current && detailRequest.current === request) setDetailLoading(false);
+    }
+  }
+
+  function closeDetail(): void {
+    detailRequest.current += 1;
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(false);
   }
 
   async function repeatOrder(id: string) {
@@ -245,11 +263,22 @@ export function ClientAccountPage() {
       <ul>{orders.map((order) => <li key={order.id}>{order.folio} — {order.status} — {order.paidAt ? 'Pagada' : 'Sin pago confirmado'} — {formatMxnCents(order.totalCents)} <button type="button" disabled={repeatBusyId !== null} onClick={() => { void repeatOrder(order.id); }}>{repeatBusyId === order.id ? 'Preparando carrito…' : `Repetir pedido ${order.folio}`}</button> <button type="button" onClick={() => { void openOrder(order.id); }}>Ver orden {order.folio}</button></li>)}</ul>
       {ordersCursor && <button type="button" disabled={ordersLoading} onClick={() => { void loadPage(ordersCursor, getOrders, setOrders, setOrdersCursor, setOrdersLoading, setOrdersError); }}>Más órdenes</button>}
       {repeatError && <p role="alert">{repeatError}</p>}
-      {detailLoading && <p role="status">Cargando detalle…</p>}{detailError && <p role="alert">{detailError}</p>}
-      {detail && <section aria-labelledby="detail-title"><h3 id="detail-title">Orden {detail.folio}</h3>
-        <p>Estado: {detail.status}. {detail.paidAt ? 'Pagada' : 'Sin pago confirmado'}. Total: {formatMxnCents(detail.totalCents)}</p>
-        <ul>{detail.items.map((item, index) => <li key={index}>{item.quantity} × {item.productName} — {formatMxnCents(item.lineTotalCents)}</li>)}</ul>
-      </section>}
+      {(detail !== null || detailLoading || detailError !== null) && <ClientDialog
+        titleId="account-order-detail-title"
+        title={detail === null ? 'Detalle de la orden' : `Orden ${detail.folio}`}
+        onClose={closeDetail}
+      >
+        {detailLoading && <p role="status">Cargando detalle…</p>}
+        {detailError && <p role="alert">{detailError}</p>}
+        {detail && <>
+          <p><strong>Estado de pago:</strong> {detail.paidAt ? 'Pagada' : 'Sin pago confirmado'}</p>
+          <p><strong>Total histórico:</strong> {formatMxnCents(detail.totalCents)}</p>
+          <ul className="client-order-items">{detail.items.map((item, index) => <li key={index}>
+            <span>{item.quantity} × {item.productName}</span>
+            <span>{formatMxnCents(item.lineTotalCents)}</span>
+          </li>)}</ul>
+        </>}
+      </ClientDialog>}
     </section>
   </section>;
 }
