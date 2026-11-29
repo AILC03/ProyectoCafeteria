@@ -1,0 +1,186 @@
+# Validación y cierre — DA-002
+
+Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](spec.md). No sustituye la aceptación humana ni la conciliación con API real.
+
+## Estado de tareas
+
+| Task | Estado | Fecha | Evidencia |
+| --- | --- | --- | --- |
+| DA2-00 | **Aprobada por el responsable el 2026-11-28**; revisión independiente pendiente | 2026-11-28 | [evidence/reference.md](evidence/reference.md), `evidence/baseline/*.png` |
+| DA2-01 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-01/](evidence/da2-01/), pruebas abajo |
+| DA2-02 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-02/](evidence/da2-02/), pruebas abajo |
+| DA2-03…DA2-14 | No iniciadas | — | — |
+
+## DA2-00 — Referencia visual y escenarios
+
+### Alcance ejecutado
+
+- Inventario del estado actual de Inicio y Caja mediante el harness Playwright existente, con datos simulados por `page.route` y fixtures de `frontend/unified/src/test/`.
+- Capturas full-page a 1440×900, 1280×800, 768×1024 y 390×844 (Inicio) y 1440×900 / 390×844 (Caja).
+- Redacción de la referencia canónica: fuentes R1/R2/R3, entorno, tokens vigentes, composición objetivo, selector, matriz de variantes, fixtures y criterio de densidad.
+- **Sin cambios en fuentes de producto, contratos, OpenAPI, dependencias o baselines aprobadas de unificación.**
+
+### Archivos
+
+- `specs/dashboard-admin-002/evidence/reference.md` (nuevo).
+- `specs/dashboard-admin-002/evidence/baseline/inicio-{1440x900,1280x800,768x1024,390x844}.png` (nuevos).
+- `specs/dashboard-admin-002/evidence/baseline/caja-{1440x900,390x844}.png` (nuevos).
+- `specs/dashboard-admin-002/evidence/reference-capture.spec.ts` (copia de reproducibilidad; fuera de `testDir`, no se ejecuta en la suite).
+- `specs/dashboard-admin-002/validation.md` (este archivo).
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Dónde | Resultado |
+| --- | --- | --- |
+| `npm.cmd run test:e2e -- da002-baseline-capture.spec.ts` | `frontend/unified/` | **6 pruebas aprobadas, 0 fallidas** (4 Inicio + 2 Caja) en 4,6 s |
+| Medición de dimensiones PNG (`System.Drawing`) | raíz | Inicio: 1440×4 940; 1280×5 139; 768→**812**×6 818; 390×8 773. Caja: 1440×900; 390×2 026 |
+| `git rev-parse --short HEAD` | raíz | `6914aa4` (base de captura, sin cambios de producto) |
+
+### Hallazgos relevantes
+
+1. Inicio mide 4 940 px de alto a 1440 px y 8 773 px a 390 px.
+2. Existe **overflow horizontal de 44 px a 768 px** (contenido 812 px), que la aceptación exige corregir.
+3. Caja ya implementa el selector segmentado de R3 y cabe en una pantalla, por lo que es la referencia en producto.
+
+### Limitaciones y omisiones
+
+- Las capturas usan **datos simulados**; no acreditan exactitud de API, BD ni cifras reales.
+- El periodo visible depende del reloj del sistema al ejecutar; `generatedAt` está fijado en la fixture.
+- No se ejecutaron `lint`, `typecheck`, `test`, `build` ni axe: la tarea no modifica fuentes de producto. La copia del spec se archivó fuera de `testDir` y no altera la suite.
+- Las imágenes R1/R2/R3 de la conversación no están versionadas; su contenido queda descrito en `evidence/reference.md`.
+- No se realizó captura de todas las secciones de módulo planificadas porque aún no existen; se documentan como composición objetivo.
+
+### Revisión y aceptación
+
+- Revisión técnica: **pendiente** (no se ejecutó con revisor independiente).
+- Revisión visual independiente: **pendiente**.
+- Aceptación del responsable: **aprobada el 2026-11-28** (mensaje «apruebo») sobre las decisiones de `evidence/reference.md` §11, incluidas la composición de Inicio y la meta de densidad.
+
+No se declara DA2-00 cerrada hasta completar la revisión independiente.
+
+## DA2-01 — Navegación por secciones y contexto validado
+
+### Alcance ejecutado
+
+- Módulo de navegación `admin/navigation/` con allowlists por espacio, resolución de `vista`, validación estricta de filtros no sensibles, construcción de enlaces y contexto mínimo en memoria.
+- Componente `SectionNav`: navegación real por URL con `aria-current="page"` (no `button` ni `tablist`).
+- Caja pasa a usar `?vista=historial|turno`; la sección inválida se normaliza con `replace` y la entrada sigue siendo Historial (decisión 5 del plan).
+- `AdminPage` limpia el contexto en memoria al salir del área administrativa.
+- Sin nuevas dependencias, endpoints ni cambios de backend.
+
+### Archivos
+
+- `frontend/unified/src/features/terminal/admin/navigation/adminSections.ts` (nuevo).
+- `frontend/unified/src/features/terminal/admin/navigation/SectionNav.tsx` (nuevo).
+- `frontend/unified/src/features/terminal/admin/navigation/adminSections.unit.test.ts` (nuevo).
+- `frontend/unified/src/features/terminal/admin/navigation/SectionNav.component.test.tsx` (nuevo).
+- `frontend/unified/src/features/terminal/admin/cash/AdminCashPage.tsx` (sección desde URL).
+- `frontend/unified/src/features/terminal/admin/cash/AdminCashPage.component.test.tsx` (+2 pruebas, `MemoryRouter`).
+- `frontend/unified/src/features/terminal/admin/AdminPage.tsx` (limpieza de contexto).
+- `frontend/unified/src/features/terminal/admin/AdminPage.component.test.tsx` (rol `link` en Caja).
+- `frontend/unified/src/layouts/TerminalLayout.tsx` (import de estilos).
+- `frontend/unified/src/styles/terminal/admin-sections.css` (nuevo).
+- `frontend/unified/e2e/admin-section-navigation.spec.ts` (nuevo).
+- `frontend/unified/e2e/visual/hyb09-cash-session.visual.spec.ts` (rol `link`).
+- `specs/dashboard-admin-002/evidence/da2-01/*.png` y `selector-capture.spec.ts` (evidencia).
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run lint` | OK, sin hallazgos |
+| `npm.cmd run test` | **860 pruebas en 60 archivos, todas aprobadas** |
+| `npm.cmd run test -- …/navigation …/AdminCashPage… …/AdminPage…` | 30 aprobadas |
+| `npm.cmd run test:e2e -- admin-section-navigation.spec.ts` | 3 aprobadas (deep link, sección inválida, 390 px + axe) |
+| `npm.cmd run test:e2e` | **100 aprobadas, 1 fallida** (ver bloqueo) |
+| `npm.cmd run build` | OK (aviso de tamaño de chunk, preexistente) |
+| Captura de selector en 4 viewports | 4 aprobadas; sin overflow global a 390 px |
+
+### Bloqueos y hallazgos ajenos a DA2-01
+
+1. `e2e/staff-auth.spec.ts` › «routes PREPARACION…» falla por ambigüedad de `getByRole('heading', { name: 'Cocina' })`: coincide con `Cocina` (h1) y `Cola de cocina` (h2). Se reproduce **en aislamiento** y no toca ningún archivo de DA2-01; requiere corrección en su propio alcance (`exact: true`) con autorización.
+2. La suite visual `playwright.visual.config.ts` (`hyb09-cash-session.visual.spec.ts`) falla en 9/11 casos por expectativas de copy del POS y por solicitudes `/api/v1/admin/cash-sessions` que el mock visual no cubre (la pantalla de Caja ya las hacía al montar, antes de este cambio). No forma parte de la matriz V-FE de DA2-01; se adaptó únicamente el rol `button`→`link`.
+
+### Limitaciones
+
+- El contexto en memoria se implementa y prueba, pero su poblado con filtros empieza en DA2-02; Caja no restaura sección al entrar, por la decisión de entrada en Historial.
+- Sin conciliación con API real ni verificación Electron (corresponden a DA2-14).
+- El alcance visual se limita al selector; Inicio no lo muestra todavía porque solo tiene una sección real.
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente del selector: **pendiente**.
+- Aceptación humana del selector: **pendiente**.
+
+## Corrección previa — test de Cocina
+
+- **Alcance:** desambiguar `getByRole('heading', { name: 'Cocina' })`, que colisionaba con «Cola de cocina» en `e2e/staff-auth.spec.ts`.
+- **Cambio:** `exact: true` en una línea; sin cambios de producto.
+- **Verificación:** `npm.cmd run test:e2e -- staff-auth.spec.ts` → **5/5 aprobadas**.
+- **Commit:** `e38f60e test(terminal): desambiguar encabezado de Cocina en staff-auth`.
+
+## DA2-02 — Resumen y filtros reutilizables
+
+### Alcance ejecutado
+
+- `useDashboardPeriodFilter`: estado y validación del periodo/método, sin consultar ni calcular métricas.
+- `PeriodFilters`: controles presentacionales (presets, rango personalizado, método, error accesible).
+- `SummaryCards`: cuatro indicadores, comparaciones, mezcla y timestamp a partir del DTO.
+- `DashboardSummary` conserva el resto de paneles y ahora compone esas piezas; no se retiró ningún bloque.
+- Sin cambios de contrato, backend, dependencias ni semántica de datos.
+
+### Archivos
+
+- `frontend/unified/src/features/terminal/admin/dashboard/periodFilter.ts` (nuevo) + `periodFilter.unit.test.ts`.
+- `.../dashboard/PeriodFilters.tsx` (nuevo) + `PeriodFilters.component.test.tsx`.
+- `.../dashboard/SummaryCards.tsx` (nuevo) + `SummaryCards.component.test.tsx`.
+- `.../dashboard/DashboardSummary.tsx` y su prueba (composición + nueva prueba de vista).
+- `specs/dashboard-admin-002/evidence/da2-02/*.png` y `summary-capture.spec.ts`.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run lint` | OK |
+| `npm.cmd run test` | **873 pruebas en 63 archivos, todas aprobadas** |
+| `npm.cmd run test -- src/features/terminal/admin/dashboard` | 59 aprobadas |
+| `npm.cmd run test:e2e` (suites dashboard + navegación) | **36/36 aprobadas** |
+| `npm.cmd run build` | OK |
+
+### Regresión visual medida
+
+Capturas del mismo fixture y reloj antes (`evidence/baseline/`) y después (`evidence/da2-02/`):
+
+| Viewport | Antes | Después |
+| --- | --- | --- |
+| 1440×900 | 1440×4 940 | 1440×4 940 |
+| 1280×800 | 1280×5 139 | 1280×5 139 |
+| 768×1024 | 812×6 818 | 812×6 818 |
+| 390×844 | 390×8 773 | 390×8 773 |
+
+Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de resumen sin cambios.
+
+### Criterios cubiertos
+
+- Presets Hoy/7/30 y rango personalizado inclusivo con `to` exclusivo (unitarias con reloj fijo).
+- Cambio de método y descarte del error al editar el rango.
+- Cero real y «Sin comparación» sin `NaN`/`Infinity`.
+- Importes exactos por encima de `MAX_SAFE_INTEGER` (sin notación científica).
+- El resumen no se vuelve a consultar al cambiar la vista de Inicio (prueba con `vista=ventas`).
+- Respuestas tardías descartadas y sin polling: pruebas previas conservadas y en verde.
+
+### Limitaciones
+
+- El orden de extracción deja los paneles analíticos todavía montados en Inicio; su traslado corresponde a DA2-04…DA2-09.
+- El contexto de filtros en URL se poblará en las tareas de módulo; esta tarea solo entrega el estado reusable y su validación.
+- Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente del bloque: **pendiente**.
+- Aceptación humana: **pendiente**.
+

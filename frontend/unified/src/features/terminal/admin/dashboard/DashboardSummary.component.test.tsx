@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { delay, HttpResponse, http } from 'msw';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { server } from '../../../../test/server';
 import { categoryParticipationForUrl } from '../../../../test/categoryFixture';
@@ -163,8 +163,38 @@ describe('Inicio administrative summary', () => {
     expect(calls).toBe(2);
   });
 
-  test('applies a custom inclusive range and rejects an inverted range', async () => {
-    const queries: URLSearchParams[] = [];
+  test('no vuelve a consultar el resumen al cambiar de vista de Inicio', async () => {
+    let calls = 0;
+    server.use(
+      http.get('/api/v1/admin/dashboard/summary', ({ request }) => {
+        calls += 1;
+        return HttpResponse.json({ data: summaryFor(request.url) });
+      }),
+    );
+    function VistaSwitch() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate('/terminal/administracion?vista=ventas')}>
+          Ir a vista de ventas
+        </button>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={['/terminal/administracion']}>
+        <DashboardSummary now={now} />
+        <VistaSwitch />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Ventas registradas');
+    expect(calls).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a vista de ventas' }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(calls).toBe(1);
+    expect(screen.getByText('Ventas registradas')).toBeInTheDocument();
+  });
+
+  test('applies a custom inclusive range and rejects an inverted range', async () => {    const queries: URLSearchParams[] = [];
     server.use(
       http.get('/api/v1/admin/dashboard/summary', ({ request }) => {
         queries.push(new URL(request.url).searchParams);
