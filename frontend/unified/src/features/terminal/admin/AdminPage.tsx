@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, useLocation } from 'react-router-dom';
 import { centsToPesosInput, formatMxnCents, parsePesosToCents } from '../../../shared/utils/money';
 import { DashboardSummary } from './dashboard/DashboardSummary';
 import { AdminCashPage } from './cash/AdminCashPage';
@@ -9,6 +9,7 @@ import { AdminSalesPage } from './sales/AdminSalesPage';
 import { clearAdminContext } from './navigation/adminSections';
 import { AdminOrdersPage } from './orders/AdminOrdersPage';
 import { AdminCustomersPage } from './customers/AdminCustomersPage';
+import { AdminOptionGroupsPage } from './options/AdminOptionGroupsPage';
 import { SessionSettings } from './SessionSettings';
 import { ProductOptionsFields } from './ProductOptionsFields';
 import { listAllAdmin } from './adminReferences';
@@ -168,6 +169,7 @@ function Collection({ kind }: { kind: AdminKind }) {
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [editing, setEditing] = useState<AdminEntity | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<Record<string, string | boolean>>(asForm());
   const [groupId, setGroupId] = useState('');
   const [categories, setCategories] = useState<AdminCategory[]>([]);
@@ -258,6 +260,17 @@ function Collection({ kind }: { kind: AdminKind }) {
     setRefresh((value) => value + 1);
   }
 
+  function openProductForm(entity: AdminEntity | null): void {
+    edit(entity);
+    setFormOpen(true);
+  }
+
+  function closeProductForm(): void {
+    if (busy || quickBusy) return;
+    setFormOpen(false);
+    edit(null);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (action.current || uncertain || loading || quickBusy || (kind === 'products' && editing === null && optionsBlocked) || !event.currentTarget.checkValidity()) return;
@@ -312,6 +325,7 @@ function Collection({ kind }: { kind: AdminKind }) {
       if (kind === 'products' && editing === null && 'basePriceCents' in saved) {
         // The POST is confirmed. Never repeat it if the separate configuration PUT fails.
         edit(saved);
+        setFormOpen(false);
         setConfiguration(null);
         setConfigurationOpen(false);
         setPendingConfiguration(undefined);
@@ -331,6 +345,7 @@ function Collection({ kind }: { kind: AdminKind }) {
       }
       setNotice(`${saved.name} guardado en el servidor.`);
       edit(null);
+      if (kind === 'products') setFormOpen(false);
       resetAfterMutation();
     } catch (reason) {
       if (isUncertainAdminMutation(reason)) setUncertain(true);
@@ -380,14 +395,102 @@ function Collection({ kind }: { kind: AdminKind }) {
     }
   }
 
+  const formContent = <>
+    <h3>{kind === 'products'
+      ? editing === null ? 'Datos del producto' : `Editar ${editing.name}`
+      : editing === null ? `Crear ${LABELS[kind].toLowerCase()}` : `Editar ${editing.name}`}</h3>
+    {actionError !== null && kind === 'products' && formOpen && <p role="alert">{actionError}</p>}
+    {kind === 'products' && <>
+      <label>Categoría
+        <select value={String(form.categoryId ?? '')} required disabled={referencesLoading}
+          onChange={(event) => setForm((previous) => ({ ...previous, categoryId: event.target.value }))}>
+          <option value="">Selecciona una categoría</option>
+          {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          <option value={NEW_REFERENCE}>Registrar categoría…</option>
+        </select>
+      </label>
+      {form.categoryId === NEW_REFERENCE && <section className="admin-quick-create" aria-labelledby="quick-category-title">
+        <h4 id="quick-category-title">Nueva categoría</h4>
+        <label>Nombre de la categoría
+          <input value={quickName} maxLength={120} required onChange={(event) => setQuickName(event.target.value)} />
+        </label>
+        <div className="admin-inline-actions">
+          <button type="button" disabled={quickBusy || quickName.trim() === ''} onClick={() => { void createReference('categories'); }}>
+            {quickBusy ? 'Creando…' : 'Crear categoría'}
+          </button>
+          <button type="button" className="secondary-button" disabled={quickBusy}
+            onClick={() => { setForm((previous) => ({ ...previous, categoryId: '' })); setQuickName(''); setQuickError(null); }}>
+            Cancelar
+          </button>
+        </div>
+        {quickError !== null && <p role="alert">{quickError}</p>}
+      </section>}
+    </>}
+    {kind === 'option-values' && editing === null && <>
+      <label>Grupo de opciones
+        <select value={groupId} required disabled={referencesLoading}
+          onChange={(event) => setGroupId(event.target.value)}>
+          <option value="">Selecciona un grupo</option>
+          {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+          <option value={NEW_REFERENCE}>Registrar grupo…</option>
+        </select>
+      </label>
+      {groupId === NEW_REFERENCE && <section className="admin-quick-create" aria-labelledby="quick-group-title">
+        <h4 id="quick-group-title">Nuevo grupo de opciones</h4>
+        <label>Nombre del grupo
+          <input value={quickName} maxLength={120} required onChange={(event) => setQuickName(event.target.value)} />
+        </label>
+        <p className="field-hint">El recargo de sus valores se aplica igual a todos los productos.</p>
+        <div className="admin-inline-actions">
+          <button type="button" disabled={quickBusy || quickName.trim() === ''} onClick={() => { void createReference('option-groups'); }}>
+            {quickBusy ? 'Creando…' : 'Crear grupo'}
+          </button>
+          <button type="button" className="secondary-button" disabled={quickBusy}
+            onClick={() => { setGroupId(''); setQuickName(''); setQuickError(null); }}>
+            Cancelar
+          </button>
+        </div>
+        {quickError !== null && <p role="alert">{quickError}</p>}
+      </section>}
+    </>}
+    {FIELDS[kind].filter((field) => {
+      if (field.key === 'categoryId') return false;
+      if (editing === null) return field.key !== 'reason';
+      return field.key !== 'password' && field.key !== 'username';
+    })
+      .map((field) => <label key={field.key}>{field.label}
+        {field.type === 'checkbox' ? <input type="checkbox" checked={form[field.key] === true}
+          onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.checked }))} />
+          : field.type === 'role' ? <select value={String(form[field.key] ?? '')}
+            onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))}>
+            {form.role === 'GERENTE' && <option value="GERENTE" disabled>GERENTE (legado, no asignable)</option>}
+            {['CAJERO', 'PREPARACION', 'ADMINISTRADOR']
+              .map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+            : <input type={field.type === 'price' ? 'text' : field.type ?? 'text'} inputMode={field.type === 'price' ? 'decimal' : undefined}
+              value={String(form[field.key] ?? '')}
+              required={field.required} maxLength={field.key === 'description' ? 1500 : field.key === 'reason' ? 500 : undefined}
+              placeholder={field.type === 'price' ? '0.00' : undefined}
+              onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))} />}
+        {field.hint !== undefined && <span className="field-hint">{field.hint}</span>}
+      </label>)}
+    {kind === 'products' && editing === null && <ProductOptionsFields key={optionsVersion} value={newOptions} onChange={setNewOptions} onBlocked={setOptionsBlocked} disabled={busy || uncertain} />}
+    <button type="submit" disabled={busy || uncertain || loading || quickBusy || kind === 'products' && editing === null && optionsBlocked}>{busy ? 'Guardando…' : 'Guardar'}</button>
+    {kind === 'products'
+      ? formOpen && <button type="button" disabled={busy} onClick={closeProductForm}>Cancelar</button>
+      : editing !== null && <button type="button" disabled={busy} onClick={() => edit(null)}>Cancelar edición</button>}
+  </>;
+
   return <section aria-labelledby="admin-collection-title" className={`admin-panel admin-collection admin-collection-${kind}`}>
     <h2 id="admin-collection-title">{LABELS[kind]}</h2>
     <p>Los cambios se confirman únicamente con la respuesta de la API. No se habilitan servicios externos ni restablecimiento de NIP.</p>
+    {kind === 'products' && <button type="button" className="admin-add-product" disabled={busy || loading}
+      onClick={() => openProductForm(null)}>Añadir producto</button>}
     {kind !== 'employees' && <label className="admin-inline"><input type="checkbox" checked={includeDeleted}
       onChange={(event) => { setIncludeDeleted(event.target.checked); setIndex(0); setCursors([null]); }} /> Mostrar dados de baja</label>}
     <button type="button" disabled={busy || loading} onClick={reload}>{uncertain ? 'Consultar lista antes de continuar' : 'Actualizar lista'}</button>
     {error !== null && <p role="alert">{error}</p>}
-    {actionError !== null && <p role="alert">{actionError}</p>}
+    {actionError !== null && !(kind === 'products' && formOpen) && <p role="alert">{actionError}</p>}
     {notice !== null && <p role="status">{notice}</p>}
     {!loading && items.length === 0 && error === null && <p role="status">No hay registros en esta página.</p>}
     <ul className="admin-list">
@@ -400,7 +503,7 @@ function Collection({ kind }: { kind: AdminKind }) {
         {'role' in item && <><span className="admin-employee-role">{item.role}</span><span className={`admin-employee-state${item.isActive ? '' : ' admin-employee-state-inactive'}`}>{item.isActive ? 'Activo' : 'Inactivo'}</span></>}
         {'deletedAt' in item && item.deletedAt !== null && <span> · Baja registrada</span>}
         <button type="button" disabled={busy || uncertain || 'deletedAt' in item && item.deletedAt !== null}
-          onClick={() => edit(item)}>Editar</button>
+          onClick={() => kind === 'products' ? openProductForm(item) : edit(item)}>Editar</button>
         {kind === 'products' && 'basePriceCents' in item && <button type="button" disabled={busy}
           onClick={() => {
             if (configuration?.id !== item.id) { setPendingConfiguration(undefined); setConfiguration(item); }
@@ -415,86 +518,23 @@ function Collection({ kind }: { kind: AdminKind }) {
       <span>Página {index + 1}</span>
       <button type="button" disabled={loading || nextCursor === null} onClick={() => changePage(true)}>Página siguiente</button>
     </nav>
-    <form className="admin-form" onSubmit={(event) => { void submit(event); }}>
-      <h3>{editing === null ? `Crear ${LABELS[kind].toLowerCase()}` : `Editar ${editing.name}`}</h3>
-      {kind === 'products' && <>
-        <label>Categoría
-          <select value={String(form.categoryId ?? '')} required disabled={referencesLoading}
-            onChange={(event) => setForm((previous) => ({ ...previous, categoryId: event.target.value }))}>
-            <option value="">Selecciona una categoría</option>
-            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            <option value={NEW_REFERENCE}>Registrar categoría…</option>
-          </select>
-        </label>
-        {form.categoryId === NEW_REFERENCE && <section className="admin-quick-create" aria-labelledby="quick-category-title">
-          <h4 id="quick-category-title">Nueva categoría</h4>
-          <label>Nombre de la categoría
-            <input value={quickName} maxLength={120} required onChange={(event) => setQuickName(event.target.value)} />
-          </label>
-          <div className="admin-inline-actions">
-            <button type="button" disabled={quickBusy || quickName.trim() === ''} onClick={() => { void createReference('categories'); }}>
-              {quickBusy ? 'Creando…' : 'Crear categoría'}
-            </button>
-            <button type="button" className="secondary-button" disabled={quickBusy}
-              onClick={() => { setForm((previous) => ({ ...previous, categoryId: '' })); setQuickName(''); setQuickError(null); }}>
-              Cancelar
-            </button>
-          </div>
-          {quickError !== null && <p role="alert">{quickError}</p>}
-        </section>}
-      </>}
-      {kind === 'option-values' && editing === null && <>
-        <label>Grupo de opciones
-          <select value={groupId} required disabled={referencesLoading}
-            onChange={(event) => setGroupId(event.target.value)}>
-            <option value="">Selecciona un grupo</option>
-            {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-            <option value={NEW_REFERENCE}>Registrar grupo…</option>
-          </select>
-        </label>
-        {groupId === NEW_REFERENCE && <section className="admin-quick-create" aria-labelledby="quick-group-title">
-          <h4 id="quick-group-title">Nuevo grupo de opciones</h4>
-          <label>Nombre del grupo
-            <input value={quickName} maxLength={120} required onChange={(event) => setQuickName(event.target.value)} />
-          </label>
-          <p className="field-hint">El recargo de sus valores se aplica igual a todos los productos.</p>
-          <div className="admin-inline-actions">
-            <button type="button" disabled={quickBusy || quickName.trim() === ''} onClick={() => { void createReference('option-groups'); }}>
-              {quickBusy ? 'Creando…' : 'Crear grupo'}
-            </button>
-            <button type="button" className="secondary-button" disabled={quickBusy}
-              onClick={() => { setGroupId(''); setQuickName(''); setQuickError(null); }}>
-              Cancelar
-            </button>
-          </div>
-          {quickError !== null && <p role="alert">{quickError}</p>}
-        </section>}
-      </>}
-      {FIELDS[kind].filter((field) => {
-        if (field.key === 'categoryId') return false;
-        if (editing === null) return field.key !== 'reason';
-        return field.key !== 'password' && field.key !== 'username';
-      })
-        .map((field) => <label key={field.key}>{field.label}
-          {field.type === 'checkbox' ? <input type="checkbox" checked={form[field.key] === true}
-            onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.checked }))} />
-            : field.type === 'role' ? <select value={String(form[field.key] ?? '')}
-              onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))}>
-              {form.role === 'GERENTE' && <option value="GERENTE" disabled>GERENTE (legado, no asignable)</option>}
-              {['CAJERO', 'PREPARACION', 'ADMINISTRADOR']
-                .map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-              : <input type={field.type === 'price' ? 'text' : field.type ?? 'text'} inputMode={field.type === 'price' ? 'decimal' : undefined}
-                value={String(form[field.key] ?? '')}
-                required={field.required} maxLength={field.key === 'description' ? 1500 : field.key === 'reason' ? 500 : undefined}
-                placeholder={field.type === 'price' ? '0.00' : undefined}
-                onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))} />}
-          {field.hint !== undefined && <span className="field-hint">{field.hint}</span>}
-        </label>)}
-      {kind === 'products' && editing === null && <ProductOptionsFields key={optionsVersion} value={newOptions} onChange={setNewOptions} onBlocked={setOptionsBlocked} disabled={busy || uncertain} />}
-      <button type="submit" disabled={busy || uncertain || loading || quickBusy || kind === 'products' && editing === null && optionsBlocked}>{busy ? 'Guardando…' : 'Guardar'}</button>
-      {editing !== null && <button type="button" disabled={busy} onClick={() => edit(null)}>Cancelar edición</button>}
-    </form>
+    {kind === 'products' ? (
+      formOpen && <PosDialog
+        titleId="product-form-title"
+        title={editing === null ? 'Añadir producto' : `Editar ${editing.name}`}
+        description="Completa los datos y, si quieres, asigna grupos y valores. La configuración se guarda después del alta."
+        className="admin-options-dialog admin-product-dialog"
+        onClose={closeProductForm}
+        hideClose={busy || quickBusy}
+        dismissible={!busy && !quickBusy}
+      >
+        <div className="admin-options-dialog-content">
+          <form className="admin-form admin-product-form" onSubmit={(event) => { void submit(event); }}>{formContent}</form>
+        </div>
+      </PosDialog>
+    ) : (
+      <form className="admin-form" onSubmit={(event) => { void submit(event); }}>{formContent}</form>
+    )}
     {configuration !== null && <ConfigurationEditor key={configuration.id} product={configuration} pending={pendingConfiguration} open={configurationOpen} onClose={() => setConfigurationOpen(false)} />}
   </section>;
 }
@@ -510,11 +550,14 @@ export function AdminPage() {
   const customers = section === 'clientes';
   const kind: AdminKind | 'dashboard' = section === 'catalogo' ? 'products'
     : section === 'categorias' ? 'categories' : section === 'grupos' ? 'option-groups'
-      : section === 'valores' ? 'option-values' : section === 'personal' ? 'employees' : 'dashboard';
+      : section === 'personal' ? 'employees' : 'dashboard';
   useEffect(() => { heading.current?.focus(); }, [location.pathname]);
   // Al salir del área administrativa (logout, cambio de actor o ruta) se pierde
   // el contexto en memoria; no hay persistencia de datos privados.
   useEffect(() => clearAdminContext, []);
+  // Enlaces antiguos a la sección retirada siguen funcionando: Valores vive
+  // dentro de Grupos de opciones.
+  if (section === 'valores') return <Navigate to="/terminal/administracion/grupos" replace />;
   return <div className="terminal-admin terminal-admin-shell">
     <aside className="admin-sidebar">
       <nav aria-label="Secciones administrativas">
@@ -534,7 +577,6 @@ export function AdminPage() {
             <li><NavLink to="/terminal/administracion/catalogo">{LABELS.products}</NavLink></li>
             <li><NavLink to="/terminal/administracion/categorias">{LABELS.categories}</NavLink></li>
             <li><NavLink to="/terminal/administracion/grupos">{LABELS['option-groups']}</NavLink></li>
-            <li><NavLink to="/terminal/administracion/valores">{LABELS['option-values']}</NavLink></li>
           </ul>
         </div>
         <div className="admin-nav-group">
@@ -562,6 +604,8 @@ export function AdminPage() {
         <AdminProductsPage catalog={<Collection key="products" kind="products" />} />
       ) : section === 'categorias' ? (
         <AdminCategoriesPage catalog={<Collection key="categories" kind="categories" />} />
+      ) : section === 'grupos' ? (
+        <AdminOptionGroupsPage />
       ) : kind === 'dashboard' ? (
         <DashboardSummary />
       ) : (

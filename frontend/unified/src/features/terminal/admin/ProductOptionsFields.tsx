@@ -16,7 +16,7 @@ export function ProductOptionsFields({ value, onChange, onBlocked, onMutationBus
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(() => value.groups[0]?.groupId ?? '');
   const [name, setName] = useState('');
   const [scope, setScope] = useState<'GLOBAL' | 'PER_PRODUCT'>('GLOBAL');
   const [newValue, setNewValue] = useState<Record<string, string>>({});
@@ -88,9 +88,14 @@ export function ProductOptionsFields({ value, onChange, onBlocked, onMutationBus
     <fieldset disabled={blocked}>
       <label>Grupo de opciones<select value={selected} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Selecciona un grupo</option>
-        {groups.filter((group) => group.deletedAt === null && !value.groups.some((item) => item.groupId === group.id)).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+        {groups.filter((group) => group.deletedAt === null).map((group) => <option key={group.id} value={group.id}>
+          {group.name}{value.groups.some((item) => item.groupId === group.id) ? ' · ya asociado' : ''}
+        </option>)}
         <option value="__new__">Registrar grupo…</option>
       </select></label>
+      {selected !== '' && selected !== '__new__' && value.groups.some((item) => item.groupId === selected) && <p className="field-hint">
+        Este grupo ya está asociado al producto. Edita sus valores y límites abajo.
+      </p>}
       {selected === '__new__' ? <section className="admin-quick-create">
         <h4>Nuevo grupo de opciones</h4><label>Nombre del grupo<input value={name} maxLength={120} onChange={(event) => setName(event.target.value)} /></label>
         <label>Tipo de recargo<select value={scope} onChange={(event) => setScope(event.target.value === 'PER_PRODUCT' ? 'PER_PRODUCT' : 'GLOBAL')}><option value="GLOBAL">Igual en todos los productos</option><option value="PER_PRODUCT">Por producto</option></select></label>
@@ -98,9 +103,11 @@ export function ProductOptionsFields({ value, onChange, onBlocked, onMutationBus
           <button type="button" disabled={name.trim() === ''} onClick={() => { void create(); }}>{busy ? 'Creando…' : 'Crear grupo'}</button>
           <button type="button" className="secondary-button" onClick={() => { setSelected(''); setName(''); }}>Cancelar</button>
         </div>
-      </section> : <button type="button" disabled={selected === '' || value.groups.length >= 50} onClick={() => {
-        onChange({ groups: [...value.groups, { groupId: selected, minSelections: 0, maxSelections: 1, values: [] }] }); setSelected('');
-      }}>Agregar grupo</button>}
+      </section> : value.groups.some((item) => item.groupId === selected)
+        ? <button type="button" disabled>Grupo ya asociado</button>
+        : <button type="button" disabled={selected === '' || value.groups.length >= 50} onClick={() => {
+          onChange({ groups: [...value.groups, { groupId: selected, minSelections: 0, maxSelections: 1, values: [] }] });
+        }}>Agregar grupo</button>}
       {value.groups.map((group, index) => {
         const reference = groups.find((item) => item.id === group.groupId);
         const options = values.filter((item) => item.optionGroupId === group.groupId);
@@ -137,7 +144,11 @@ export function ProductOptionsFields({ value, onChange, onBlocked, onMutationBus
           {reference !== undefined && reference.deletedAt === null && <div className="admin-quick-create"><label>Nombre del nuevo valor para {reference.name}<input maxLength={120} value={newValue[group.groupId] ?? ''} onChange={(event) => setNewValue((current) => ({ ...current, [group.groupId]: event.target.value }))} /></label>
             {reference.pricingScope === 'GLOBAL' && <label>Recargo global del nuevo valor en pesos<input type="text" inputMode="decimal" value={prices[`new-${group.groupId}`] ?? '0'} onChange={(event) => setPrices((current) => ({ ...current, [`new-${group.groupId}`]: event.target.value }))} /></label>}
             <div className="admin-inline-actions"><button type="button" disabled={(newValue[group.groupId] ?? '').trim() === '' || group.values.length >= 100} onClick={() => { void create(group.groupId); }}>{busy ? 'Creando…' : 'Crear valor'}</button></div></div>}
-          <button type="button" onClick={() => onChange({ groups: value.groups.filter((_, i) => i !== index) })}>Retirar grupo {reference?.name ?? group.groupId}</button>
+          <button type="button" onClick={() => {
+            const remaining = value.groups.filter((_, i) => i !== index);
+            onChange({ groups: remaining });
+            if (selected === group.groupId) setSelected(remaining[0]?.groupId ?? '');
+          }}>Retirar grupo {reference?.name ?? group.groupId}</button>
         </fieldset>;
       })}
     </fieldset>

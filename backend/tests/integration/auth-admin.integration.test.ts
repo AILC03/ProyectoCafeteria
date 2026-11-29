@@ -628,6 +628,96 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
     expect(list.status).toBe(200);
     conform('/api/v1/admin/option-values', 'get', '200', list.body);
   });
+  it('asocia valores nuevos a los productos que ya usan el grupo', async () => {
+    const { jar } = await login();
+    const category = await db.category.findFirstOrThrow({ where: { name: 'Café (demo)' } });
+    const product = await mutate('post', '/api/v1/admin/products', jar, {
+      name: 'Producto con valores compartidos',
+      categoryId: category.id.toString(),
+      basePriceCents: '1000',
+    });
+    const productId = product.body.data.id;
+    const global = await mutate('post', '/api/v1/admin/option-groups', jar, {
+      name: 'Compartido global',
+      pricingScope: 'GLOBAL',
+    });
+    const globalId = global.body.data.id;
+    expect(
+      (
+        await mutate('put', `/api/v1/admin/products/${productId}/configuration`, jar, {
+          groups: [{ groupId: globalId, minSelections: 0, maxSelections: 0, values: [] }],
+        })
+      ).status,
+    ).toBe(200);
+
+    const first = await mutate('post', `/api/v1/admin/option-groups/${globalId}/values`, jar, {
+      name: 'Primero',
+      globalSurchargeCents: '100',
+    });
+    const second = await mutate('post', `/api/v1/admin/option-groups/${globalId}/values`, jar, {
+      name: 'Segundo',
+      globalSurchargeCents: '200',
+    });
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    let configuration = (
+      await request(app)
+        .get(`/api/v1/admin/products/${productId}/configuration`)
+        .set('Cookie', cookies(jar))
+    ).body.data as {
+      groups: { groupId: string; maxSelections: number; values: { valueId: string }[] }[];
+    };
+    expect(configuration.groups[0]).toMatchObject({
+      groupId: globalId,
+      maxSelections: 1,
+      values: [{ valueId: first.body.data.id }, { valueId: second.body.data.id }],
+    });
+    expect(
+      (await mutate('delete', `/api/v1/admin/option-values/${second.body.data.id}`, jar)).status,
+    ).toBe(200);
+    configuration = (
+      await request(app)
+        .get(`/api/v1/admin/products/${productId}/configuration`)
+        .set('Cookie', cookies(jar))
+    ).body.data as typeof configuration;
+    expect(configuration.groups[0]).toMatchObject({
+      groupId: globalId,
+      maxSelections: 1,
+      values: [{ valueId: first.body.data.id }],
+    });
+
+    const perProduct = await mutate('post', '/api/v1/admin/option-groups', jar, {
+      name: 'Compartido por producto',
+      pricingScope: 'PER_PRODUCT',
+    });
+    const perProductId = perProduct.body.data.id;
+    expect(
+      (
+        await mutate('put', `/api/v1/admin/products/${productId}/configuration`, jar, {
+          groups: [
+            ...configuration.groups,
+            { groupId: perProductId, minSelections: 0, maxSelections: 0, values: [] },
+          ],
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await mutate('post', `/api/v1/admin/option-groups/${perProductId}/values`, jar, {
+          name: 'Con recargo por producto',
+        })
+      ).status,
+    ).toBe(201);
+    configuration = (
+      await request(app)
+        .get(`/api/v1/admin/products/${productId}/configuration`)
+        .set('Cookie', cookies(jar))
+    ).body.data as typeof configuration;
+    expect(configuration.groups.find((group) => group.groupId === perProductId)).toMatchObject({
+      maxSelections: 1,
+      values: [{ surchargeOverrideCents: '0' }],
+    });
+  });
   it('reemplazo de imagen conserva vigente ante fallo y rechaza intent reutilizado', async () => {
     const { jar } = await login();
     const start = await mutate('post', `/api/v1/admin/products/${latte}/image-upload`, jar);

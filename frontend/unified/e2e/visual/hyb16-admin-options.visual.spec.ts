@@ -9,7 +9,7 @@ const product = { id: '2', categoryId: '1', name: 'Café', description: null, ba
 const configuration = { groups: [{ groupId: '4', minSelections: 0, maxSelections: 1, values: [{ valueId: '5' }] }] };
 
 for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800 }]) {
-  for (const kind of ['grupos', 'valores', 'catalogo'] as const) {
+  for (const kind of ['grupos', 'catalogo'] as const) {
     test(`HYB-16 ${kind} ${viewport.width}x${viewport.height} (unapproved)`, async ({ browser }, info) => {
       const context = await createIsolatedContext(browser, {
         viewport, actor: { ...SYNTHETIC_ACTORS.ADMINISTRADOR, id: '1' },
@@ -18,7 +18,8 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800
           const data = pathname === '/api/v1/admin/option-groups' ? [group]
             : pathname === '/api/v1/admin/option-values' ? [value]
               : pathname === '/api/v1/admin/products' ? [product]
-                : pathname === '/api/v1/admin/products/2/configuration' ? configuration : null;
+                : pathname === '/api/v1/admin/categories' ? []
+                  : pathname === '/api/v1/admin/products/2/configuration' ? configuration : null;
           if (data === null) return false;
           await route.fulfill({ contentType: 'application/json', body: JSON.stringify(Array.isArray(data) ? { data, page: { limit: 20, nextCursor: null } } : { data }) });
           return true;
@@ -28,20 +29,17 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800
         await context.page.goto(`${ORIGINS.unified}/terminal/administracion/${kind}`);
         if (kind === 'grupos') {
           await expect(context.page.getByRole('heading', { name: 'Grupos de opciones', exact: true })).toBeVisible();
-          await expect(context.page.getByText('Tamaño')).toBeVisible();
-          await expect(context.page.getByLabel('Ámbito del recargo')).toHaveValue('GLOBAL');
-        } else if (kind === 'valores') {
-          await expect(context.page.getByRole('heading', { name: 'Valores de opciones', exact: true })).toBeVisible();
+          await expect(context.page.getByRole('button', { name: /^Tamaño/ })).toBeVisible();
+          await context.page.getByRole('button', { name: /^Tamaño/ }).click();
           await expect(context.page.getByText('Grande')).toBeVisible();
-          await expect(context.page.getByLabel('ID del grupo de opciones')).toBeVisible();
         } else {
           await context.page.getByRole('button', { name: 'Opciones de Café' }).click();
-          await expect(context.page.getByRole('textbox', { name: 'Grupos, límites y valores (JSON)' })).toContainText('minSelections');
-          await context.page.locator('.admin-config-editor').scrollIntoViewIfNeeded();
+          await expect(context.page.getByRole('dialog', { name: 'Opciones de Café' })).toBeVisible();
+          await context.page.locator('.admin-options-dialog-content').scrollIntoViewIfNeeded();
         }
         await waitForVisualStability(context.page);
         await context.page.screenshot({ path: info.outputPath(`hyb16-${viewport.width}x${viewport.height}-${kind}-unapproved.png`) });
-        if (kind === 'catalogo') await context.page.locator('.admin-config-editor').screenshot({ path: info.outputPath(`hyb16-${viewport.width}x${viewport.height}-configuration-unapproved.png`) });
+        if (kind === 'catalogo') await context.page.locator('.admin-options-dialog-content').screenshot({ path: info.outputPath(`hyb16-${viewport.width}x${viewport.height}-configuration-unapproved.png`) });
         expect((await new AxeBuilder({ page: context.page }).include('.terminal-admin').analyze()).violations).toEqual([]);
         expect(await context.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
         expect(context.apiMock.handledRequests.every((request) => request.method === 'GET')).toBe(true);

@@ -231,6 +231,23 @@ describe('product options modal (D-39)', () => {
 });
 
 describe('administrative workspace (TASK-19)', () => {
+  test('opens product creation in a modal instead of leaving the form at the bottom', async () => {
+    server.use(
+      http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/products', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/option-groups', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/option-values', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+    );
+    setup(admin, '/terminal/administracion/catalogo');
+    expect(screen.queryByLabelText('Categoría')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir producto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Añadir producto' });
+    expect(within(dialog).getByLabelText('Categoría')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByLabelText('Categoría')).not.toBeInTheDocument();
+  });
+
   test.each(['rejected', 'uncertain'])('product registration keeps a confirmed product after %s options PUT and reconciles without another POST', async (failure) => {
     let posts = 0;
     let puts = 0;
@@ -253,6 +270,7 @@ describe('administrative workspace (TASK-19)', () => {
     );
     setup(admin, '/terminal/administracion/catalogo');
     server.use(http.get('/api/v1/admin/option-values', () => HttpResponse.json({ data: [{ id: '4', optionGroupId: '3', name: 'Avena', globalSurchargeCents: null, isAvailable: true, deletedAt: null }], page: { limit: 20, nextCursor: null } })));
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir producto' }));
     fireEvent.change(await screen.findByLabelText('Categoría'), { target: { value: '1' } });
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Latte' } });
     fireEvent.change(screen.getByLabelText(/Precio en pesos/), { target: { value: '65.50' } });
@@ -262,7 +280,7 @@ describe('administrative workspace (TASK-19)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Avena' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText(/creado. No vuelvas a registrarlo/)).toBeInTheDocument();
-    if (failure === 'uncertain') expect(screen.getByRole('alert')).toHaveTextContent('Resultado incierto');
+    if (failure === 'uncertain') expect(screen.getByText(/Resultado incierto/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Latte' }));
     const retry = await screen.findByRole('button', { name: 'Guardar configuración' });
@@ -305,6 +323,7 @@ describe('administrative workspace (TASK-19)', () => {
       }),
     );
     setup(admin, '/terminal/administracion/catalogo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir producto' }));
     fireEvent.change(await screen.findByLabelText('Categoría'), { target: { value: '1' } });
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Latte' } });
     fireEvent.change(screen.getByLabelText(/Precio en pesos/), { target: { value: '65.50' } });
@@ -490,6 +509,26 @@ describe('administrative workspace (TASK-19)', () => {
     expect(within(nav).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(await screen.findByRole('heading', { name: 'Administración' })).toHaveFocus();
+  });
+
+  test('removes the separate values link and redirects the legacy values route to merged groups', async () => {
+    setup(admin, '/terminal/administracion/valores');
+    server.use(
+      http.get('/api/v1/admin/option-groups', () => HttpResponse.json({
+        data: [{ id: '4', name: 'Tamaño', pricingScope: 'GLOBAL', deletedAt: null }],
+        page: { limit: 20, nextCursor: null },
+      })),
+      http.get('/api/v1/admin/option-values', () => HttpResponse.json({
+        data: [{ id: '5', optionGroupId: '4', name: 'Grande', globalSurchargeCents: '500', isAvailable: true, deletedAt: null }],
+        page: { limit: 20, nextCursor: null },
+      })),
+    );
+    expect(await screen.findByRole('heading', { name: 'Grupos de opciones' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Secciones administrativas' });
+    expect(within(nav).queryByRole('link', { name: 'Valores de opciones' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Grupos de opciones' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /^Tamaño/ }));
+    expect(await screen.findByText('Grande')).toBeVisible();
   });
 
   test('returns focus to the page title after sidebar navigation', async () => {

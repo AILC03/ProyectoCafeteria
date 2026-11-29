@@ -49,6 +49,19 @@ test('loads all pages and uses normal controls, preserving overrides and missing
   expect(save.mock.lastCall?.[0].groups[0].values).toHaveLength(1);
 });
 
+test('shows the associated group as selected and marks it instead of offering a duplicate', async () => {
+  const initial: AdminConfiguration = {
+    groups: [{ groupId: '1', minSelections: 0, maxSelections: 1, values: [{ valueId: '2' }] }],
+  };
+  render(<Harness initial={initial} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar prueba' })).toBeEnabled());
+  const select = screen.getByLabelText('Grupo de opciones');
+  expect(select).toHaveValue('1');
+  expect(screen.getByRole('option', { name: 'Leche · ya asociado' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Grupo ya asociado' })).toBeDisabled();
+  expect(screen.getByText('Este grupo ya está asociado al producto. Edita sus valores y límites abajo.')).toBeInTheDocument();
+});
+
 test('failed or cyclic reference pagination cannot enable saving and supports explicit reload', async () => {
   server.use(http.get('/api/v1/admin/option-values', () => page([], 'same')));
   render(<Harness />);
