@@ -4,6 +4,45 @@ Esta guía explica cómo preparar Coffee's POS en Windows desde cero y mostrarlo
 
 > Usa datos sintéticos. Esta configuración es de desarrollo/demostración, no de producción. No borres bases existentes, volúmenes Docker ni archivos privados para solucionar un error.
 
+## Usar el sistema desde la web o un teléfono
+
+El sistema se usa desde **un navegador web**. Electron es opcional: no necesitas abrir una aplicación de escritorio para hacer pedidos, cobrar o administrar.
+
+En esta guía, «terminal» puede significar dos cosas diferentes:
+
+- **PowerShell/consola:** herramienta del responsable para preparar e iniciar el servidor en la computadora anfitriona.
+- **Área `/terminal` de la aplicación:** pantalla web para personal de caja, cocina y administración. Se abre en un navegador, no es una consola.
+
+### En la computadora que aloja el sistema
+
+1. El responsable completa la instalación descrita más abajo una sola vez.
+2. Para el arranque diario puede hacer **doble clic en `iniciar-demo.bat`**, sin escribir los comandos manualmente.
+3. Con los servicios activos, abre Chrome, Edge o Firefox y escribe `http://localhost:5173`.
+4. Entra al área de cliente o al área de personal desde la página de inicio.
+
+Las ventanas de procesos que abre el lanzador deben permanecer abiertas, aunque el uso del sistema se haga en el navegador.
+
+### En un teléfono Android, iPhone o iPad
+
+1. El responsable inicia ngrok en la computadora anfitriona siguiendo el apartado 8.
+2. Comparte la **URL pública HTTPS**, por ejemplo `https://tu-demo.ngrok-free.dev`. Comparte solo esa dirección, nunca el authtoken de ngrok ni archivos `.env`.
+3. Abre el enlace en **Chrome para Android o Safari para iPhone/iPad**. No necesitas instalar Node.js, Docker, ngrok ni Electron en el teléfono.
+4. Para comprar, entra a `/cliente/menu`. Para operar como personal autorizado, entra a `/terminal` e inicia sesión.
+5. Si vas a escanear un QR desde caja, permite el uso de la cámara cuando el navegador lo solicite. Usa HTTPS.
+
+También puedes abrir esa misma URL desde el navegador de otra computadora. El dispositivo necesita acceso a Internet; con ngrok no es obligatorio compartir la misma red Wi-Fi.
+
+| Uso | En la computadora anfitriona | Desde teléfono u otro equipo |
+| --- | --- | --- |
+| Inicio | `http://localhost:5173` | `https://TU-DOMINIO-NGROK` |
+| Menú del cliente | `http://localhost:5173/cliente/menu` | `https://TU-DOMINIO-NGROK/cliente/menu` |
+| Login del cliente | `http://localhost:5173/cliente/iniciar-sesion` | `https://TU-DOMINIO-NGROK/cliente/iniciar-sesion` |
+| Acceso de personal | `http://localhost:5173/terminal` | `https://TU-DOMINIO-NGROK/terminal` |
+
+Sustituye `TU-DOMINIO-NGROK` por el dominio real que aparece en ngrok. No escribas `localhost` en el teléfono: representa al propio teléfono, no al servidor.
+
+**Disponibilidad:** la computadora anfitriona debe permanecer encendida, sin suspensión, con Docker, API, worker, frontend y ngrok activos. Si se cierra el túnel, el enlace externo deja de funcionar. Este acceso web temporal no significa que el proyecto esté desplegado en un servidor permanente.
+
 ## 1. Instalar herramientas
 
 - **Git**, si descargarás el repositorio mediante clonación.

@@ -15,6 +15,21 @@ Aplicación para pedidos de clientes y operación de una cafetería: catálogo p
 
 El lanzador requiere dependencias y configuración previas. No instala Node.js ni crea el primer administrador.
 
+## Acceder desde la web o un teléfono
+
+**No necesitas la aplicación de escritorio ni ejecutar comandos en cada dispositivo.** La computadora anfitriona mantiene los servicios encendidos; los demás usuarios solo abren un enlace en su navegador.
+
+| Dispositivo | Cómo entrar |
+| --- | --- |
+| Navegador de la computadora anfitriona | Abre `http://localhost:5173` en Chrome, Edge o Firefox. |
+| Teléfono, iPad u otra computadora | Abre la URL HTTPS que muestra ngrok, por ejemplo `https://tu-demo.ngrok-free.dev`, en Safari o Chrome. |
+| Cliente | Añade `/cliente/menu` al origen que estés usando. |
+| Personal de cafetería | Añade `/terminal`; es el área web de caja/cocina, no una consola de comandos. |
+
+La preparación con comandos se realiza **solo en la computadora anfitriona**. Para el uso diario también puedes abrir `iniciar-demo.bat` con doble clic. En el teléfono no se instala Node.js, Docker ni ngrok.
+
+El acceso desde Internet depende de que la computadora y el túnel sigan activos; todavía no es una web alojada permanentemente. Consulta [Acceso desde navegador y dispositivos](GUIA-INICIO-LOCAL.md#usar-el-sistema-desde-la-web-o-un-teléfono).
+
 ## Funcionalidades
 
 - **Clientes:** menú, personalizaciones, favoritos, carrito, pedidos anteriores y repetición con precios actuales.
