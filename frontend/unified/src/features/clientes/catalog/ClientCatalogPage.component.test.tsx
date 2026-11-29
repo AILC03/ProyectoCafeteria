@@ -126,11 +126,14 @@ describe('Client catalog and customization (TASK-10)', () => {
     const cafesButton = screen.getByRole('button', { name: 'Cafés' });
     const bakeryButton = screen.getByRole('button', { name: 'Panadería' });
     const seasonalButton = screen.getByRole('button', { name: 'Temporada' });
+    const favoritesButton = screen.getByRole('button', { name: 'Favoritos' });
 
     allButton.focus();
     fireEvent.keyDown(allButton, { key: 'ArrowRight' });
     expect(cafesButton).toHaveFocus();
     fireEvent.keyDown(cafesButton, { key: 'End' });
+    expect(favoritesButton).toHaveFocus();
+    fireEvent.keyDown(favoritesButton, { key: 'ArrowLeft' });
     expect(seasonalButton).toHaveFocus();
     fireEvent.keyDown(seasonalButton, { key: 'ArrowLeft' });
     expect(bakeryButton).toHaveFocus();

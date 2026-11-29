@@ -25,6 +25,7 @@ import {
 } from './adminOrdersApi';
 import { ProtectedTicket } from '../../payment/ProtectedTicket';
 import type { Ticket } from '../../payment/paymentApi';
+import { PosDialog } from '../../pos/PosDialog';
 
 type StatusFilter = '' | AdminOrderStatus;
 type SourceFilter = '' | AdminOrderSource;
@@ -69,6 +70,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
   const [error, setError] = useState<string | null>(null);
   const [filterError, setFilterError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminOrderDetail | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -87,6 +89,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
     setLoading(true);
     setError(null);
     setSelected(null);
+    setDetailOpen(false);
     setDetailLoading(false);
     setDetailError(null);
     setTicket(null);
@@ -179,7 +182,8 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
     setTicket(null);
     setTicketError(null);
     setTicketLoading(false);
-    if (selected?.id === order.id) {
+    if (detailOpen && selected?.id === order.id) {
+      setDetailOpen(false);
       setSelected(null);
       setDetailError(null);
       setDetailLoading(false);
@@ -189,6 +193,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
     detailRequest.current = id;
     const controller = new AbortController();
     detailAbort.current = controller;
+    setDetailOpen(true);
     setDetailLoading(true);
     setDetailError(null);
     setSelected(null);
@@ -202,6 +207,18 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
     } finally {
       if (detailRequest.current === id && !controller.signal.aborted) setDetailLoading(false);
     }
+  }
+
+  function closeDetail(): void {
+    detailAbort.current?.abort();
+    ticketAbort.current?.abort();
+    setDetailOpen(false);
+    setSelected(null);
+    setDetailError(null);
+    setDetailLoading(false);
+    setTicket(null);
+    setTicketError(null);
+    setTicketLoading(false);
   }
 
   async function openTicket(order: AdminOrder): Promise<void> {
@@ -344,11 +361,11 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
                   <td>
                     <button
                       type="button"
-                      aria-expanded={selected?.id === order.id}
+                      aria-expanded={detailOpen && selected?.id === order.id}
                       disabled={detailLoading && selected?.id !== order.id}
                       onClick={() => { void toggleDetail(order); }}
                     >
-                      {selected?.id === order.id ? 'Ocultar' : 'Detalle'}
+                      Detalle
                     </button>
                   </td>
                 </tr>
@@ -358,67 +375,74 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
         </div>
       )}
 
-      {detailLoading && <p role="status">Consultando detalle del pedido…</p>}
-      {detailError !== null && <p role="alert">{detailError}</p>}
-
-      {selected !== null && (
-        <section className="admin-orders-detail" aria-labelledby="admin-orders-detail-title">
-          <h3 id="admin-orders-detail-title">Pedido {selected.folio}</h3>
-          <dl>
-            <div><dt>Estado</dt><dd>{STATUS_LABEL[selected.status]}</dd></div>
-            <div><dt>Origen</dt><dd>{SOURCE_LABEL[selected.source]}</dd></div>
-            <div><dt>Pago</dt><dd>{METHOD_LABEL[selected.paymentMethod]}</dd></div>
-            <div><dt>Total</dt><dd>{formatMxnCents(selected.totalCents)}</dd></div>
-            <div><dt>Creada</dt><dd>{dateTimeLabel(selected.createdAt)}</dd></div>
-            <div><dt>Pagada</dt><dd>{selected.paidAt === null ? '—' : dateTimeLabel(selected.paidAt)}</dd></div>
-            <div><dt>Lista</dt><dd>{selected.readyAt === null ? '—' : dateTimeLabel(selected.readyAt)}</dd></div>
-            <div>
-              <dt>Cliente</dt>
-              <dd>
-                {selected.customerId !== null
-                  ? `Cliente #${selected.customerId}`
-                  : selected.guestName !== null
-                    ? `Invitado: ${selected.guestName}`
-                    : 'Sin cliente'}
-              </dd>
-            </div>
-          </dl>
-          <h4>Productos</h4>
-          <ul>
-            {selected.items.map((item) => (
-              <li key={item.id}>
-                <strong>{item.quantity} × {item.productName}</strong>
-                <span>{formatMxnCents(item.lineTotalCents)}</span>
-                {item.options.length > 0 && (
-                  <ul>
-                    {item.options.map((option) => (
-                      <li key={`${item.id}-${option.optionValueId}`}>
-                        {option.groupName}: {option.optionName}
-                        {BigInt(option.surchargeCents) === 0n
-                          ? ''
-                          : ` (+${formatMxnCents(option.surchargeCents)})`}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="admin-orders-ticket-actions">
-            <button type="button" disabled={ticketLoading} onClick={() => { void openTicket(selected); }}>
-              {ticketLoading ? 'Consultando ticket…' : 'Ver ticket'}
-            </button>
-          </div>
-          {ticketError !== null && <p role="alert">{ticketError}</p>}
-          {ticket !== null && (
-            <section className="admin-orders-ticket" aria-labelledby="admin-order-ticket-title">
-              <h4 id="admin-order-ticket-title">Ticket {ticket.saleNumber}</h4>
-              <p className="field-hint">Reimpresión administrativa sin QR de registro.</p>
-              <ProtectedTicket ticket={ticket} showRegistrationQr={false} />
-              <button type="button" className="secondary-button" onClick={() => setTicket(null)}>Cerrar ticket</button>
+      {detailOpen && (
+        <PosDialog
+          titleId="admin-orders-detail-title"
+          title={selected === null ? 'Detalle del pedido' : `Pedido ${selected.folio}`}
+          description="Consulta de solo lectura. No cobra, cancela ni modifica estados."
+          onClose={closeDetail}
+        >
+          {detailLoading && <p role="status">Consultando detalle del pedido…</p>}
+          {detailError !== null && <p role="alert">{detailError}</p>}
+          {selected !== null && (
+            <section className="admin-orders-detail" aria-labelledby="admin-orders-detail-title">
+              <dl>
+                <div><dt>Estado</dt><dd>{STATUS_LABEL[selected.status]}</dd></div>
+                <div><dt>Origen</dt><dd>{SOURCE_LABEL[selected.source]}</dd></div>
+                <div><dt>Pago</dt><dd>{METHOD_LABEL[selected.paymentMethod]}</dd></div>
+                <div><dt>Total</dt><dd>{formatMxnCents(selected.totalCents)}</dd></div>
+                <div><dt>Creada</dt><dd>{dateTimeLabel(selected.createdAt)}</dd></div>
+                <div><dt>Pagada</dt><dd>{selected.paidAt === null ? '—' : dateTimeLabel(selected.paidAt)}</dd></div>
+                <div><dt>Lista</dt><dd>{selected.readyAt === null ? '—' : dateTimeLabel(selected.readyAt)}</dd></div>
+                <div>
+                  <dt>Cliente</dt>
+                  <dd>
+                    {selected.customerId !== null
+                      ? `Cliente #${selected.customerId}`
+                      : selected.guestName !== null
+                        ? `Invitado: ${selected.guestName}`
+                        : 'Sin cliente'}
+                  </dd>
+                </div>
+              </dl>
+              <h4>Productos</h4>
+              <ul>
+                {selected.items.map((item) => (
+                  <li key={item.id}>
+                    <strong>{item.quantity} × {item.productName}</strong>
+                    <span>{formatMxnCents(item.lineTotalCents)}</span>
+                    {item.options.length > 0 && (
+                      <ul>
+                        {item.options.map((option) => (
+                          <li key={`${item.id}-${option.optionValueId}`}>
+                            {option.groupName}: {option.optionName}
+                            {BigInt(option.surchargeCents) === 0n
+                              ? ''
+                              : ` (+${formatMxnCents(option.surchargeCents)})`}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="admin-orders-ticket-actions">
+                <button type="button" disabled={ticketLoading} onClick={() => { void openTicket(selected); }}>
+                  {ticketLoading ? 'Consultando ticket…' : 'Ver ticket'}
+                </button>
+              </div>
+              {ticketError !== null && <p role="alert">{ticketError}</p>}
+              {ticket !== null && (
+                <section className="admin-orders-ticket" aria-labelledby="admin-order-ticket-title">
+                  <h4 id="admin-order-ticket-title">Ticket {ticket.saleNumber}</h4>
+                  <p className="field-hint">Reimpresión administrativa sin QR de registro.</p>
+                  <ProtectedTicket ticket={ticket} showRegistrationQr={false} />
+                  <button type="button" className="secondary-button" onClick={() => setTicket(null)}>Cerrar ticket</button>
+                </section>
+              )}
             </section>
           )}
-        </section>
+        </PosDialog>
       )}
 
       <nav className="kitchen-pagination" aria-label="Páginas del listado de pedidos">

@@ -111,6 +111,12 @@ confirma, POST `/api/v1/orders` existente con nueva Idempotency-Key, método ele
 y solo IDs/cantidad/opciones por línea. Preview no crea orden ni reserva precio;
 la creación revalida todo. [Guía y códigos de avisos](favorites-implementation.md).
 
+QR de cobro propio: POST `/api/v1/customers/me/orders/{id}/cash-qr` con `{}`, sesión
+CLIENTE/propiedad, Origin y CSRF. Solo orden CASH pendiente dentro de su plazo; devuelve
+el mismo QR original o lo emite si falta, sin cobrar ni extender el vencimiento. El
+cliente lo muestra en caja; escanearlo no confirma el pago. Órdenes ajenas, pagadas o
+vencidas devuelven error.
+
 ### Continuidad CUS-01 — OpenAPI 0.9.0
 
 Lecturas propias: GET `/api/v1/customers/me` y GET

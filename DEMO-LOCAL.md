@@ -135,7 +135,7 @@ No cambies `VITE_API_PROXY_ORIGIN` si sigues usando el proxy de Vite. El navegad
 1. Inicia sesión como cliente.
 2. Entra a **Cuenta → Correo de recuperación**.
 3. Escribe el correo verificado en Brevo y guarda.
-4. Abre el enlace recibido; se abre `/cliente/verificar-correo` y el token se borra de la barra de direcciones.
+4. Abre el enlace recibido; verifica el correo y la app te lleva a **Iniciar sesión** con el mensaje del resultado. No inicia sesión automáticamente.
 5. Cierra sesión y entra a **Recuperar NIP**.
 6. Solicita el enlace con el teléfono o número de cliente.
 7. Abre el correo, define un NIP nuevo y confirma.
@@ -158,6 +158,21 @@ El enlace es de un solo uso y vence en 30 minutos. No compartas ni reenvíes los
 9. Al terminar, vuelve al menú con el aviso de registro exitoso o el error devuelto por el backend.
 
 El token es de un solo uso y vence en 24 horas. El prefijo antiguo `cafeteria:register:` se sigue aceptando si se pega manualmente, pero el QR impreso ya no lo usa.
+
+## 6.1. Menú lateral, favoritos e historial del cliente
+
+- El menú lateral reúne **Menú, Cuenta, Carrito, Pedidos anteriores y Favoritos**.
+- En el menú, la categoría **Favoritos** muestra los productos marcados con estrella. Agregar uno no muestra un aviso; solo se informa un error si falla.
+- **Pedidos anteriores** lista artículos, estado de pago y total histórico. **Repetir pedido** llena el carrito con precios vigentes y muestra la nota de que los precios pueden cambiar.
+- **Ver orden** abre un detalle emergente. Si la orden sigue pendiente y es en efectivo, **Mostrar QR de pago** permite que caja lo escanee. Escanearlo no confirma el cobro.
+
+## 6.2. Catálogo y opciones en Administración
+
+- Al crear un producto, la categoría se elige por nombre; la opción **Registrar categoría…** abre el alta sin salir del formulario.
+- Precios y recargos se capturan en **pesos** con teclado decimal. La API recibe centavos exactos.
+- En **Valores de opciones**, el grupo se elige por nombre, se puede registrar uno nuevo y cada valor muestra su grupo asociado.
+- Los grupos nuevos usan recargo **global**, aplicado igual a todos los productos.
+- El detalle de **Administración → Pedidos** se abre en una ventana emergente y conserva **Ver ticket** sin QR de registro.
 
 > Para que el QR funcione desde el iPad, `PUBLIC_FRONTEND_ORIGIN` debe ser la URL pública de ngrok, nunca `localhost`.
 

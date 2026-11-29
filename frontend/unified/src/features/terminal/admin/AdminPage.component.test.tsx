@@ -66,6 +66,25 @@ beforeEach(() => setCsrfToken('admin-test'));
 afterEach(() => invalidateCsrfToken());
 
 describe('administrative workspace (TASK-19)', () => {
+  test('creates a product with a category select and price typed in pesos', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/option-groups', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+      http.get('/api/v1/admin/products', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+      http.post('/api/v1/admin/products', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ data: { id: '8', categoryId: '1', name: 'Latte', description: null, basePriceCents: '6550', imageUrl: null, imagePublicId: null, imageVersion: null, isAvailable: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z', updatedAt: '2026-01-01T12:00:00.000Z' } }, { status: 201 });
+      }),
+    );
+    setup(admin, '/terminal/administracion/catalogo');
+    fireEvent.change(await screen.findByLabelText('Categoría'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Latte' } });
+    fireEvent.change(screen.getByLabelText(/Precio en pesos/), { target: { value: '65.50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(bodies).toEqual([{ name: 'Latte', categoryId: '1', basePriceCents: '6550', description: null, isAvailable: true }]));
+  });
+
   test('shows API product availability and missing-image status without inventing an image or write', async () => {
     const writes: string[] = [];
     server.use(

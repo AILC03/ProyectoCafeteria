@@ -212,9 +212,9 @@ test.describe('TASK-19 administrative workspace', () => {
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'guardado' })).toBeVisible();
     await page.getByRole('link', { name: 'Valores de opciones' }).click();
-    await page.getByRole('textbox', { name: 'ID del grupo de opciones' }).fill('4');
+    await page.getByRole('combobox', { name: 'Grupo de opciones' }).selectOption('4');
     await page.getByRole('textbox', { name: 'Nombre' }).fill('Grande');
-    await page.getByRole('textbox', { name: 'Recargo global en centavos (vacío si es por producto)' }).fill('500');
+    await page.getByLabel(/Recargo en pesos/).fill('5.00');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'guardado' })).toBeVisible();
     expect(writes).toEqual([

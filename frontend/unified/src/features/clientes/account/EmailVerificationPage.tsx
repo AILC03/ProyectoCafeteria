@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/client';
 import { confirmEmail } from './accountApi';
 import { removeHashFromAddressBar, tokenFromHash } from './recoveryLinks';
@@ -14,9 +14,10 @@ function message(error: unknown): string {
   return 'No fue posible verificar el correo. Solicita un enlace nuevo.';
 }
 
+/** Verifies the email token and always lands on login with the result message. */
 export function EmailVerificationPage() {
-  const [status, setStatus] = useState<'working' | 'success' | 'error'>('working');
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [status] = useState<'working' | 'success' | 'error'>('working');
   const started = useRef(false);
 
   useEffect(() => {
@@ -24,45 +25,26 @@ export function EmailVerificationPage() {
     started.current = true;
     const token = tokenFromHash(window.location.hash);
     removeHashFromAddressBar();
+    const result = (next: 'success' | 'error', text: string) => {
+      navigate('/cliente/iniciar-sesion', {
+        replace: true,
+        state: { emailVerification: { status: next, message: text } },
+      });
+    };
     if (token === null) {
-      setStatus('error');
-      setError('El enlace no contiene un código válido. Solicita uno nuevo desde tu cuenta.');
+      result('error', 'El enlace no contiene un código válido. Solicita uno nuevo desde tu cuenta.');
       return;
     }
     void confirmEmail(token)
-      .then(() => setStatus('success'))
-      .catch((reason: unknown) => {
-        setStatus('error');
-        setError(message(reason));
-      });
-  }, []);
+      .then(() => result('success', 'Tu correo quedó verificado. Ya puedes iniciar sesión y usarlo para recuperar tu NIP.'))
+      .catch((reason: unknown) => result('error', message(reason)));
+  }, [navigate]);
 
   return (
     <section className="client-auth" aria-labelledby="page-title">
       <h1 id="page-title">Verificar correo</h1>
       <div className="auth-card">
         {status === 'working' && <p role="status">Verificando tu correo…</p>}
-        {status === 'success' && (
-          <>
-            <h2>Correo verificado</h2>
-            <p role="status">Tu correo quedó verificado. Ya puedes usarlo para recuperar tu NIP.</p>
-            <div className="auth-actions">
-              <Link to="/cliente/cuenta">Ir a mi cuenta</Link>
-              <Link to="/cliente/menu">Volver al menú</Link>
-            </div>
-          </>
-        )}
-        {status === 'error' && (
-          <>
-            <h2>No se pudo verificar</h2>
-            {error !== null && <p role="alert" className="form-alert">{error}</p>}
-            <p>Inicia sesión y solicita un enlace nuevo desde «Correo de recuperación».</p>
-            <div className="auth-actions">
-              <Link to="/cliente/iniciar-sesion">Iniciar sesión</Link>
-              <Link to="/cliente/cuenta">Ir a mi cuenta</Link>
-            </div>
-          </>
-        )}
       </div>
     </section>
   );

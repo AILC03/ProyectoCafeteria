@@ -14,6 +14,8 @@ import { TicketRegistrationPage } from '../features/clientes/registration/Ticket
 import { exitGuestMode, useGuestSession } from '../features/clientes/auth/guestSession';
 import { ClientCatalogPage } from '../features/clientes/catalog/ClientCatalogPage';
 import { ClientAccountPage } from '../features/clientes/account/ClientAccountPage';
+import { ClientOrdersPage } from '../features/clientes/orders/ClientOrdersPage';
+import { ClientFavoritesPage } from '../features/clientes/orders/ClientFavoritesPage';
 import { EmailVerificationPage } from '../features/clientes/account/EmailVerificationPage';
 import { PinRecoveryPage } from '../features/clientes/account/PinRecoveryPage';
 import { ClientLayout } from '../layouts/ClientLayout';
@@ -130,7 +132,11 @@ export const appRoutes: RouteObject[] = [
        { path: 'verificar-correo', element: <EmailVerificationPage /> },
        { path: 'recuperar-nip', element: <PinRecoveryPage /> },
       { element: <ClientPublicGuard />, children: [{ path: 'menu', element: <ClientCatalogPage /> }] },
-       { element: <ClientAccessGuard />, children: [{ path: 'cuenta', element: <ClientAccountPage /> }] },
+       { element: <ClientAccessGuard />, children: [
+         { path: 'cuenta', element: <ClientAccountPage /> },
+         { path: 'pedidos', element: <ClientOrdersPage /> },
+         { path: 'favoritos', element: <ClientFavoritesPage /> },
+       ] },
       { path: '*', element: <section className="status-page status-page-inline" aria-labelledby="page-title"><div className="status-card"><NotFoundContent area="client" /></div></section> },
       ],
     },

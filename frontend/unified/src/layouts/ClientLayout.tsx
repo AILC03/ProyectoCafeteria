@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ActorAreaLink } from '../shared/auth/ActorAreaLink';
 import { useSession, useSessionManager } from '../shared/auth/SessionProvider';
 import { exitGuestMode, useGuestSession } from '../features/clientes/auth/guestSession';
@@ -18,10 +18,14 @@ export function ClientLayout() {
   const manager = useSessionManager();
   const guest = useGuestSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const cart = useClientCart();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const itemCount = cart.items.reduce((total, item) => total + item.quantity, 0);
+
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
   const isCustomer = session.status === 'authenticated'
     && session.actor.accountType === 'CUSTOMER'
@@ -50,12 +54,19 @@ export function ClientLayout() {
     <div className="client-layout">
       <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
       <header className="client-site-header">
+        <button
+          type="button"
+          className="client-menu-toggle"
+          aria-label={menuOpen ? 'Cerrar menú lateral' : 'Abrir menú lateral'}
+          aria-controls="client-side-menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+            <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
         <NavLink to="/cliente/menu" className="client-brand" aria-label="Marca Coffee's POS"><img src="/client/logo.png" alt="" width="144" height="44" /></NavLink>
-        <nav aria-label="Navegación de cliente">
-          <NavLink to="/cliente/menu">Menú</NavLink>
-          <ActorAreaLink destination="client" to="/cliente/iniciar-sesion">Iniciar sesión</ActorAreaLink>
-          <NavLink to="/cliente/cuenta">Cuenta</NavLink>
-        </nav>
         <button
           type="button"
           className="client-cart-button"
@@ -93,6 +104,19 @@ export function ClientLayout() {
 
         {logoutError !== null && <p role="alert" className="form-alert">{logoutError}</p>}
       </header>
+      {menuOpen && <button type="button" className="client-side-menu-backdrop" aria-label="Cerrar menú lateral" onClick={() => setMenuOpen(false)} />}
+      <aside id="client-side-menu" className={menuOpen ? 'client-side-menu client-side-menu-open' : 'client-side-menu'} aria-label="Menú de cliente">
+        <nav aria-label="Navegación de cliente">
+          <NavLink to="/cliente/menu" onClick={() => setMenuOpen(false)}>Menú</NavLink>
+          <NavLink to="/cliente/cuenta" onClick={() => setMenuOpen(false)}>Cuenta</NavLink>
+          <button type="button" className="client-side-menu-cart" onClick={() => { setMenuOpen(false); clientCartStore.open(); }}>
+            Carrito {itemCount > 0 ? `(${itemCount})` : ''}
+          </button>
+          <NavLink to="/cliente/pedidos" onClick={() => setMenuOpen(false)}>Pedidos anteriores</NavLink>
+          <NavLink to="/cliente/favoritos" onClick={() => setMenuOpen(false)}>Favoritos</NavLink>
+          {!isCustomer && <ActorAreaLink destination="client" to="/cliente/iniciar-sesion" onClick={() => setMenuOpen(false)}>Iniciar sesión</ActorAreaLink>}
+        </nav>
+      </aside>
       <main id="main-content" tabIndex={-1}><Outlet /></main>
     </div>
     </ClientCartProvider>

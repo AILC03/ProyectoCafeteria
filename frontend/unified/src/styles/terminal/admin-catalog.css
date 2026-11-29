@@ -36,3 +36,11 @@
 .terminal-layout .admin-collection-products .kitchen-pagination { justify-content: center; }
 .terminal-layout .admin-collection-categories .kitchen-pagination button:disabled,
 .terminal-layout .admin-collection-products .kitchen-pagination button:disabled { background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; }
+
+.terminal-layout .admin-quick-create {
+  display: grid; gap: .6rem; margin: .5rem 0; padding: .8rem;
+  border: 1px solid #dbe3ee; border-radius: .8rem; background: #f8fafc;
+}
+.terminal-layout .admin-quick-create h4 { margin: 0; }
+.terminal-layout .admin-inline-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.terminal-layout .admin-option-group-label { color: #475569; font-size: .85rem; }

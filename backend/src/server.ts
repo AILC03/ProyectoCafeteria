@@ -104,7 +104,11 @@ async function main() {
     registrationService: new CustomerRegistrationService(
       new CustomerRegistrationRepository(database),
     ),
-    customersService: new CustomersService(new CustomersRepository(database)),
+    customersService: new CustomersService(
+      new CustomersRepository(database),
+      undefined,
+      cashQrCipher,
+    ),
     accountsService: authService
       ? new AccountsService(
           new AccountsRepository(database),

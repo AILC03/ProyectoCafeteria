@@ -190,8 +190,9 @@ describe.skipIf(!target)('CUS-01: perfil/historial con HTTP y PostgreSQL aislado
     ] as const)
       await identity(name, role);
     const cashRepository = new CashRepository(db),
-      cipher = new TicketCipher(randomBytes(32).toString('hex'));
-    customers = new CustomersService(new CustomersRepository(db), now);
+      cipher = new TicketCipher(randomBytes(32).toString('hex')),
+      cashQrCipher = new TicketCipher(randomBytes(32).toString('hex'), 'v1', 'cash-payment');
+    customers = new CustomersService(new CustomersRepository(db), now, cashQrCipher);
     tickets = new TicketsService(cashRepository, cipher, now);
     app = createApp({
       authService: auth,
@@ -399,6 +400,23 @@ describe.skipIf(!target)('CUS-01: perfil/historial con HTTP y PostgreSQL aislado
     const detail = await get(`/api/v1/orders/${id}`, who('huge'));
     expect(detail.status).toBe(200);
     expect(detail.body.data.id).toBe(id.toString());
+  });
+  it('QR de cobro propio es estable, exclusivo del cliente y deja de emitirse al pagar', async () => {
+    const order = await newOrder();
+    const first = await post(`/api/v1/customers/me/orders/${order.id}/cash-qr`, {}, who('alice'));
+    expect(first.status).toBe(200);
+    expect(first.body.data.purpose).toBe('CASH_PAYMENT');
+    expect(/^[A-Za-z0-9_-]{43}$/.test(first.body.data.token)).toBe(true);
+    expect(first.body.data.qrPayload).toBe(`cafeteria:cash:${first.body.data.token}`);
+    const again = await post(`/api/v1/customers/me/orders/${order.id}/cash-qr`, {}, who('alice'));
+    expect(again.body.data.token).toBe(first.body.data.token);
+    expect(
+      (await post(`/api/v1/customers/me/orders/${order.id}/cash-qr`, {}, who('bob'))).status,
+    ).toBe(404);
+    await pay(order);
+    expect(
+      (await post(`/api/v1/customers/me/orders/${order.id}/cash-qr`, {}, who('alice'))).status,
+    ).toBe(409);
   });
   it('detalle histórico conserva producto/opciones retirados sin recotizar ni filtrar catálogo', async () => {
     const created = await newOrder(who('bob'), 'CASH', true);

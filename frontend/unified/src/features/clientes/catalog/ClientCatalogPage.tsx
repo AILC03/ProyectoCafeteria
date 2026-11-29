@@ -17,6 +17,7 @@ import {
 } from './ProductCustomizationDialog';
 
 const ALL_CATEGORIES_ID = '__all__';
+const FAVORITES_CATEGORY_ID = '__favorites__';
 
 function isSafeImageUrl(url: string | null): url is string {
   return url !== null && /^https?:\/\//i.test(url);
@@ -55,9 +56,16 @@ export function ClientCatalogPage() {
   useEffect(() => {
     if (customerId === null) { setFavoriteIds(new Set()); return; }
     const controller = new AbortController();
-    void getFavorites(undefined, controller.signal).then((page) => {
-      if (!controller.signal.aborted) setFavoriteIds(new Set(page.data.map((favorite) => favorite.productId)));
-    }).catch(() => { /* the star remains usable; a failed list does not block the catalog */ });
+    void (async () => {
+      const ids = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await getFavorites(cursor, controller.signal);
+        page.data.forEach((favorite) => ids.add(favorite.productId));
+        cursor = page.page.nextCursor ?? undefined;
+      } while (cursor !== undefined && !controller.signal.aborted);
+      if (!controller.signal.aborted) setFavoriteIds(ids);
+    })().catch(() => { /* the star remains usable; a failed list does not block the catalog */ });
     return () => controller.abort();
   }, [customerId, retryCount]);
 
@@ -78,7 +86,6 @@ export function ClientCatalogPage() {
     });
     try {
       await changeFavorite(product.id, adding);
-      setFavoriteNotice(adding ? `${product.name} agregado a favoritos.` : `${product.name} retirado de favoritos.`);
     } catch {
       setFavoriteIds(before);
       setFavoriteNotice('No se pudo actualizar el favorito. Inténtalo de nuevo.');
@@ -112,7 +119,7 @@ export function ClientCatalogPage() {
         setCategories(fetchedCategories);
         setProducts(fetchedProducts);
         setActiveCategoryId((prev) =>
-          prev === ALL_CATEGORIES_ID || fetchedCategories.some((c) => c.id === prev)
+          prev === ALL_CATEGORIES_ID || prev === FAVORITES_CATEGORY_ID || fetchedCategories.some((c) => c.id === prev)
             ? prev
             : ALL_CATEGORIES_ID,
         );
@@ -129,14 +136,15 @@ export function ClientCatalogPage() {
   }, [retryCount]);
 
   const categoryTabs = useMemo(
-    () => [{ id: ALL_CATEGORIES_ID, name: 'Todas' }, ...categories],
+    () => [{ id: ALL_CATEGORIES_ID, name: 'Todas' }, ...categories, { id: FAVORITES_CATEGORY_ID, name: 'Favoritos' }],
     [categories],
   );
 
   const filteredProducts = useMemo(() => {
     if (activeCategoryId === ALL_CATEGORIES_ID) return products;
+    if (activeCategoryId === FAVORITES_CATEGORY_ID) return products.filter((product) => favoriteIds.has(product.id));
     return products.filter((product) => product.categoryId === activeCategoryId);
-  }, [activeCategoryId, products]);
+  }, [activeCategoryId, favoriteIds, products]);
 
   function handleCategoryKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>): void {
     const total = categoryTabs.length;
@@ -218,9 +226,16 @@ export function ClientCatalogPage() {
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="auth-card" role="status">
-              <h2>Sin productos en esta categoría</h2>
-              <p>Prueba seleccionando otra categoría para ver las especialidades disponibles.</p>
+              <h2>{activeCategoryId === FAVORITES_CATEGORY_ID ? 'Sin favoritos' : 'Sin productos en esta categoría'}</h2>
+              <p>{activeCategoryId === FAVORITES_CATEGORY_ID
+                ? customerId === null
+                  ? 'Inicia sesión como cliente para guardar y consultar tus productos favoritos.'
+                  : 'Aún no has marcado productos como favoritos. Usa la estrella en cualquier producto.'
+                : 'Prueba seleccionando otra categoría para ver las especialidades disponibles.'}</p>
               <div className="auth-actions">
+                {activeCategoryId === FAVORITES_CATEGORY_ID && customerId === null && (
+                  <button type="button" onClick={() => navigate('/cliente/iniciar-sesion')}>Iniciar sesión</button>
+                )}
                 <button
                   type="button"
                   className="secondary-button"

@@ -61,3 +61,21 @@ export function formatMxnCents(cents: string | null | undefined): string {
   const groupedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${sign}$${groupedWhole}.${frac}`;
 }
+
+/** Converts a peso amount typed by a person (e.g. "65", "65.5") to exact cents. */
+export function parsePesosToCents(value: string): string | null {
+  const trimmed = value.trim().replace(',', '.');
+  if (!/^(0|[1-9][0-9]{0,5})(\.[0-9]{1,2})?$/.test(trimmed)) return null;
+  const [whole, fraction = ''] = trimmed.split('.');
+  const cents = BigInt(whole!) * 100n + BigInt(fraction.padEnd(2, '0'));
+  return cents <= 9_999_900n ? cents.toString() : null;
+}
+
+/** Converts exact cents to an editable peso amount without a currency symbol. */
+export function centsToPesosInput(cents: string | null | undefined): string {
+  if (cents === null || cents === undefined || !/^(0|[1-9][0-9]*)$/.test(cents)) return '';
+  const value = BigInt(cents);
+  const whole = value / 100n;
+  const fraction = value % 100n;
+  return fraction === 0n ? whole.toString() : `${whole}.${fraction.toString().padStart(2, '0')}`;
+}

@@ -6088,6 +6088,66 @@ paths:
         '429': *a38
         '500': *a39
         '503': *a40
+  /api/v1/customers/me/orders/{id}/cash-qr:
+    post:
+      tags:
+        - Customers
+      operationId: issueOwnCashPaymentQr
+      summary: Mostrar el QR de cobro de una orden propia CASH pendiente
+      description:
+        'Solo CLIENTE propietario, sesión/rol vigentes, Origin y CSRF. Body JSON vacío, sin
+        query. Solo orden propia CASH PENDIENTE_PAGO dentro de su plazo original. Reutiliza el
+        QR emitido al crear la orden; si no existe lo emite sin ampliar el plazo ni cobrar.
+        El QR sólo sirve para que caja lo escanee; no confirma el pago. Órdenes ajenas,
+        pagadas o vencidas devuelven 404/409. No-store/no-referrer.'
+      security: *a41
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+            example: {}
+      responses:
+        '200':
+          description: QR de cobro original emitido o recuperado, sin cobro ni extensión.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CashPaymentQr'
+              example:
+                data:
+                  purpose: CASH_PAYMENT
+                  token: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                  qrPayload: cafeteria:cash:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                  expiresAt: 2026-11-09T12:30:00.000Z
+        '400': *a35
+        '401': *a36
+        '403': *a37
+        '404': *a43
+        '409':
+          description: La orden ya fue pagada, venció o no es cobrable en efectivo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': *a38
+        '500': *a39
+        '503': *a40
   /api/v1/cashier/orders/{id}/cash-qr:
     post:
       tags:

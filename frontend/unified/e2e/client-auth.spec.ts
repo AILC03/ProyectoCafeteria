@@ -145,6 +145,7 @@ test.describe('Client auth and actor isolation', () => {
     await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
     await expect(page.getByText('Sesión: Mariana López')).toBeVisible();
 
+    await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
     await page.getByRole('link', { name: 'Cuenta' }).click();
     await expect(page).toHaveURL(/\/cliente\/cuenta$/);
     await expect(page.getByRole('heading', { name: 'Cuenta' })).toBeVisible();
@@ -153,6 +154,7 @@ test.describe('Client auth and actor isolation', () => {
     await expect(page).toHaveURL(/\/cliente\/iniciar-sesion$/);
     await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
     await page.getByRole('link', { name: 'Cuenta' }).click();
     await expect(page).toHaveURL(/\/cliente\/cuenta$/);
     await expect(page.getByRole('heading', { name: 'Acceso no disponible' })).toBeVisible();
@@ -188,6 +190,7 @@ test.describe('Client auth and actor isolation', () => {
     expect(storedKeys).not.toContain('taffy_is_guest');
     expect(storedKeys).not.toContain('taffy_guest_name');
 
+    await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
     await page.getByRole('link', { name: 'Cuenta' }).click();
     await expect(page.getByRole('heading', { name: 'Acceso no disponible' })).toBeVisible();
 

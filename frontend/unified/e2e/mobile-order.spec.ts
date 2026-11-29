@@ -89,7 +89,9 @@ test('503 never claims payment and SPA navigation retains explicit retry with th
   await page.setViewportSize({ width: 320, height: 700 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await cart.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
   await page.getByRole('link', { name: 'Iniciar sesión' }).click();
+  await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
   await page.getByRole('link', { name: 'Menú' }).click();
   await page.getByRole('button', { name: /Abrir carrito, 1 producto/ }).click();
   await expect(cart.getByRole('button', { name: 'Confirmar pedido y generar QR' })).toBeDisabled();
