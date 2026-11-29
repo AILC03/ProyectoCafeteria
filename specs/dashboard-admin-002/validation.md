@@ -10,7 +10,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-01 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-01/](evidence/da2-01/), pruebas abajo |
 | DA2-02 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-02/](evidence/da2-02/), pruebas abajo |
 | DA2-03 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-03/](evidence/da2-03/), pruebas abajo |
-| DA2-04…DA2-14 | No iniciadas | — | — |
+| DA2-04 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-04/](evidence/da2-04/), pruebas abajo |
+| DA2-05…DA2-14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -231,6 +232,61 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 - Las primitivas aún no se montan en Inicio ni en módulos; su integración corresponde a DA2-05…DA2-12.
 - La verificación axe definitiva sobre estas gráficas ocurre al integrarlas en las superficies reales.
 - Sin conciliación con datos reales.
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-04 — Historial en Ventas administrativas
+
+### Alcance ejecutado
+
+- Nueva página `/terminal/administracion/ventas` con historial paginado, filtros de negocio en America/Tijuana y método de pago.
+- El enlace lateral «Ventas» deja de salir del shell administrativo; `/terminal/historial` conserva su comportamiento y permisos.
+- Una sola tabla paginada (más reciente primero), ticket protegido por fila y exportación CSV completa.
+- No se consulta `/sales/summary` en esta pantalla: los indicadores del resumen pertenecen al contrato administrativo y a DA2-09.
+- Analítica se añade en DA2-05; no se muestra una sección inexistente.
+
+### Archivos
+
+- `frontend/unified/src/features/terminal/admin/sales/AdminSalesPage.tsx` (nuevo) y su prueba de componentes.
+- `frontend/unified/src/features/terminal/admin/AdminPage.tsx` (ruta, sección y enlace).
+- `frontend/unified/src/styles/terminal/admin-sales.css` (nuevo) e import en `TerminalLayout.tsx`.
+- `frontend/unified/e2e/admin-sales.spec.ts` (nuevo).
+- `specs/dashboard-admin-002/evidence/da2-04/` (capturas y spec de captura).
+
+### Criterios cubiertos
+
+- Historial por defecto, `order=desc`, límites UTC de Tijuana y reutilización de `periodQuery`.
+- Cursor opaco enviado sin modificar; cambio de periodo o de tamaño de página reinicia la paginación.
+- Ticket mediante lectura protegida existente; sin POST de cobro ni accesos nuevos.
+- CSV con el rango y método visibles, aviso de que incluye todas las filas.
+- Estados de carga, vacío y error diferenciados; un 500 no se presenta como periodo sin ventas.
+- Foco devuelto al botón del ticket al cerrar.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run lint` | OK |
+| `npm.cmd run test` | **901 pruebas en 66 archivos, todas aprobadas** |
+| `npm.cmd run test -- src/features/terminal/admin` | 574 aprobadas |
+| `npm.cmd run test:e2e -- admin-sales.spec.ts` | 4/4 |
+| `npm.cmd run test:e2e` (suite completa) | **105/105 aprobadas** |
+| `npm.cmd run build` | OK |
+
+### Evidencia visual
+
+- `ventas-1440x900.png`, `ventas-1280x800.png`, `ventas-768x1024.png`, `ventas-390x844.png`, sin overflow global.
+- Se observa que los presets inactivos conservan el relleno azul heredado de `base.css`; se revisará en el pase visual de DA2-09/DA2-13 para no cambiar el dashboard a mitad de la migración.
+
+### Limitaciones
+
+- El detalle de una orden concreta se consulta en Pedidos; no se añadió un deep link por orden en esta tarea.
+- Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación
 

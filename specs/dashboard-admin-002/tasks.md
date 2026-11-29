@@ -1,7 +1,7 @@
 # Tasks — DA-002
 
 - Fecha: 2026-11-28.
-- Estado: **backlog aprobado por el responsable el 2026-11-28**; ejecución autorizada en secuencia, una tarea a la vez. DA2-00 aprobada; DA2-01, DA2-02 y DA2-03 implementadas, las tres con revisión independiente pendiente según [validation.md](validation.md).
+- Estado: **backlog aprobado por el responsable el 2026-11-28**; ejecución autorizada en secuencia, una tarea a la vez. DA2-00 aprobada; DA2-01 a DA2-04 implementadas con revisión independiente pendiente según [validation.md](validation.md).
 - Fuentes: [spec.md](spec.md) y [plan.md](plan.md), aprobados por el responsable en esta conversación.
 - Encargo actual: redactar tareas; no implementar, ejecutar verificaciones de runtime ni crear commits.
 

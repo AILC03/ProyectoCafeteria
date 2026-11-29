@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { centsToPesosInput, formatMxnCents, parsePesosToCents } from '../../../shared/utils/money';
 import { DashboardSummary } from './dashboard/DashboardSummary';
 import { AdminCashPage } from './cash/AdminCashPage';
+import { AdminSalesPage } from './sales/AdminSalesPage';
 import { clearAdminContext } from './navigation/adminSections';
 import { AdminOrdersPage } from './orders/AdminOrdersPage';
 import { AdminCustomersPage } from './customers/AdminCustomersPage';
@@ -439,6 +440,7 @@ export function AdminPage() {
   const section = location.pathname.split('/').filter(Boolean)[2];
   const configuration = section === 'configuracion';
   const cash = section === 'caja';
+  const sales = section === 'ventas';
   const orders = section === 'pedidos';
   const customers = section === 'clientes';
   const kind: AdminKind | 'dashboard' = section === 'catalogo' ? 'products'
@@ -455,7 +457,7 @@ export function AdminPage() {
           <p className="admin-nav-label">Operación</p>
           <ul>
             <li><NavLink end to="/terminal/administracion">Inicio</NavLink></li>
-            <li><NavLink to="/terminal/historial">Ventas</NavLink></li>
+            <li><NavLink to="/terminal/administracion/ventas">Ventas</NavLink></li>
             <li><NavLink to="/terminal/administracion/pedidos">Pedidos</NavLink></li>
             <li><NavLink to="/terminal/administracion/clientes">Clientes</NavLink></li>
             <li><NavLink to="/terminal/administracion/caja">Caja</NavLink></li>
@@ -489,6 +491,8 @@ export function AdminPage() {
         <AdminCustomersPage />
       ) : cash ? (
         <AdminCashPage />
+      ) : sales ? (
+        <AdminSalesPage />
       ) : kind === 'dashboard' ? (
         <DashboardSummary />
       ) : (

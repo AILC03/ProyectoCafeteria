@@ -213,6 +213,31 @@ describe('administrative workspace (TASK-19)', () => {
     confirm.mockRestore();
   });
 
+  test('Ventas abre el historial administrativo dentro del shell', async () => {
+    const salesQueries: URLSearchParams[] = [];
+    setup();
+    server.use(
+      http.get('/api/v1/sales', ({ request }) => {
+        salesQueries.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } });
+      }),
+    );
+    const tabs = await screen.findByRole('navigation', { name: 'Secciones administrativas' });
+    fireEvent.click(within(tabs).getByRole('link', { name: 'Ventas' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Ventas', level: 2 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument();
+    expect(within(tabs).getByRole('link', { name: 'Ventas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await waitFor(() => expect(salesQueries.length).toBeGreaterThan(0));
+    expect(salesQueries.at(-1)!.get('order')).toBe('desc');
+    expect(salesQueries.at(-1)!.get('to')).toMatch(/^2026-11-\d{2}T08:00:00\.000Z$/);
+  });
+
   test('unverifiable success is uncertain and blocks further writes until authoritative reload', async () => {
     let posts = 0;
     server.use(
