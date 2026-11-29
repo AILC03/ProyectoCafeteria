@@ -60,6 +60,13 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     controller.scanCashQr,
   );
   router.get(
+    '/preparation/orders/history',
+    privateCashResponse,
+    signedIn,
+    authorize('PREPARACION', 'CAJERO'),
+    controller.kitchenHistory,
+  );
+  router.get(
     '/preparation/orders',
     noStore,
     signedIn,

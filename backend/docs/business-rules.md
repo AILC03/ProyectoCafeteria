@@ -49,7 +49,7 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 - BR-USR-008: número visible único C000105 independiente del ID interno; NIP como texto para conservar ceros; correo no es identificador de login.
 - BR-USR-009: invitado no tiene fila en users; personal usa username/contraseña; no guardar NIP ni tokens originales en auditoría/logs.
 - BR-ORD-006: cajero puede levantar órdenes directamente y asociar un cliente existente por teléfono/número. Se confirma el nombre y se muestran datos mínimos; asociación posterior al pago solo mediante registro por QR, conforme BR-ORD-008/009.
-- BR-ORD-007: preparación consulta solo EN_PREPARACION; LISTO sale de esa vista y permanece en BD/historial.
+- BR-ORD-007: la cola de preparación consulta solo EN_PREPARACION; LISTO sale de esa vista. Continuidad aprobada por Ángel: cocina puede consultar aparte los pedidos LISTO con readyAt entre ahora menos dos horas y ahora (límites inclusivos), sin modificar estados ni volver a prepararlos.
 - BR-PAY-005: inicialmente tarjeta Stripe en modo prueba, MXN; nunca guardar PAN/CVV. Guardar referencias Checkout/PaymentIntent/Refund.
 - BR-PAY-006: reembolso excepcional conserva cobro y su estado; fallo requiere revisión; no existe módulo general de devoluciones.
 - BR-CASH-003: sin cambio de responsable dentro de sesión; Stripe sin cajero ni sesión de caja.

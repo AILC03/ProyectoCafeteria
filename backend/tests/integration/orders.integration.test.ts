@@ -563,6 +563,53 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     });
     return id;
   }
+  it('historial de cocina limita LISTO a 2h por readyAt, paginado, mínimo y sin escrituras', async () => {
+    const latest = await preparing();
+    const edge = await preparing();
+    const older = await preparing();
+    const future = await preparing();
+    for (const [id, offset] of [
+      [latest, 0],
+      [edge, -7200000],
+      [older, -7200001],
+      [future, 1],
+    ] as const) {
+      await mutation('post', `/api/v1/orders/${id}/ready`, who('prep'), {});
+      await db.order.update({
+        where: { id },
+        data: { readyAt: new Date(now().getTime() + offset) },
+      });
+    }
+    const path = '/api/v1/preparation/orders/history';
+    const fetchHistory = (query = '', actor = who('prep')) =>
+      request(app)
+        .get(path + query)
+        .set('Cookie', actor.cookie);
+    const auditCount = await db.auditEvent.count();
+    const result = await fetchHistory();
+    expect(result.status).toBe(200);
+    conform(path, 'get', 200, result.body);
+    const ids = result.body.data.map((order: { id: string }) => order.id);
+    expect(ids).toContain(latest.toString());
+    expect(ids).toContain(edge.toString());
+    expect(ids).not.toContain(older.toString());
+    expect(ids).not.toContain(future.toString());
+    expect(Object.keys(result.body.data[0]).sort()).toEqual(['folio', 'id', 'items', 'readyAt']);
+    const first = await fetchHistory('?limit=1');
+    expect(first.body.page.nextCursor).toBeTruthy();
+    const second = await fetchHistory(`?limit=1&cursor=${first.body.page.nextCursor}`);
+    expect(second.body.data[0].id).not.toBe(first.body.data[0].id);
+    expect((await fetchHistory('', who('client-one'))).status).toBe(403);
+    for (const query of ['?from=2020-01-01', '?limit=101', '?cursor=***']) {
+      expect((await fetchHistory(query)).status).toBe(400);
+    }
+    expect((await request(app).get(path)).status).toBe(401);
+    expect((await fetchHistory('', who('cashier'))).status).toBe(200);
+    expect((await fetchHistory('', who('admin'))).status).toBe(200);
+    expect(result.headers['cache-control']).toBe('no-store');
+    expect(await db.auditEvent.count()).toBe(auditCount);
+    expect((await get(older.toString(), who('prep'))).status).toBe(404);
+  });
   it('solo EN_PREPARACION se lista; cada rol operativo marca LISTO con actor/fecha', async () => {
     for (const name of ['prep', 'cashier', 'admin']) {
       const id = await preparing();

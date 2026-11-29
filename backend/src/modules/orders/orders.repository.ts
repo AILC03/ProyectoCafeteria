@@ -344,6 +344,36 @@ export class OrdersTransaction {
     }));
   }
 
+  async kitchenHistory(limit: number, now: Date, after?: Position) {
+    const from = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+    const rows = await this.tx.$queryRaw<{ id: bigint; positionTime: string }[]>(Prisma.sql`
+      SELECT id, to_char(ready_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
+      FROM orders WHERE status='LISTO' AND ready_at >= ${from} AND ready_at <= ${now}
+      ${after ? Prisma.sql`AND (ready_at,id)<(${after.createdAt}::timestamptz,${BigInt(after.id)})` : Prisma.empty}
+      ORDER BY ready_at DESC,id DESC LIMIT ${limit + 1}`);
+    return Promise.all(
+      rows.map(async (row) => {
+        const order = await this.get(row.id);
+        if (!order || !order.readyAt) throw new Error('Kitchen history order unavailable');
+        return {
+          position: { id: row.id.toString(), createdAt: row.positionTime },
+          data: {
+            id: order.id,
+            folio: order.folio,
+            readyAt: order.readyAt,
+            items: order.order_item_orderId.map((item) => ({
+              productName: item.productNameSnapshot,
+              quantity: item.quantity,
+              options: item.order_item_option_orderItemId.map((option) => ({
+                groupName: option.groupNameSnapshot,
+                optionName: option.optionNameSnapshot,
+              })),
+            })),
+          },
+        };
+      }),
+    );
+  }
   async preparation(limit: number, after?: Position) {
     const rows = await this.tx.$queryRaw<
       {

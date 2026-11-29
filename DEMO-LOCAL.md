@@ -189,6 +189,14 @@ La cámara solo funciona en contexto seguro: `https://` o `localhost`. El túnel
 
 ## 8. Varios usuarios en la misma computadora
 
+### Historial reciente de cocina
+
+En **Cocina → Pedidos anteriores**, preparación puede consultar folio, artículos,
+opciones y hora de finalización de los pedidos LISTO terminados en las últimas
+dos horas. El periodo se calcula en el servidor desde `readyAt`, no desde la creación.
+La vista es solo de lectura, se actualiza cada minuto y permite actualizar manualmente.
+No reabre pedidos ni ofrece acciones de cobro. **En preparación** conserva la cola actual.
+
 Las pestañas del mismo navegador comparten cookies. Para mostrar cliente, caja, cocina y administración a la vez:
 
 - Crea **perfiles separados de Chrome/Edge**, uno por usuario.

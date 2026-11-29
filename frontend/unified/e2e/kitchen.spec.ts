@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 type Actor = { id: string; name: string; role: string; accountType: string; mustChangePin: boolean };
 type Mode = 'success' | 'empty' | 'paged' | 'conflict' | 'availability' | 'unverifiable' | 'forbidden';
@@ -58,6 +59,11 @@ async function mock(context: BrowserContext, mode: Mode, actor: Actor) {
       return json({}, 200);
     }
 
+    if (path === '/api/v1/preparation/orders/history') return json({
+      data: [{ id: '7', folio: 'A000007', readyAt: new Date().toISOString(), items: [
+        { productName: 'Latte', quantity: 1, options: [{ groupName: 'Tamaño', optionName: 'Grande' }] },
+      ] }], page: { limit: 20, nextCursor: null },
+    });
     if (path === '/api/v1/preparation/orders') {
       const cursor = url.searchParams.get('cursor');
       cursors.push(cursor);
@@ -78,6 +84,28 @@ async function mock(context: BrowserContext, mode: Mode, actor: Actor) {
 }
 
 test.describe('TASK-18 kitchen and availability', () => {
+  test('kitchen history is read-only, keyboard accessible and usable at mobile width', async ({ page, context }, testInfo) => {
+    const api = await mock(context, 'success', preparacion);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/terminal/cocina');
+    const history = page.getByRole('button', { name: 'Pedidos anteriores', exact: true });
+    await history.focus();
+    await history.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Pedidos anteriores' })).toBeVisible();
+    await expect(page.getByText('1 × Latte')).toBeVisible();
+    await expect(page.getByText('Tamaño: Grande')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Marcar.*LISTO/ })).toHaveCount(0);
+    expect(api.mutations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(audit.violations).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('kitchen-history-mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.getByRole('heading', { name: 'Pedidos anteriores' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('kitchen-history-desktop.png'), fullPage: true });
+    await page.getByRole('button', { name: 'En preparación', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Marcar orden A000007 como LISTO' })).toBeVisible();
+  });
   test('lists the queue, rechecks status and marks LISTO by keyboard without other writes', async ({ page, context }) => {
     const api = await mock(context, 'success', preparacion);
     await page.setViewportSize({ width: 320, height: 640 });

@@ -27,6 +27,7 @@ const cursorSchema = z
       'admin-option-groups',
       'admin-option-values',
       'preparation-orders',
+      'kitchen-history',
       'customer-orders',
       'customer-favorites',
       'sales',
@@ -48,6 +49,7 @@ export type CursorScope =
   | 'admin-option-groups'
   | 'admin-option-values'
   | 'preparation-orders'
+  | 'kitchen-history'
   | 'customer-orders'
   | 'customer-favorites'
   | 'sales'

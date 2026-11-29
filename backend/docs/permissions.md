@@ -1,5 +1,13 @@
 # Matriz de permisos vigentes
 
+## Historial reciente de cocina
+
+PREPARACION, CAJERO y ADMINISTRADOR pueden consultar `GET /api/v1/preparation/orders/history`.
+Solo devuelve folio, hora de finalización y artículos/opciones históricos de pedidos LISTO
+terminados en las últimas dos horas según el reloj del servidor. No permite ampliar el
+periodo, cobrar, editar ni reabrir pedidos. No amplía `GET /orders/{id}` para PREPARACION.
+Continuidad autorizada explícitamente por Ángel; la cola EN_PREPARACION se conserva.
+
 ## Continuidad caja — 2026-11-27
 
 La toma de órdenes de caja exige una sesión abierta **del propio empleado**. El

@@ -41,6 +41,19 @@ export function ordersController(service: OrdersService) {
       ),
     );
   };
+  const kitchenHistory: RequestHandler = async (request, response) => {
+    if (
+      request.headers['transfer-encoding'] ||
+      (request.headers['content-length'] && request.headers['content-length'] !== '0')
+    ) {
+      input.emptyInput.parse({ body: true });
+    }
+    response.json(
+      jsonValue(
+        await service.kitchenHistory(principal(response), pageQuerySchema.parse(request.query)),
+      ),
+    );
+  };
   const preparation: RequestHandler = async (request, response) => {
     response.json(
       jsonValue(
@@ -103,6 +116,7 @@ export function ordersController(service: OrdersService) {
     get,
     adminList,
     preparation,
+    kitchenHistory,
     searchCustomer,
     associate,
     ready,

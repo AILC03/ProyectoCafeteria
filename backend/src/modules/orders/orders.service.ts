@@ -272,6 +272,20 @@ export class OrdersService {
       );
     });
   }
+  kitchenHistory(actor: Principal, input: { limit: number; cursor?: string }) {
+    const after = decodeCursor(input.cursor, 'kitchen-history', 'LISTO:2h');
+    return this.repository.transaction(async (tx) => {
+      const now = this.now();
+      const role = await tx.actor(actor, now);
+      if (!staff(role) && role !== 'PREPARACION') throw forbidden();
+      return paginate(
+        await tx.kitchenHistory(input.limit, now, after),
+        input.limit,
+        'kitchen-history',
+        'LISTO:2h',
+      );
+    });
+  }
   preparation(actor: Principal, input: { limit: number; cursor?: string }) {
     const after = decodeCursor(input.cursor, 'preparation-orders', 'EN_PREPARACION');
     return this.repository.transaction(async (tx) => {

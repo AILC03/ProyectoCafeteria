@@ -3943,6 +3943,76 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/preparation/orders/history:
+    get:
+      tags: [Orders]
+      operationId: listKitchenHistory
+      summary: Pedidos LISTO terminados en las últimas dos horas
+      description: >-
+        PREPARACION/CAJERO/ADMINISTRADOR con sesión vigente. Solo lectura. Ventana
+        inclusiva [ahora-2h,ahora] por readyAt, aplicada en backend en cada solicitud.
+        Orden descendente por readyAt e id, cursor independiente con microsegundos.
+        Sin fechas arbitrarias, datos de cuenta, tokens ni acciones de cobro o reapertura.
+        Cache-Control no-store y Referrer-Policy no-referrer. No admite body.
+      security: *a21
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+      responses:
+        '200':
+          description: Historial reciente con snapshots, sin cambios de estado.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, page]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, folio, readyAt, items]
+                      properties:
+                        id: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+                        folio: { type: string }
+                        readyAt: { type: string, format: date-time }
+                        items:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required: [productName, quantity, options]
+                            properties:
+                              productName: { type: string }
+                              quantity: { type: integer, minimum: 1, maximum: 99 }
+                              options:
+                                type: array
+                                items:
+                                  type: object
+                                  additionalProperties: false
+                                  required: [groupName, optionName]
+                                  properties:
+                                    groupName: { type: string }
+                                    optionName: { type: string }
+                  page:
+                    type: object
+                    additionalProperties: false
+                    required: [limit, nextCursor]
+                    properties:
+                      limit: { type: integer, minimum: 1, maximum: 100 }
+                      nextCursor: { type: string, nullable: true }
+        '400':
+          description: Query, body o cursor inválido.
+        '401':
+          description: Sesión ausente o revocada.
+        '403':
+          description: Rol no permitido o cambio de NIP obligatorio.
   /api/v1/preparation/orders:
     get:
       tags:
