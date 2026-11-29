@@ -183,9 +183,9 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
       .getByRole('navigation', { name: 'Secciones de ventas' })
       .getByRole('link', { name: 'Analítica' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
     await page.getByRole('button', { name: 'Día', exact: true }).click();
-    const series = await downloadFromButton(page, 'Descargar series (CSV)');
+    const series = await downloadFromButton(page, 'Descargar serie (CSV)');
     expect(series.filename).toBe('download-sales-series-export.csv');
 
     // Ranking follows metric, direction and top.
@@ -263,7 +263,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
 
     for (const [url, button] of [
       ['/terminal/administracion/ventas', 'Descargar ventas (CSV)'],
-      ['/terminal/administracion/ventas?vista=analitica', 'Descargar series (CSV)'],
+      ['/terminal/administracion/ventas?vista=analitica', 'Descargar serie (CSV)'],
       ['/terminal/administracion/catalogo?vista=ranking', 'Descargar ranking (CSV)'],
       ['/terminal/administracion/catalogo?vista=sin-movimiento', 'Descargar sin movimiento (CSV)'],
       ['/terminal/administracion/categorias?vista=participacion', 'Descargar participación (CSV)'],

@@ -1,25 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { type PeriodRange } from '../dashboard/periods';
-import { useDashboardPeriodFilter } from '../dashboard/periodFilter';
+import { useAdminPeriodUrl } from '../dashboard/useAdminPeriodUrl';
 import { PeriodFilters } from '../dashboard/PeriodFilters';
 import { parseAdminFilters } from '../navigation/adminSections';
 import {
   ADMIN_SECTION_PARAM,
   ADMIN_SPACES,
-  adminSectionHref,
+  buildAdminHref,
   resolveAdminSection,
 } from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
-import { SalesSeries } from '../analytics/SalesSeries';
+import { AdminSalesAnalytics, type SeriesMetric } from './AdminSalesAnalytics';
 import { AdminSalesHistory, type SalesPageLimit } from './AdminSalesHistory';
 
 const VENTAS_SPACE = ADMIN_SPACES.ventas;
-const VENTAS_SECTION_ITEMS = VENTAS_SPACE.sections.map((section) => ({
-  id: section.id,
-  label: section.label,
-  href: adminSectionHref(VENTAS_SPACE, section.id),
-}));
 
 /**
  * Ventas administrativas (DA2-04/05): historial y analítica comparten el mismo
@@ -27,16 +22,8 @@ const VENTAS_SECTION_ITEMS = VENTAS_SPACE.sections.map((section) => ({
  */
 export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const filter = useAdminPeriodUrl(VENTAS_SPACE, now);
   const parsed = parseAdminFilters(searchParams);
-  const initialFilter =
-    parsed.error === null
-      ? {
-          from: parsed.filters.from,
-          to: parsed.filters.to,
-          method: parsed.filters.method ?? ('ALL' as const),
-        }
-      : {};
-  const filter = useDashboardPeriodFilter(now, initialFilter);
   const [limit, setLimit] = useState<SalesPageLimit>(20);
   const resolved = resolveAdminSection(VENTAS_SPACE, searchParams);
   const section = resolved.section;
@@ -47,6 +34,25 @@ export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } 
     next.delete(ADMIN_SECTION_PARAM);
     setSearchParams(next, { replace: true });
   }, [resolved.invalid, searchParams, setSearchParams]);
+
+  const metricFromUrl = parsed.filters.metric;
+  const initialMetric: SeriesMetric =
+    metricFromUrl === 'tickets' || metricFromUrl === 'units' || metricFromUrl === 'amount'
+      ? metricFromUrl
+      : 'amount';
+  const initialGranularity = parsed.filters.granularity ?? 'hour';
+  const filtersForLinks = {
+    from: filter.period.from,
+    to: filter.period.to,
+    ...(filter.method === 'ALL' ? {} : { method: filter.method }),
+    metric: initialMetric,
+    granularity: initialGranularity,
+  };
+  const sectionItems = VENTAS_SPACE.sections.map((item) => ({
+    id: item.id,
+    label: item.label,
+    href: buildAdminHref(VENTAS_SPACE, item.id, filtersForLinks),
+  }));
 
   // Cambiar periodo o método remonta la sección activa: reinicia cursor,
   // detalle de ticket y descarta respuestas anteriores.
@@ -84,12 +90,20 @@ export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } 
 
       <SectionNav
         ariaLabel={VENTAS_SPACE.navLabel}
-        items={VENTAS_SECTION_ITEMS}
+        items={sectionItems}
         activeId={section}
       />
 
       {section === 'analitica' ? (
-        <SalesSeries from={period.from} to={period.to} method={method} />
+        <AdminSalesAnalytics
+          from={period.from}
+          to={period.to}
+          method={method}
+          initialMetric={initialMetric}
+          initialGranularity={initialGranularity}
+          onMetricChange={(next) => filter.setFilters({ metric: next })}
+          onGranularityChange={(next) => filter.setFilters({ granularity: next })}
+        />
       ) : (
         <AdminSalesHistory
           key={filterKey}

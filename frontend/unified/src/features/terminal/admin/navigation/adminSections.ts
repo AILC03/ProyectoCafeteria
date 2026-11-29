@@ -82,13 +82,13 @@ export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
 };
 
 export type AdminMethod = 'CASH' | 'STRIPE';
-export type AdminMetric = 'units' | 'amount';
+export type AdminMetric = 'units' | 'amount' | 'tickets';
 export type AdminRankingDirection = 'top' | 'bottom';
 export type AdminGranularity = 'hour' | 'day';
 export type AdminTop = '5' | '10' | '20';
 
 export const ADMIN_METHODS: readonly AdminMethod[] = ['CASH', 'STRIPE'];
-export const ADMIN_METRICS: readonly AdminMetric[] = ['units', 'amount'];
+export const ADMIN_METRICS: readonly AdminMetric[] = ['units', 'amount', 'tickets'];
 export const ADMIN_DIRECTIONS: readonly AdminRankingDirection[] = ['top', 'bottom'];
 export const ADMIN_GRANULARITIES: readonly AdminGranularity[] = ['hour', 'day'];
 export const ADMIN_TOPS: readonly AdminTop[] = ['5', '10', '20'];

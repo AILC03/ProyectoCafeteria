@@ -167,11 +167,21 @@ test.describe('DA2-04 Ventas administrativas', () => {
     const state = await mock(context);
     await page.goto('/terminal/administracion/ventas?vista=analitica');
 
-    await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
-    await expect(page.locator('.dashboard-series-chart')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
+    await expect(page.locator('.admin-chart-line-path')).toBeVisible();
     expect(state.seriesQueries[0]!.get('granularity')).toBe('hour');
     expect(state.salesQueries).toEqual([]);
-    await expect(page.getByRole('table', { name: /Series de ventas por/ })).toBeVisible();
+    await page.locator('details.admin-chart-data').first().evaluate((element: HTMLDetailsElement) => {
+      element.open = true;
+    });
+    await expect(
+      page.getByRole('table', { name: /Serie de ventas del periodo — datos exactos/ }),
+    ).toBeVisible();
+
+    const queriesBeforeMetric = state.seriesQueries.length;
+    await page.getByLabel('Métrica').selectOption('tickets');
+    await page.waitForTimeout(200);
+    expect(state.seriesQueries.length).toBe(queriesBeforeMetric);
 
     await page.getByRole('button', { name: 'Día', exact: true }).click();
     await expect.poll(() => state.seriesQueries.at(-1)!.get('granularity')).toBe('day');
@@ -195,7 +205,7 @@ test.describe('DA2-04 Ventas administrativas', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mock(context);
     await page.goto('/terminal/administracion/ventas?vista=analitica');
-    await expect(page.locator('.dashboard-series-chart')).toBeVisible();
+    await expect(page.locator('.admin-chart-line-wrap')).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

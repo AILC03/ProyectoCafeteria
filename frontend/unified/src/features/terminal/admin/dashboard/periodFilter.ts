@@ -29,6 +29,8 @@ export type DashboardPeriodFilter = {
   changeCustomEnd: (value: string) => void;
   /** Devuelve `false` sin cambiar el periodo si el rango no es válido. */
   applyCustom: () => boolean;
+  /** Aplica un periodo ya validado procedente de la URL (Atrás/Adelante, enlace). */
+  hydrate: (next: InitialDashboardFilter) => void;
 };
 
 /**
@@ -87,6 +89,20 @@ export function useDashboardPeriodFilter(
     }
   }
 
+  function hydrate(next: InitialDashboardFilter): void {
+    setFilterError(null);
+    if (next.from !== undefined && next.to !== undefined) {
+      try {
+        setPeriod(periodRangeFromInstants(next.from, next.to));
+      } catch {
+        setPeriod(defaultPeriod(now()));
+      }
+    } else {
+      setPeriod(defaultPeriod(now()));
+    }
+    setMethod(next.method ?? 'ALL');
+  }
+
   return {
     period,
     method,
@@ -98,5 +114,6 @@ export function useDashboardPeriodFilter(
     changeCustomStart,
     changeCustomEnd,
     applyCustom,
+    hydrate,
   };
 }

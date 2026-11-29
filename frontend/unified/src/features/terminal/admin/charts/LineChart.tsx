@@ -7,6 +7,8 @@ const HEIGHT = 240;
 export type LinePoint = {
   label: string;
   value: string;
+  /** Nota exacta del intervalo (parcial, hora repetida, etc.). */
+  note?: string;
 };
 
 /**
@@ -39,6 +41,7 @@ export function LineChart({
   const summary = empty
     ? `${title}: sin valores en el periodo.`
     : `${title}: ${points.length} intervalos; máximo ${formatValue(max)}; unidad ${valueLabel}.`;
+  const hasNotes = points.some((point) => point.note !== undefined);
 
   return (
     <ChartFrame
@@ -52,6 +55,7 @@ export function LineChart({
             <tr>
               <th scope="col">Intervalo</th>
               <th scope="col">{valueLabel}</th>
+              {hasNotes && <th scope="col">Nota</th>}
             </tr>
           </thead>
           <tbody>
@@ -59,6 +63,7 @@ export function LineChart({
               <tr key={`${point.label}-${index}`}>
                 <th scope="row">{point.label}</th>
                 <td>{formatValue(point.value)}</td>
+                {hasNotes && <td>{point.note ?? 'Completo'}</td>}
               </tr>
             ))}
           </tbody>

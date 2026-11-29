@@ -191,7 +191,7 @@ describe('Administración → Ventas', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Series de ventas' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Serie de ventas' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Secciones de ventas' });
     expect(within(nav).getByRole('link', { name: 'Analítica' })).toHaveAttribute(
       'aria-current',
@@ -199,6 +199,34 @@ describe('Administración → Ventas', () => {
     );
     expect(seriesCalls.length).toBeGreaterThan(0);
     expect(salesCalls).toEqual([]);
+  });
+
+  test('Analítica hidrata métrica y granularidad desde la URL', async () => {
+    const seriesCalls: URLSearchParams[] = [];
+    server.use(
+      http.get('/api/v1/admin/dashboard/sales-series', ({ request }) => {
+        seriesCalls.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: salesSeriesForUrl(request.url) });
+      }),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={[
+          '/terminal/administracion/ventas?vista=analitica&metric=tickets&granularity=day',
+        ]}
+      >
+        <AdminSalesPage now={fixedNow} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Serie de ventas' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Métrica')).toHaveValue('tickets');
+    expect(screen.getByRole('button', { name: 'Día' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await waitFor(() => expect(seriesCalls.at(-1)!.get('granularity')).toBe('day'));
+    expect(seriesCalls.every((query) => query.get('granularity') === 'day')).toBe(true);
   });
 
   test('una sección desconocida vuelve al Historial sin mostrar Analítica', async () => {
@@ -215,7 +243,7 @@ describe('Administración → Ventas', () => {
     expect(
       await screen.findByText('No hay ventas en el periodo seleccionado.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Series de ventas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Serie de ventas' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute(
       'aria-current',
       'page',
