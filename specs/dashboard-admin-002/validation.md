@@ -9,7 +9,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-00 | **Aprobada por el responsable el 2026-11-28**; revisión independiente pendiente | 2026-11-28 | [evidence/reference.md](evidence/reference.md), `evidence/baseline/*.png` |
 | DA2-01 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-01/](evidence/da2-01/), pruebas abajo |
 | DA2-02 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-02/](evidence/da2-02/), pruebas abajo |
-| DA2-03…DA2-14 | No iniciadas | — | — |
+| DA2-03 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-03/](evidence/da2-03/), pruebas abajo |
+| DA2-04…DA2-14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -182,5 +183,58 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 
 - Revisión técnica independiente: **pendiente**.
 - Revisión visual independiente del bloque: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-03 — Primitivas gráficas exactas y accesibles
+
+### Alcance ejecutado
+
+- `exactScale`: escalado con cadenas enteras y `BigInt`; nunca convierte importes o IDs completos a `Number`.
+- `ChartFrame`: título, descripción, resumen para lectores de pantalla y datos exactos plegados en tabla.
+- `LineChart`, `BarChart`, `ColumnChart` y `DonutChart` como presentación pura, sin consultas ni cálculo de negocio.
+- Sin dependencias nuevas: línea y dona en SVG; barras y columnas en CSS.
+
+### Archivos
+
+- `frontend/unified/src/features/terminal/admin/charts/`: `exactScale.ts`, `ChartFrame.tsx`, `LineChart.tsx`, `BarChart.tsx`, `ColumnChart.tsx`, `DonutChart.tsx` y sus pruebas.
+- `frontend/unified/src/styles/terminal/admin-charts.css` (nuevo) e import en `TerminalLayout.tsx`.
+- `specs/dashboard-admin-002/evidence/da2-03/`: capturas, spec de captura y `ChartsPreview.tsx.txt` (harness retirado del producto).
+
+### Decisiones de implementación
+
+- Barras y columnas parten de cero; el piso de visibilidad de 2 px/2 % solo aplica a magnitudes no nulas y no altera el valor mostrado.
+- La dona calcula fronteras acumuladas con enteros y el último segmento absorbe el residuo, de modo que la suma es exactamente la circunferencia y no quedan huecos.
+- Un solo punto se dibuja como marcador; cero y base cero muestran estado vacío, no una dona o línea ficticia.
+- El orden de los elementos es el recibido; las primitivas no reordenan ni agrupan categorías.
+- Los datos exactos viven en `<details>` con tabla y no requieren una segunda consulta.
+
+### Comandos ejecutados y resultados reales
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run lint` | OK |
+| `npm.cmd run test` | **894 pruebas en 65 archivos, todas aprobadas** |
+| `npm.cmd run test -- src/features/terminal/admin/charts` | 21 aprobadas |
+| `npm.cmd run test:e2e` (captura del harness) | 4/4 (3 viewports + estado vacío) |
+| `npm.cmd run test:e2e` (navegación + ranking + admin) | 22/22 |
+| `npm.cmd run build` | OK |
+
+### Evidencia visual
+
+- `charts-1440x900.png`, `charts-768x1024.png`, `charts-390x844.png`: seis gráficas con datos simulados; sin overflow horizontal medido en el harness.
+- `charts-vacio-1440x900.png`: estado vacío y «Ver datos».
+- La ruta de inspección `/terminal/administracion/__graficas` **se retiró**; el harness queda archivado como texto y no forma parte del build.
+
+### Limitaciones
+
+- Las primitivas aún no se montan en Inicio ni en módulos; su integración corresponde a DA2-05…DA2-12.
+- La verificación axe definitiva sobre estas gráficas ocurre al integrarlas en las superficies reales.
+- Sin conciliación con datos reales.
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
 - Aceptación humana: **pendiente**.
 

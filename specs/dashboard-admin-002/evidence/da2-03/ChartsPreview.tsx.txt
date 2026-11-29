@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { BarChart } from '../BarChart';
+import { ColumnChart } from '../ColumnChart';
+import { DonutChart } from '../DonutChart';
+import { LineChart } from '../LineChart';
+import { formatMxnCents } from '../../../../../shared/utils/money';
+
+/**
+ * TEMPORAL — vista de inspección visual de las primitivas (DA2-03).
+ * No es producto: se retira al cerrar la captura de evidencia.
+ */
+export function ChartsPreview() {
+  const [state, setState] = useState<'ok' | 'zero'>('ok');
+  const zero = state === 'zero';
+  const money = (value: string) => formatMxnCents(value);
+
+  return (
+    <section className="terminal-admin" aria-labelledby="preview-title" style={{ display: 'block' }}>
+      <h1 id="preview-title">Gráficas administrativas</h1>
+      <p>
+        <button type="button" onClick={() => setState(zero ? 'ok' : 'zero')}>
+          {zero ? 'Ver datos de ejemplo' : 'Ver estado vacío'}
+        </button>
+      </p>
+      <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
+        <LineChart
+          title="Comportamiento de ventas"
+          description="Importe bruto por intervalo. Referencia simulada."
+          valueLabel="Importe bruto"
+          formatValue={money}
+          points={
+            zero
+              ? [
+                  { label: '08:00', value: '0' },
+                  { label: '09:00', value: '0' },
+                  { label: '10:00', value: '0' },
+                ]
+              : [
+                  { label: '08:00', value: '12000' },
+                  { label: '09:00', value: '32000' },
+                  { label: '10:00', value: '21000' },
+                  { label: '11:00', value: '48000' },
+                  { label: '12:00', value: '39000' },
+                ]
+          }
+        />
+        <DonutChart
+          title="Métodos de pago"
+          description="Participación por importe."
+          valueLabel="Importe"
+          formatValue={money}
+          centerLabel={zero ? '$0.00' : '$1,250.00'}
+          items={
+            zero
+              ? [
+                  { label: 'Efectivo', value: '0', sharePercent: '0.00' },
+                  { label: 'Tarjeta registrada', value: '0', sharePercent: '0.00' },
+                ]
+              : [
+                  { label: 'Efectivo', value: '83000', sharePercent: '66.40' },
+                  { label: 'Tarjeta registrada', value: '42000', sharePercent: '33.60' },
+                ]
+          }
+        />
+        <BarChart
+          title="Productos más vendidos"
+          description="Top 5 por unidades. Nombre completo conservado."
+          valueLabel="Unidades"
+          formatValue={(value) => value}
+          items={
+            zero
+              ? [{ label: 'Sin ventas', value: '0' }]
+              : [
+                  { label: 'Americano Clásico', value: '12' },
+                  { label: 'Flat White de Especialidad Tostado Medio Origen Único Chiapas', value: '9' },
+                  { label: 'Latte Frío', value: '7' },
+                  { label: 'Croissant de Mantequilla', value: '3' },
+                  { label: 'Espresso Tónico', value: '1' },
+                ]
+          }
+        />
+        <ColumnChart
+          title="Tickets por intervalo"
+          description="Tickets pagados por hora."
+          valueLabel="Tickets"
+          formatValue={(value) => value}
+          items={
+            zero
+              ? [{ label: '08', value: '0' }]
+              : [
+                  { label: '08', value: '1' },
+                  { label: '09', value: '3' },
+                  { label: '10', value: '2' },
+                  { label: '11', value: '5' },
+                  { label: '12', value: '4' },
+                  { label: '13', value: '2' },
+                ]
+          }
+        />
+        <BarChart
+          title="Participación por categorías"
+          description="Importe bruto por categoría vigente."
+          valueLabel="Importe"
+          formatValue={money}
+          items={
+            zero
+              ? [{ label: 'Cafés', value: '0' }]
+              : [
+                  { label: 'Cafés', value: '26000', caption: 'Activa' },
+                  { label: 'Panadería', value: '7500', caption: 'Inactiva' },
+                  { label: 'Bebidas frías', value: '2500', caption: 'Activa' },
+                ]
+          }
+        />
+        <LineChart
+          title="Ventas del periodo"
+          description="Un solo bloque: se dibuja un marcador."
+          valueLabel="Importe"
+          formatValue={money}
+          points={[{ label: 'Hoy', value: '8850' }]}
+        />
+      </div>
+    </section>
+  );
+}
