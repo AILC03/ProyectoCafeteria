@@ -13,7 +13,8 @@ Registro de decisiones, evidencia, revisiones y pendientes de la spec [DA-002](s
 | DA2-04 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-04/](evidence/da2-04/), pruebas abajo |
 | DA2-05 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-05/](evidence/da2-05/), pruebas abajo |
 | DA2-06 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-06/](evidence/da2-06/), pruebas abajo |
-| DA2-07…DA2-14 | No iniciadas | — | — |
+| DA2-07 | Implementada; revisión independiente pendiente | 2026-11-28 | [evidence/da2-07/](evidence/da2-07/), pruebas abajo |
+| DA2-08…DA2-14 | No iniciadas | — | — |
 
 ## DA2-00 — Referencia visual y escenarios
 
@@ -383,6 +384,44 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 
 - Capturas de catálogo y ranking a 1440 y 390 px, sin overflow. En la captura de 390 se ocultó el enlace «Saltar al contenido» solo para la imagen (artefacto de `position: fixed` en capturas de página completa); no se cambió su comportamiento.
 - Las gráficas de ranking llegan en DA2-11 (Inicio); esta tarea conserva tabla, métricas y CSV existentes.
+- Sin conciliación con API real ni Electron (DA2-14).
+
+### Revisión y aceptación
+
+- Revisión técnica independiente: **pendiente**.
+- Revisión visual independiente: **pendiente**.
+- Aceptación humana: **pendiente**.
+
+## DA2-07 — Catálogo y Participación en Categorías
+
+### Alcance ejecutado
+
+- `AdminCategoriesPage` envuelve el CRUD existente y añade la sección `Participación` con el selector compartido.
+- Los filtros de periodo/método solo se muestran en Participación; el catálogo no se filtra por ellos.
+- Una sola consulta de participación alimenta gráfica, métricas y tabla; el catálogo no se consulta en esa sección.
+- Se añadió el `h2` «Análisis de categorías» para evitar el salto de jerarquía detectado en axe.
+
+### Archivos
+
+- `admin/categories/AdminCategoriesPage.tsx` + prueba.
+- `admin/AdminPage.tsx` (rama de categorías), `admin/navigation/adminSections.ts` (espacio `categorias`).
+- `styles/terminal/admin-categories.css` e import.
+- `e2e/admin-categories.spec.ts` y evidencia en `evidence/da2-07/`.
+
+### Comandos ejecutados
+
+| Comando | Resultado |
+| --- | --- |
+| `typecheck` / `lint` | OK |
+| `test` | **918 pruebas en 69 archivos** |
+| `test:e2e -- admin-categories.spec.ts` | 3/3 |
+| `test:e2e` (completa) | **114/114** |
+| `build` | OK |
+
+### Evidencia y limitaciones
+
+- Capturas de catálogo y participación a 1440 y 390 px, sin overflow.
+- La dona de participación llega en DA2-12; aquí se conserva la representación y tabla existentes con CSV.
 - Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación
