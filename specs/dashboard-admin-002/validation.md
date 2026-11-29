@@ -306,26 +306,27 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 ### Alcance ejecutado
 
 - `Ventas` pasa a tener secciones `Historial` y `Analítica` (enlaces con `aria-current`).
-- El periodo y método se comparten entre secciones; cambiar filtros remonta solo la sección activa y reinicia cursor/ticket.
-- Analítica consulta `/admin/dashboard/sales-series` con métrica (importe, tickets, unidades) y granularidad hora/día; la tabla exacta vive en «Ver datos».
+- El periodo y método se comparten entre secciones; cambiar filtros remonta solo la sección activa y reinicia cursor/ticket. La sección y los filtros se reflejan en la URL.
+- Analítica monta `AdminSalesAnalytics` y consulta `/admin/dashboard/sales-series` con selector de métrica (importe, tickets, unidades) y granularidad hora/día; la tabla exacta vive en «Ver datos».
 - Historial sigue disponible sin consultar la serie; Analítica no consulta `/sales`.
 - Solo se consulta la sección montada; no hay prefetch ni polling.
 
 ### Archivos
 
-- `admin/sales/AdminSalesPage.tsx` (shell con filtros y selector), `AdminSalesHistory.tsx` (extraído), `AdminSalesAnalytics.tsx` (nuevo).
-- `admin/navigation/adminSections.ts`: espacio `ventas` con sus dos secciones.
-- `admin/analytics/seriesApi.ts`: `MAX_HOUR_SERIES_MS` y `hourSeriesAllowed` exportados para no duplicar el límite; `SalesSeries.tsx` los reutiliza sin cambio de comportamiento.
-- Pruebas: `AdminSalesAnalytics.component.test.tsx` y nuevos casos en `AdminSalesPage.component.test.tsx`; E2E ampliado en `admin-sales.spec.ts`.
+- `admin/sales/AdminSalesPage.tsx` (shell con filtros y selector), `AdminSalesHistory.tsx` (extraído), `AdminSalesAnalytics.tsx` (montado en la sección Analítica).
+- `admin/navigation/adminSections.ts`: espacio `ventas` con sus dos secciones y filtros de módulo.
+- `admin/analytics/seriesApi.ts`: `MAX_HOUR_SERIES_MS` y `hourSeriesAllowed`; `seriesCount.ts` y `seriesDisplay.ts` conservan conteo exacto y etiquetas/notas de intervalo.
+- El componente legado `analytics/SalesSeries.tsx` se retiró al quedar sin montaje; su cobertura de formato se trasladó a `seriesCount.unit.test.ts`.
+- Pruebas: `AdminSalesAnalytics.component.test.tsx` y nuevos casos en `AdminSalesPage.component.test.tsx`; E2E en `admin-sales.spec.ts` y `dashboard-series.spec.ts`.
 - Evidencia: `evidence/da2-05/`.
 
 ### Criterios cubiertos
 
 - Selector de métrica y Hora/Día según el máximo de 31 días; fallback diario explicado y Hora deshabilitada.
-- Etiquetas horarias conservan el offset para distinguir horas repetidas en el cambio de horario.
-- Datos exactos plegados con una fila por intervalo; sin segunda consulta.
+- Etiquetas horarias conservan el offset explícito para distinguir horas repetidas; los datos plegados marcan cobertura parcial, hora repetida y cambio de horario.
+- Datos exactos plegados con una fila por intervalo; sin segunda consulta al cambiar métrica.
 - Error de serie recuperable (no se muestra como cero) y carga independiente.
-- Filtros compartidos: cambiar método en Analítica y volver a Historial conserva el método.
+- Filtros compartidos: cambiar método en Analítica y volver a Historial conserva el método; la URL también conserva métrica y granularidad.
 - Sin escrituras durante la consulta del ticket ni la exportación.
 
 ### Comandos ejecutados y resultados reales
@@ -334,10 +335,8 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 | --- | --- |
 | `npm.cmd run typecheck` | OK |
 | `npm.cmd run lint` | OK |
-| `npm.cmd run test` | **909 pruebas en 67 archivos, todas aprobadas** |
-| `npm.cmd run test -- src/features/terminal/admin/sales` | 14 aprobadas |
-| `npm.cmd run test:e2e -- admin-sales.spec.ts` | 6/6 |
-| `npm.cmd run test:e2e` (suite completa) | **107/107 aprobadas** |
+| `npm.cmd run test` | **895 pruebas en 70 archivos, todas aprobadas** |
+| `npm.cmd run test:e2e` (suite completa) | **124/124 aprobadas** |
 | `npm.cmd run build` | OK |
 
 ### Evidencia visual
@@ -501,7 +500,7 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 ### Evidencia y limitaciones
 
 - Capturas a 1440, 1280, 768 y 390 px; sin overflow global. Altura de Inicio ≈1 500 px a 1440 (antes 4 940).
-- `AdminSalesAnalytics` no se montó en Ventas porque `SalesSeries` conserva la cobertura de aceptación existente; queda disponible para la vista de Inicio de DA2-10.
+- En la ejecución original de DA2-09 se conservó `SalesSeries` en Ventas; la corrección de bloqueos posterior monta `AdminSalesAnalytics` y retira el componente legado. Ver «Corrección de bloqueos de la revisión independiente».
 - Sin conciliación con API real ni Electron (DA2-14).
 
 ### Revisión y aceptación
@@ -556,6 +555,7 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 - Ejecución completa de tipos, lint, pruebas, E2E y build sobre la rama.
 - Matriz RF/CA → evidencia en [evidence/da2-13/verification.md](evidence/da2-13/verification.md).
 - Correcciones aplicadas dentro del alcance: contraste de la dona, jerarquía de encabezados en Productos/Categorías y etiquetas de columna con muchos intervalos.
+- La matriz se corrigió para no atribuir cobertura inexistente: RF-05 exige el selector montado en Analítica y RF-13 exige enlaces con métrica/top/dirección y persistencia en URL, todos verificados tras la corrección de bloqueos.
 
 ### Comandos ejecutados
 
@@ -563,8 +563,8 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 | --- | --- |
 | `typecheck` | OK |
 | `lint` | OK |
-| `test` | **907 pruebas en 70 archivos** |
-| `test:e2e` | **122 pruebas** |
+| `test` | **895 pruebas en 70 archivos** |
+| `test:e2e` | **124 pruebas** |
 | `build` | OK |
 
 ### Limitaciones
@@ -577,7 +577,55 @@ Dimensiones idénticas en los cuatro viewports; inspección visual del bloque de
 
 El responsable revisó las capturas de `evidence/` (baseline, selector, gráficas, Ventas, Productos, Categorías, Caja, Inicio y las tres vistas) y las aprobó como correctas («muy bien»). Esta aceptación cubre **solo la evidencia visual simulada**, no la conciliación con API real ni los hallazgos de la revisión técnica independiente.
 
-**La revisión independiente posterior identificó bloqueos** (Analítica sin selector de métrica, filtros no persistidos en URL, enlaces de detalle ausentes en las vistas de Inicio, horas repetidas/parciales no distinguidas y documentación que sobrestima cobertura). Esos bloqueos deben corregirse antes de DA2-14 y antes de declarar aceptada la entrega.
+**La revisión independiente posterior identificó bloqueos** (Analítica sin selector de métrica, filtros no persistidos en URL, enlaces de detalle ausentes en las vistas de Inicio, horas repetidas/parciales no distinguidas y documentación que sobrestima cobertura). Esos bloqueos se corrigieron el 2026-11-28; el detalle y la verificación están en la sección siguiente. No se declara aceptada la entrega.
+
+## Corrección de bloqueos de la revisión independiente (2026-11-28)
+
+Los cinco bloqueos señalados antes de DA2-14 se corrigieron con cambios acotados y verificación completa. No se declara aceptación final ni conciliación live.
+
+### B1 — Analítica sin selector
+
+- `AdminSalesPage` monta `AdminSalesAnalytics` en la sección Analítica; retira el montaje de `analytics/SalesSeries`.
+- `SalesSeries.tsx` y su prueba de componente se retiraron. `formatSeriesCount` se movió a `analytics/seriesCount.ts` (con prueba unitaria) y las etiquetas/notas de intervalo a `analytics/seriesDisplay.ts`.
+- `AdminSalesAnalytics` expone importe/tickets/unidades y hora/día; concentra el conteo exacto con BigInt y marca parcial, hora repetida y cambio de horario en la tabla plegada.
+- `dashboard-series.spec.ts` y `admin-sales.spec.ts` se ajustaron al encabezado «Serie de ventas», tabla dentro de «Ver datos» y etiquetas con offset explícito.
+
+### B2 — Filtros y contexto en URL
+
+- Nuevo `dashboard/useAdminPeriodUrl.ts`: escribe `from`, `to` y `method` con `setSearchParams(..., { replace: true })` y rehidrata desde la URL en recarga y Atrás/Adelante.
+- Inicio, Ventas, Productos y Categorías usan el mismo hook; los selectores de sección conservan los filtros y el contexto de sesión se recuerda/lee al volver por el menú.
+- Inicio normaliza `vista` inválida sin bucles y el hook ignora rangos inválidos.
+- Pruebas: componente de Inicio/Productos/Categorías/Ventas y E2E de recarga, Atrás/Adelante y enlace con filtros en `admin-home-views.spec.ts`.
+
+### B3 — Enlaces de detalle en las vistas
+
+- Ventas, Productos y Categorías de Inicio añaden enlaces con `buildAdminHref` que incluyen periodo, método, métrica, top y dirección según la gráfica.
+- Los módulos leen esa selección desde la URL: Analítica (métrica/granularidad), Ranking (métrica/dirección/top) y Participación (métrica); sus cambios también se reflejan en la URL.
+- Pruebas: `HomeViews.component.test.tsx`, `DashboardSummary.component.test.tsx`, casos de URL en páginas de módulo y E2E del enlace de detalle.
+
+### B4 — DST y parciales
+
+- `seriesDisplay.ts` genera etiquetas horarias con offset explícito y notas por intervalo.
+- Inicio (Resumen y vista Ventas) usa esas etiquetas y notas; una hora repetida se distingue por `UTC-07:00`/`UTC-08:00` y un intervalo recortado se marca «Parcial».
+- Pruebas: caso de hora repetida y cobertura parcial en `HomeViews.component.test.tsx`; `LineChart` admite columna de nota sin alterar las gráficas sin notas.
+
+### B5 — Documentación
+
+- Esta sección, la DA2-05 y la matriz de [evidence/da2-13/verification.md](evidence/da2-13/verification.md) se corrigieron para describir solo cobertura ejecutada.
+- `git diff --check` desde la raíz queda limpio (solo avisos de conversión LF/CRLF de Git).
+
+### Verificación de la corrección
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd run typecheck` | OK |
+| `npm.cmd run lint` | OK |
+| `npm.cmd run test` | **895 pruebas en 70 archivos** |
+| `npm.cmd run test:e2e` | **124 pruebas, todas aprobadas** |
+| `npm.cmd run build` | OK |
+| `git diff --check` | OK |
+
+Sigue **pendiente** la revisión independiente formal, la aceptación visual humana de esta corrección y la conciliación live/Electron de DA2-14.
 
 ### Revisión y aceptación
 
