@@ -4,7 +4,7 @@ import {
   getDashboardSummary,
   type DashboardSummary as DashboardSummaryData,
 } from './summaryApi';
-import { useDashboardPeriodFilter } from './periodFilter';
+import { useAdminPeriodUrl } from './useAdminPeriodUrl';
 import { PeriodFilters } from './PeriodFilters';
 import { SummaryCards } from './SummaryCards';
 import { HomeCharts } from './HomeCharts';
@@ -12,11 +12,15 @@ import { HomeSalesView } from './HomeSalesView';
 import { HomeProductsView } from './HomeProductsView';
 import { HomeCategoriesView } from './HomeCategoriesView';
 import { useSearchParams } from 'react-router-dom';
-import { ADMIN_SPACES, adminSectionHref, resolveAdminSection } from '../navigation/adminSections';
+import {
+  ADMIN_SECTION_PARAM,
+  ADMIN_SPACES,
+  buildAdminHref,
+  resolveAdminSection,
+} from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
 
 const INICIO_SPACE = ADMIN_SPACES.inicio;
-const INICIO_SECTIONS = INICIO_SPACE.sections.map((section) => ({ id: section.id, label: section.label, href: adminSectionHref(INICIO_SPACE, section.id) }));
 
 /**
  * Inicio administrativo (DA2-02/09).
@@ -25,15 +29,34 @@ const INICIO_SECTIONS = INICIO_SPACE.sections.map((section) => ({ id: section.id
  * Las tablas operativas, la caja y el historial viven en sus módulos.
  */
 export function DashboardSummary({ now = () => new Date() }: { now?: () => Date } = {}) {
-  const filter = useDashboardPeriodFilter(now);
+  const filter = useAdminPeriodUrl(INICIO_SPACE, now);
   const { period, method } = filter;
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
-  const [searchParams] = useSearchParams();
-  const section = resolveAdminSection(INICIO_SPACE, searchParams).section;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const resolved = resolveAdminSection(INICIO_SPACE, searchParams);
+  const section = resolved.section;
   const request = useRef(0);
+
+  useEffect(() => {
+    if (!resolved.invalid) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(ADMIN_SECTION_PARAM);
+    setSearchParams(next, { replace: true });
+  }, [resolved.invalid, searchParams, setSearchParams]);
+
+  const filtersForLinks = {
+    from: period.from,
+    to: period.to,
+    ...(method === 'ALL' ? {} : { method }),
+  };
+  const sectionItems = INICIO_SPACE.sections.map((item) => ({
+    id: item.id,
+    label: item.label,
+    href: buildAdminHref(INICIO_SPACE, item.id, filtersForLinks),
+  }));
 
   useEffect(() => {
     const id = request.current + 1;
@@ -112,7 +135,7 @@ export function DashboardSummary({ now = () => new Date() }: { now?: () => Date 
 
       {!loading && summary !== null && <SummaryCards summary={summary} />}
 
-      <SectionNav ariaLabel={INICIO_SPACE.navLabel} items={INICIO_SECTIONS} activeId={section} />
+      <SectionNav ariaLabel={INICIO_SPACE.navLabel} items={sectionItems} activeId={section} />
       {section === 'ventas' ? (
         <HomeSalesView from={period.from} to={period.to} method={method} summary={summary} refresh={refresh} />
       ) : section === 'productos' ? (

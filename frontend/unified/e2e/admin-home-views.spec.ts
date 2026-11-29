@@ -113,6 +113,45 @@ test.describe('DA2-10/11/12 vistas de Inicio', () => {
     expect(state.categories.length).toBeGreaterThan(0);
   });
 
+  test('los filtros viven en la URL y sobreviven recarga y Atrás/Adelante', async ({ page, context }) => {
+    await mock(context);
+    await page.goto('/terminal/administracion');
+    await expect(page.getByRole('heading', { name: 'Resumen del periodo' })).toBeVisible();
+
+    await page.getByLabel('Método de pago').selectOption('CASH');
+    await expect(page).toHaveURL(/method=CASH/);
+    await expect(page).toHaveURL(/from=/);
+    await expect(page).toHaveURL(/to=/);
+
+    await page.reload();
+    await expect(page.getByLabel('Método de pago')).toHaveValue('CASH');
+
+    await page
+      .getByRole('navigation', { name: 'Secciones de Inicio' })
+      .getByRole('link', { name: 'Ventas' })
+      .click();
+    await expect(page).toHaveURL(/vista=ventas/);
+    await expect(page).toHaveURL(/method=CASH/);
+
+    await page.goBack();
+    await expect(page.getByLabel('Método de pago')).toHaveValue('CASH');
+  });
+
+  test('el enlace de detalle lleva métrica y periodo al módulo', async ({ page, context }) => {
+    await mock(context);
+    await page.goto('/terminal/administracion?vista=ventas');
+    await page.getByLabel('Métrica').selectOption('tickets');
+
+    const link = page.getByRole('link', { name: 'Ver analítica completa de ventas' });
+    await expect(link).toHaveAttribute('href', /metric=tickets/);
+    await expect(link).toHaveAttribute('href', /from=/);
+    await link.click();
+
+    await expect(page).toHaveURL(/\/terminal\/administracion\/ventas\?/);
+    await expect(page).toHaveURL(/vista=analitica/);
+    await expect(page.getByLabel('Métrica')).toHaveValue('tickets');
+  });
+
   test('las vistas caben a 390 px sin desbordar', async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mock(context);
