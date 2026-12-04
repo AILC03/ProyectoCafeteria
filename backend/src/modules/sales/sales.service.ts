@@ -7,6 +7,7 @@ import {
   buildRankingCsv,
   buildSalesCsv,
   buildSeriesCsv,
+  buildSeriesXlsx,
   type CsvExport,
 } from './sales.export.js';
 import {
@@ -568,8 +569,7 @@ export class SalesService {
     return buildSalesCsv({ from, to }, input.method, this.now().toISOString(), { rows, totals });
   }
 
-  /** CSV-01 series: mismos buckets/agregados y tres métricas que el endpoint. */
-  async salesSeriesCsv(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
+  private async loadSeriesExportItems(actor: Principal, input: SalesSeriesQuery) {
     const from = parseSalesSeriesInstant(input.from),
       to = parseSalesSeriesInstant(input.to);
     const buckets = buildSalesSeriesBuckets(from, to, input.granularity);
@@ -593,8 +593,26 @@ export class SalesService {
         unitsSold: aggregate.unitsSold,
       };
     });
+    return { period: { from: new Date(from), to: new Date(to) }, items };
+  }
+
+  /** CSV-01 series: mismos buckets/agregados y tres métricas que el endpoint. */
+  async salesSeriesCsv(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
+    const { period, items } = await this.loadSeriesExportItems(actor, input);
     return buildSeriesCsv(
-      { from: new Date(from), to: new Date(to) },
+      period,
+      input.method,
+      this.now().toISOString(),
+      input.granularity,
+      items,
+    );
+  }
+
+  /** Reporte legible en Excel (.xlsx) con tablas en español y gráficas nativas. */
+  async salesSeriesXlsx(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
+    const { period, items } = await this.loadSeriesExportItems(actor, input);
+    return buildSeriesXlsx(
+      period,
       input.method,
       this.now().toISOString(),
       input.granularity,

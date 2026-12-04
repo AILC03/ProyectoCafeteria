@@ -1,5 +1,11 @@
 import { serializeCsv, type CsvMetadata, type CsvValue } from '../../shared/http/csv.js';
 import {
+  serializeXlsx,
+  type XlsxCellValue,
+  type XlsxChartSpec,
+  type XlsxRow,
+} from '../../shared/http/xlsx.js';
+import {
   CATEGORY_EXPORT_MAX_ROWS,
   NO_MOVEMENT_EXPORT_MAX_ROWS,
   RANKING_EXPORT_MAX_ROWS,
@@ -202,6 +208,189 @@ export function buildSeriesCsv(
       ],
       rows,
     ),
+  };
+}
+
+const LOCAL_DT_FORMAT = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+function formatLocalDateTime(isoOrDate: string | Date): string {
+  const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  return LOCAL_DT_FORMAT.format(d);
+}
+
+function methodLabelEs(method?: Method): string {
+  if (method === 'CASH') return 'Efectivo';
+  if (method === 'STRIPE') return 'Tarjeta (Stripe)';
+  return 'Todos';
+}
+
+const sCell = (value: string, style?: XlsxCellValue['style']): XlsxCellValue =>
+  style === undefined ? { type: 'string', value } : { type: 'string', value, style };
+
+const nCell = (value: number, style?: XlsxCellValue['style']): XlsxCellValue =>
+  style === undefined ? { type: 'number', value } : { type: 'number', value, style };
+
+function seriesItemToXlsxRow(item: SeriesExportItem, bucketIndex: number): XlsxRow {
+  return [
+    nCell(bucketIndex, 5),
+    sCell(formatLocalDateTime(item.start)),
+    sCell(formatLocalDateTime(item.end)),
+    nCell(Number(item.totalCents) / 100, 4),
+    nCell(Number(item.ticketCount), 5),
+    nCell(Number(item.unitsSold), 5),
+    sCell(item.partial ? 'Sí' : 'No'),
+  ];
+}
+
+export function buildSeriesXlsx(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  granularity: 'hour' | 'day',
+  items: SeriesExportItem[],
+): CsvExport {
+  let totalCents = 0n;
+  let ticketCount = 0n;
+  let unitsSold = 0n;
+  const indexed = items.map((item, idx) => {
+    totalCents += BigInt(item.totalCents);
+    ticketCount += BigInt(item.ticketCount);
+    unitsSold += BigInt(item.unitsSold);
+    return { item, index: idx + 1 };
+  });
+
+  const activeItems = indexed.filter(
+    ({ item }) => BigInt(item.totalCents) > 0n || BigInt(item.ticketCount) > 0n,
+  );
+  const summarySource =
+    granularity === 'day' && indexed.length <= 35
+      ? indexed
+      : activeItems.length > 0
+        ? activeItems
+        : indexed.slice(0, 12);
+
+  const summarySheetName = 'Resumen y Gráficas';
+  const summaryHeaderRow: XlsxRow = [
+    sCell('#', 3),
+    sCell('Inicio (hora local)', 3),
+    sCell('Fin (hora local)', 3),
+    sCell('Importe (MXN)', 3),
+    sCell('Tickets', 3),
+    sCell('Unidades', 3),
+    sCell('Parcial', 3),
+  ];
+
+  const summaryRows: XlsxRow[] = [
+    [sCell('Reporte de Serie de Ventas', 1)],
+    [sCell('Periodo:', 2), sCell(`${formatLocalDateTime(period.from)} al ${formatLocalDateTime(period.to)} (${TIME_ZONE})`)],
+    [sCell('Método de pago:', 2), sCell(methodLabelEs(method))],
+    [sCell('Granularidad:', 2), sCell(granularity === 'hour' ? 'Por hora' : 'Por día')],
+    [sCell('Generado:', 2), sCell(formatLocalDateTime(generatedAt))],
+    [],
+    [sCell('Resumen del periodo', 2)],
+    [
+      sCell('Importe total (MXN)', 3),
+      sCell('Tickets totales', 3),
+      sCell('Unidades vendidas', 3),
+      sCell('Periodos con ventas', 3),
+    ],
+    [
+      nCell(Number(totalCents) / 100, 7),
+      nCell(Number(ticketCount), 5),
+      nCell(Number(unitsSold), 5),
+      sCell(`${activeItems.length} de ${items.length}`, 6),
+    ],
+    [],
+    [
+      sCell(
+        summarySource === activeItems && activeItems.length < items.length
+          ? 'Periodos con actividad (ver hoja "Detalle completo" para todas las horas)'
+          : 'Detalle de la serie',
+        2,
+      ),
+    ],
+    summaryHeaderRow,
+    ...summarySource.map(({ item, index }) => seriesItemToXlsxRow(item, index)),
+  ];
+
+  const firstDataRow = 13;
+  const lastDataRow = Math.max(firstDataRow, firstDataRow + summarySource.length - 1);
+  const quotedSheet = `'${summarySheetName}'`;
+  const charts: XlsxChartSpec[] = [
+    {
+      title: 'Importe de ventas (MXN)',
+      kind: 'bar',
+      fromCol: 8,
+      fromRow: 1,
+      toCol: 16,
+      toRow: 16,
+      valueAxisTitle: 'MXN ($)',
+      series: [
+        {
+          name: 'Importe (MXN)',
+          categoriesFormula: `${quotedSheet}!$B$${firstDataRow}:$B$${lastDataRow}`,
+          valuesFormula: `${quotedSheet}!$D$${firstDataRow}:$D$${lastDataRow}`,
+          colorHex: '1F4E78',
+        },
+      ],
+    },
+    {
+      title: 'Tickets y Unidades vendidas',
+      kind: 'line',
+      fromCol: 8,
+      fromRow: 17,
+      toCol: 16,
+      toRow: 32,
+      valueAxisTitle: 'Cantidad',
+      series: [
+        {
+          name: 'Tickets',
+          categoriesFormula: `${quotedSheet}!$B$${firstDataRow}:$B$${lastDataRow}`,
+          valuesFormula: `${quotedSheet}!$E$${firstDataRow}:$E$${lastDataRow}`,
+          colorHex: '2E75B6',
+        },
+        {
+          name: 'Unidades',
+          categoriesFormula: `${quotedSheet}!$B$${firstDataRow}:$B$${lastDataRow}`,
+          valuesFormula: `${quotedSheet}!$F$${firstDataRow}:$F$${lastDataRow}`,
+          colorHex: '70AD47',
+        },
+      ],
+    },
+  ];
+
+  const detailRows: XlsxRow[] = [
+    [sCell(`Detalle completo (${granularity === 'hour' ? 'Por hora' : 'Por día'})`, 1)],
+    [],
+    summaryHeaderRow,
+    ...indexed.map(({ item, index }) => seriesItemToXlsxRow(item, index)),
+  ];
+
+  const body = serializeXlsx([
+    {
+      name: summarySheetName,
+      colWidths: [10, 22, 22, 16, 12, 12, 10],
+      rows: summaryRows,
+      charts,
+    },
+    {
+      name: 'Detalle completo',
+      colWidths: [10, 22, 22, 16, 12, 12, 10],
+      rows: detailRows,
+    },
+  ]);
+
+  return {
+    filename: `dashboard-sales-series-${compactInstant(period.from)}-${compactInstant(period.to)}-${granularity}-${filenameMethod(method)}.xlsx`,
+    body,
   };
 }
 

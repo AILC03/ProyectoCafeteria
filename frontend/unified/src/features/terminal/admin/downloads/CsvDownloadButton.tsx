@@ -26,10 +26,16 @@ const IDLE: DownloadState = { status: 'idle', message: '' };
 
 const CANCELLED_MESSAGE = 'Descarga cancelada; no se guardó ningún archivo.';
 
-function formatDownloadError(error: unknown, fallback: (reason: unknown) => string): string {
+function formatDownloadError(
+  error: unknown,
+  fallback: (reason: unknown) => string,
+  format: 'csv' | 'xlsx' = 'csv',
+): string {
   if (error instanceof ApiError) {
     if (error.code === 'UNEXPECTED_CONTENT_TYPE') {
-      return 'La respuesta no es un CSV verificable; no se descargó ningún archivo.';
+      return format === 'xlsx'
+        ? 'La respuesta no es un archivo Excel (.xlsx) verificable; no se descargó ningún archivo.'
+        : 'La respuesta no es un CSV verificable; no se descargó ningún archivo.';
     }
     if (error.code === 'EXPORT_LIMIT_EXCEEDED') {
       return 'El conjunto supera el límite de exportación; no se descargó ningún archivo.';
@@ -88,7 +94,10 @@ export function CsvDownloadButton({
       ) {
         return;
       }
-      setState({ status: 'error', message: formatDownloadError(reason, formatError) });
+      setState({
+        status: 'error',
+        message: formatDownloadError(reason, formatError, request.format),
+      });
     } finally {
       if (controller.current === localController) {
         controller.current = null;
