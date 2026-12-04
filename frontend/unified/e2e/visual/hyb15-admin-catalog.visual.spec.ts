@@ -12,8 +12,9 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800
       const context = await createIsolatedContext(browser, {
         viewport, actor: { ...SYNTHETIC_ACTORS.ADMINISTRADOR, id: '1' },
         apiMocks: { extraHandlers: [async (route, pathname, method) => {
-          if (method !== 'GET' || !['/api/v1/admin/categories', '/api/v1/admin/products'].includes(pathname)) return false;
-          await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: pathname.endsWith('categories') ? [category] : [product], page: { limit: 20, nextCursor: null } }) });
+          if (method !== 'GET' || !['/api/v1/admin/categories', '/api/v1/admin/products', '/api/v1/admin/option-groups'].includes(pathname)) return false;
+          const data = pathname.endsWith('categories') ? [category] : pathname.endsWith('option-groups') ? [] : [product];
+          await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data, page: { limit: 20, nextCursor: null } }) });
           return true;
         }] },
       });
@@ -26,7 +27,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 800
           await expect(collection).toContainText('Sin imagen');
           await expect(collection).toContainText('Agotado');
           await expect(collection).toContainText('$45.00');
-          await expect(collection.getByRole('textbox', { name: 'Nombre' })).toBeVisible();
+          await expect(collection.getByRole('button', { name: 'Añadir producto' })).toBeVisible();
         } else await expect(collection).toContainText('Bebidas');
         await waitForVisualStability(context.page);
         await context.page.screenshot({ path: info.outputPath(`hyb15-${viewport.width}x${viewport.height}-${kind}-unapproved.png`) });

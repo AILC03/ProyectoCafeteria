@@ -114,6 +114,12 @@ imagen ni categoría. Retirar no borra registros ni snapshots. Categoría con
 productos incluso retirados no se da de baja. GLOBAL exige precio global y
 override NULL; PER_PRODUCT lo inverso. PUT reemplaza relaciones, no valores ni
 productos; valida duplicados, pertenencia y mínimos bajo lock (2026,1).
+Crear un valor lo asocia en la misma transacción a los productos activos que
+usan el grupo (override NULL/0 según alcance) y eleva `maxSelections` de 0 a 1;
+así el valor sigue disponible aunque se recargue la administración. Dar de baja
+un valor elimina sus relaciones `product_option_values`, ajusta `maxSelections`
+al total restante y rechaza con 409 si algún mínimo quedaría incumplido; el
+valor retirado desaparece de las opciones del producto sin desmarcarlo a mano.
 Grupos con valores/asignaciones conservan alcance: crear otro para cambiarlo.
 Cada escritura genera auditoría sin copiar cuerpos privados.
 

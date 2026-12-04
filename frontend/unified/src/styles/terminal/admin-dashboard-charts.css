@@ -1,0 +1,28 @@
+/* DA2-09: gráficas ejecutivas de Inicio. */
+.terminal-layout .dashboard-charts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.terminal-layout .dashboard-chart-panel {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.terminal-layout .dashboard-chart-panel-wide {
+  grid-column: 1 / -1;
+}
+
+.terminal-layout .dashboard-chart-link {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.terminal-layout .dashboard-chart-link a {
+  color: var(--term-color-accent, #2563eb);
+  font-weight: 700;
+}

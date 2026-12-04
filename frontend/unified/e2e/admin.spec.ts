@@ -97,6 +97,7 @@ function dashboardSummary(url: string) {
 
 async function mock(context: BrowserContext, actor = administrator) {
   const requests: Array<{ method: string; path: string; body: unknown; csrf: string | null }> = [];
+  let createdOptionGroup = false;
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -108,7 +109,7 @@ async function mock(context: BrowserContext, actor = administrator) {
       requests.push({ method: request.method(), path, body, csrf: request.headers()['x-csrf-token'] ?? null });
       if (path === '/api/v1/admin/categories') return json({ data: { ...category, id: '8', name: 'Comida' } }, 201);
       if (path === '/api/v1/admin/employees') return json({ data: employee }, 201);
-      if (path === '/api/v1/admin/option-groups') return json({ data: group }, 201);
+      if (path === '/api/v1/admin/option-groups') { createdOptionGroup = true; return json({ data: group }, 201); }
       if (path === '/api/v1/admin/option-groups/4/values') return json({ data: value }, 201);
       if (path === '/api/v1/cashier/customers/search') return json({ data: adminCustomer });
       if (path === '/api/v1/admin/customers/10/pin-reset') return route.fulfill({ status: 204 });
@@ -140,8 +141,8 @@ async function mock(context: BrowserContext, actor = administrator) {
     if (path === '/api/v1/admin/categories') return json({ data: [category], page: { limit: 20, nextCursor: null } });
     if (path === '/api/v1/admin/products') return json({ data: [product], page: { limit: 20, nextCursor: null } });
     if (path === '/api/v1/admin/employees') return json({ data: [employee], page: { limit: 20, nextCursor: null } });
-    if (path === '/api/v1/admin/option-groups') return json({ data: [group], page: { limit: 20, nextCursor: null } });
-    if (path === '/api/v1/admin/option-values') return json({ data: [value], page: { limit: 20, nextCursor: null } });
+    if (path === '/api/v1/admin/option-groups') return json({ data: createdOptionGroup ? [group] : [], page: { limit: 20, nextCursor: null } });
+    if (path === '/api/v1/admin/option-values') return json({ data: createdOptionGroup ? [value] : [], page: { limit: 20, nextCursor: null } });
     if (path === '/api/v1/admin/products/2/configuration') return json({ data: config });
     return json({ status: 404, title: 'No encontrado' }, 404);
   });
@@ -154,8 +155,10 @@ test.describe('TASK-19 administrative workspace', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/terminal/administracion');
     await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible();
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    const categories = page.getByRole('link', { name: 'Categorías' });
+    await expect(page.getByRole('heading', { name: 'Resumen del periodo' })).toBeVisible();
+    const categories = page
+      .getByRole('navigation', { name: 'Secciones administrativas' })
+      .getByRole('link', { name: 'Categorías' });
     await categories.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Bebidas')).toBeVisible();
@@ -169,7 +172,7 @@ test.describe('TASK-19 administrative workspace', () => {
 
   test('opens a protected ticket from latest sales without charging', async ({ page, context }) => {
     await mock(context);
-    await page.goto('/terminal/administracion');
+    await page.goto('/terminal/administracion/ventas');
     await page.getByRole('button', { name: 'Ver ticket V000009' }).click();
     await expect(page.getByRole('heading', { name: 'Ticket reimpreso' })).toBeVisible();
     await expect(page.getByText('Ticket V000009')).toBeVisible();
@@ -180,13 +183,15 @@ test.describe('TASK-19 administrative workspace', () => {
   test('configuration only uses API groups and rejects invalid edits before mutation', async ({ page, context }) => {
     const writes = await mock(context);
     await page.goto('/terminal/administracion');
-    await page.getByRole('link', { name: 'Productos', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Secciones administrativas' })
+      .getByRole('link', { name: 'Productos' })
+      .click();
     await page.getByRole('button', { name: 'Opciones de Café' }).click();
-    const editor = page.getByRole('textbox', { name: 'Grupos, límites y valores (JSON)' });
-    await expect(editor).toContainText('groupId');
-    await editor.fill('{"groups":[{"groupId":"4","minSelections":2,"maxSelections":1,"values":[]}]}');
-    await page.getByRole('button', { name: 'Guardar configuración' }).click();
-    await expect(page.getByRole('alert')).toContainText('Configuración no válida');
+    const dialog = page.getByRole('dialog', { name: 'Opciones de Café' });
+    await expect(dialog.getByRole('button', { name: 'Grupo ya asociado' })).toBeDisabled();
+    await dialog.getByLabel('Mínimo de selecciones').fill('2');
+    await expect(dialog.getByRole('button', { name: 'Guardar configuración' })).toBeDisabled();
     expect(writes).toEqual([]);
   });
 
@@ -208,15 +213,19 @@ test.describe('TASK-19 administrative workspace', () => {
   test('creates an option group and a value under that group with exact CSRF-protected requests', async ({ page, context }) => {
     const writes = await mock(context);
     await page.goto('/terminal/administracion/grupos');
-    await page.getByRole('textbox', { name: 'Nombre' }).fill('Tamaño');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'guardado' })).toBeVisible();
-    await page.getByRole('link', { name: 'Valores de opciones' }).click();
-    await page.getByRole('combobox', { name: 'Grupo de opciones' }).selectOption('4');
-    await page.getByRole('textbox', { name: 'Nombre' }).fill('Grande');
-    await page.getByLabel(/Recargo en pesos/).fill('5.00');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'guardado' })).toBeVisible();
+    await page.getByRole('button', { name: 'Añadir grupo' }).click();
+    const groupDialog = page.getByRole('dialog', { name: 'Añadir grupo de opciones' });
+    await groupDialog.getByLabel('Nombre del grupo').fill('Tamaño');
+    await groupDialog.getByLabel('Tipo de recargo').selectOption('GLOBAL');
+    await groupDialog.getByRole('button', { name: 'Crear grupo' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Grupo Tamaño creado en el servidor.' })).toBeVisible();
+    await page.getByRole('button', { name: /^Tamaño/ }).click();
+    await page.getByRole('button', { name: 'Añadir valor' }).click();
+    const valueDialog = page.getByRole('dialog', { name: 'Añadir valor a Tamaño' });
+    await valueDialog.getByLabel('Nombre del valor').fill('Grande');
+    await valueDialog.getByLabel(/^Recargo global en pesos/).fill('5.00');
+    await valueDialog.getByRole('button', { name: 'Crear valor' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Valor Grande añadido al grupo Tamaño y a los productos que lo usan.' })).toBeVisible();
     expect(writes).toEqual([
       { method: 'POST', path: '/api/v1/admin/option-groups', body: { name: 'Tamaño', pricingScope: 'GLOBAL' }, csrf: 'e2e-admin-csrf' },
       { method: 'POST', path: '/api/v1/admin/option-groups/4/values', body: { name: 'Grande', globalSurchargeCents: '500', isAvailable: true }, csrf: 'e2e-admin-csrf' },
@@ -227,7 +236,7 @@ test.describe('TASK-19 administrative workspace', () => {
     const writes = await mock(context);
     await page.goto('/terminal/administracion/catalogo');
     await page.getByRole('button', { name: 'Opciones de Café' }).click();
-    await expect(page.getByRole('textbox', { name: 'Grupos, límites y valores (JSON)' })).toContainText('groupId');
+    await expect(page.getByRole('dialog', { name: 'Opciones de Café' })).toBeVisible();
     await page.getByRole('button', { name: 'Guardar configuración' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Configuración guardada' })).toBeVisible();
     expect(writes).toEqual([{ method: 'PUT', path: '/api/v1/admin/products/2/configuration', body: config, csrf: 'e2e-admin-csrf' }]);

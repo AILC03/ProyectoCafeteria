@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import { BUSINESS_TIME_ZONE } from '../dashboard/periods';
-import { formatSeriesCount } from './SalesSeries';
+import { formatSeriesCount } from './seriesCount';
 import {
   formatCategoryParticipationError,
   getCategoryParticipation,
@@ -163,13 +163,21 @@ export function CategoryParticipation({
   from,
   to,
   method,
+  initialMetric = 'units',
+  onMetricChange,
 }: {
   from: string;
   to: string;
   method: CategoryMethod;
+  initialMetric?: CategoryParticipationMetric;
+  onMetricChange?: (metric: CategoryParticipationMetric) => void;
 }) {
-  const [metric, setMetric] = useState<CategoryParticipationMetric>('units');
+  const [metric, setMetric] = useState<CategoryParticipationMetric>(initialMetric);
   const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    setMetric(initialMetric);
+  }, [initialMetric]);
   const key = `${from}|${to}|${method}|${metric}`;
   const [state, setState] = useState<CategoryState>({
     key,
@@ -246,7 +254,11 @@ export function CategoryParticipation({
           Métrica de participación
           <select
             value={metric}
-            onChange={(event) => setMetric(event.target.value as CategoryParticipationMetric)}
+            onChange={(event) => {
+              const next = event.target.value as CategoryParticipationMetric;
+              setMetric(next);
+              onMetricChange?.(next);
+            }}
           >
             <option value="units">Unidades vendidas</option>
             <option value="amount">Importe bruto MXN</option>

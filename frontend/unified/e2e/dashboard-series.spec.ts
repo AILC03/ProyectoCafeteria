@@ -116,44 +116,41 @@ async function mock(context: BrowserContext, seriesStatus = 200) {
 test.describe('TASK-DA-E2-02 sales series panel', () => {
   test('renders exact series, accessible table, DST labels and keyboard granularity', async ({ page, context }) => {
     const writes = await mock(context);
-    await page.goto('/terminal/administracion');
-    await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
-    const hourTable = page.getByRole('table', { name: /Series de ventas por hora/ });
-    await expect(hourTable).toBeVisible();
-    await expect(hourTable.getByRole('caption')).toHaveText(
-      'Series de ventas por hora; importe bruto en MXN',
-    );
-    await expect(hourTable.getByRole('columnheader', { name: 'Importe' })).toBeVisible();
-    await expect(hourTable.getByText('$10.00').first()).toBeVisible();
-    await expect(page.getByText(/hasta antes de/).first()).toBeVisible();
+    await page.goto('/terminal/administracion/ventas?vista=analitica');
+    await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
+    await expect(page.locator('.admin-chart-line-path')).toBeVisible();
+    await expect(page.getByLabel('Métrica')).toHaveValue('amount');
+
+    const details = page.locator('details.admin-chart-data').first();
+    const dataTable = details.locator('table');
+    await expect(dataTable).toContainText('$10.00');
+    await details.evaluate((element: HTMLDetailsElement) => {
+      element.open = true;
+    });
+    await expect(dataTable).toBeVisible();
+    await expect(
+      dataTable.getByRole('columnheader', { name: 'Importe bruto (MXN)' }),
+    ).toBeVisible();
 
     await page.getByLabel('Desde').fill('2026-11-01');
     await page.getByLabel('Hasta').fill('2026-11-02');
     await page.getByRole('button', { name: 'Aplicar rango' }).click();
-    await expect(hourTable.getByText('01/11/26 01:00 (UTC-07:00)')).toBeVisible();
-    await expect(hourTable.getByText('01/11/26 01:00 (UTC-08:00)')).toBeVisible();
-    await expect(hourTable.getByText('Hora repetida').first()).toBeVisible();
+    await expect(dataTable).toContainText('UTC-07:00');
+    await expect(dataTable).toContainText('UTC-08:00');
+    await expect(dataTable).toContainText('Hora repetida');
+    await expect(page).toHaveURL(/from=2026-11-01/);
 
     const dayButton = page.getByRole('button', { name: 'Día', exact: true });
     await dayButton.focus();
     await page.keyboard.press('Enter');
     await expect(dayButton).toHaveAttribute('aria-pressed', 'true');
-    const dayTable = page.getByRole('table', { name: /Series de ventas por día/ });
-    await expect(dayTable).toBeVisible();
-    await expect(dayTable.getByText('25 h')).toBeVisible();
-    await expect(dayTable.getByText(/Cambio de horario/)).toBeVisible();
+    await expect(dataTable).toContainText('Cambio de horario');
 
     await page.getByLabel('Desde').fill('2026-11-01');
     await page.getByLabel('Hasta').fill('2026-11-14');
     await page.getByRole('button', { name: 'Aplicar rango' }).click();
     await page.getByRole('button', { name: 'Hora', exact: true }).click();
-    await expect(hourTable).toBeVisible();
-    const chart = page.locator('.dashboard-series-chart');
-    await expect(chart).toBeVisible();
-    const chartOverflows = await chart.evaluate(
-      (node) => node.scrollWidth > node.clientWidth && node.clientWidth > 0,
-    );
-    expect(chartOverflows).toBe(true);
+    await expect(page.locator('.admin-chart-line-wrap')).toBeVisible();
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -163,15 +160,17 @@ test.describe('TASK-DA-E2-02 sales series panel', () => {
     expect(writes).toEqual([]);
   });
 
-  test('keeps summary, cash and latest sales when only series is unavailable', async ({ page, context }) => {
+  test('el error de series no afecta la navegación ni provoca escrituras', async ({ page, context }) => {
     const writes = await mock(context, 503);
-    await page.goto('/terminal/administracion');
-    await expect(page.getByRole('heading', { name: 'Series de ventas' })).toBeVisible();
+    await page.goto('/terminal/administracion/ventas?vista=analitica');
+    await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Las series no están disponibles');
-    await expect(page.getByText('$45.00').first()).toBeVisible();
-    await expect(page.getByText('V000009')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Reintentar series' })).toBeVisible();
-    await expect(page.getByRole('table', { name: /Series de ventas/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Reintentar serie' })).toBeVisible();
+    await expect(page.getByRole('table', { name: /Serie de ventas/ })).toHaveCount(0);
+    await expect(
+      page.getByRole('navigation', { name: 'Secciones de ventas' }).getByRole('link', { name: 'Historial' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descargar serie (CSV)' })).toBeVisible();
     expect(writes).toEqual([]);
   });
 });

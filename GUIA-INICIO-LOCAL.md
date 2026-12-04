@@ -1,56 +1,45 @@
-# Guía de preparación y ejecución local
+# Guía de desarrollo local
 
-Esta guía explica cómo preparar Coffee's POS en Windows desde cero y mostrarlo en un iPad o teléfono con HTTPS mediante ngrok. Los comandos usan **PowerShell** y `npm.cmd` para evitar problemas con la política de ejecución de scripts.
+Esta guía explica cómo preparar y ejecutar Coffee's POS en Windows desde cero, y cómo levantarlo de nuevo cada día. Los comandos usan **PowerShell** y `npm.cmd` para evitar bloqueos de la política de ejecución de scripts.
 
-> Usa datos sintéticos. Esta configuración es de desarrollo/demostración, no de producción. No borres bases existentes, volúmenes Docker ni archivos privados para solucionar un error.
+> **Antes de empezar:** usa datos sintéticos. Esta configuración es de desarrollo y demostración, no de producción. No borres bases, volúmenes Docker ni archivos privados para “arreglar” un error.
 
-## Usar el sistema desde la web o un teléfono
+---
 
-El sistema se usa desde **un navegador web**. Electron es opcional: no necesitas abrir una aplicación de escritorio para hacer pedidos, cobrar o administrar.
+## Resumen de servicios
 
-En esta guía, «terminal» puede significar dos cosas diferentes:
+| Servicio | Qué es | Dónde corre | Puerto |
+| --- | --- | --- | --- |
+| PostgreSQL | Base de datos | Contenedor Docker | `127.0.0.1:55432` |
+| API | Backend Express/TypeScript | Node.js en Windows | `3000` |
+| Worker | Correos en cola y expiraciones | Node.js en Windows | — |
+| Frontend unificado | Cliente + terminal en una sola app | Vite | `5173` |
+| ngrok | Túnel HTTPS para iPad/teléfono | Programa externo | — |
 
-- **PowerShell/consola:** herramienta del responsable para preparar e iniciar el servidor en la computadora anfitriona.
-- **Área `/terminal` de la aplicación:** pantalla web para personal de caja, cocina y administración. Se abre en un navegador, no es una consola.
+**Importante:** Docker solo ejecuta **PostgreSQL**. La API, el worker y el frontend se ejecutan con Node.js en Windows.
 
-### En la computadora que aloja el sistema
+> **Usa `iniciar-demo.bat`, no `iniciar.bat`.** `iniciar.bat` levanta los frontends antiguos separados (`frontend/clientes` y `frontend/empleados`, puertos 5173/5174). El frontend vigente es **`frontend/unified`**.
 
-1. El responsable completa la instalación descrita más abajo una sola vez.
-2. Para el arranque diario puede hacer **doble clic en `iniciar-demo.bat`**, sin escribir los comandos manualmente.
-3. Con los servicios activos, abre Chrome, Edge o Firefox y escribe `http://localhost:5173`.
-4. Entra al área de cliente o al área de personal desde la página de inicio.
+El sistema se usa desde un **navegador web**. Electron es opcional: no necesitas una aplicación de escritorio para pedir, cobrar o administrar.
 
-Las ventanas de procesos que abre el lanzador deben permanecer abiertas, aunque el uso del sistema se haga en el navegador.
+En esta guía, «terminal» puede significar dos cosas:
 
-### En un teléfono Android, iPhone o iPad
+- **PowerShell/consola:** donde el responsable inicia los servicios en la computadora anfitriona.
+- **Área `/terminal` de la aplicación:** pantalla web para caja, cocina y administración. Se abre en el navegador, no es una consola.
 
-1. El responsable inicia ngrok en la computadora anfitriona siguiendo el apartado 8.
-2. Comparte la **URL pública HTTPS**, por ejemplo `https://tu-demo.ngrok-free.dev`. Comparte solo esa dirección, nunca el authtoken de ngrok ni archivos `.env`.
-3. Abre el enlace en **Chrome para Android o Safari para iPhone/iPad**. No necesitas instalar Node.js, Docker, ngrok ni Electron en el teléfono.
-4. Para comprar, entra a `/cliente/menu`. Para operar como personal autorizado, entra a `/terminal` e inicia sesión.
-5. Si vas a escanear un QR desde caja, permite el uso de la cámara cuando el navegador lo solicite. Usa HTTPS.
+---
 
-También puedes abrir esa misma URL desde el navegador de otra computadora. El dispositivo necesita acceso a Internet; con ngrok no es obligatorio compartir la misma red Wi-Fi.
+## 1. Primera vez: preparar el proyecto
 
-| Uso | En la computadora anfitriona | Desde teléfono u otro equipo |
-| --- | --- | --- |
-| Inicio | `http://localhost:5173` | `https://TU-DOMINIO-NGROK` |
-| Menú del cliente | `http://localhost:5173/cliente/menu` | `https://TU-DOMINIO-NGROK/cliente/menu` |
-| Login del cliente | `http://localhost:5173/cliente/iniciar-sesion` | `https://TU-DOMINIO-NGROK/cliente/iniciar-sesion` |
-| Acceso de personal | `http://localhost:5173/terminal` | `https://TU-DOMINIO-NGROK/terminal` |
+Haz esta sección **una sola vez**. Después pasa al arranque diario.
 
-Sustituye `TU-DOMINIO-NGROK` por el dominio real que aparece en ngrok. No escribas `localhost` en el teléfono: representa al propio teléfono, no al servidor.
+### 1.1. Requisitos
 
-**Disponibilidad:** la computadora anfitriona debe permanecer encendida, sin suspensión, con Docker, API, worker, frontend y ngrok activos. Si se cierra el túnel, el enlace externo deja de funcionar. Este acceso web temporal no significa que el proyecto esté desplegado en un servidor permanente.
-
-## 1. Instalar herramientas
-
-- **Git**, si descargarás el repositorio mediante clonación.
 - **Node.js 22**, versión `>=22.13.0 <23`, con npm.
-- **Docker Desktop**, iniciado, con soporte para contenedores Linux y Docker Compose. Completa la instalación de WSL/virtualización si Docker lo solicita.
+- **Docker Desktop**, iniciado, con contenedores Linux y Docker Compose.
+- **ngrok** actualizado y una cuenta (solo para acceso externo).
 - Chrome/Edge actualizado; Safari actualizado en el iPad.
-- **ngrok actualizado** y una cuenta para acceso HTTPS externo.
-- Cuenta de **Brevo** con remitente verificado si necesitas enviar correo real.
+- Cuenta de **Brevo** con remitente verificado (solo para correo real).
 
 Comprueba en una terminal nueva:
 
@@ -63,39 +52,40 @@ docker compose version
 ngrok version
 ```
 
-Si un programa no se reconoce después de instalarlo, cierra y vuelve a abrir la terminal para actualizar `PATH`. Docker debe mostrar también información del servidor, no solo del cliente.
+Si un programa no se reconoce después de instalarlo, cierra y vuelve a abrir la terminal para actualizar `PATH`. Docker debe mostrar también la información del servidor, no solo la del cliente.
 
-## 2. Obtener el proyecto e instalar dependencias
+### 1.2. Instalar dependencias
 
-Si no tienes el proyecto, clona la URL de tu repositorio y entra a la carpeta descargada. En los siguientes pasos, **raíz** significa la carpeta que contiene `backend`, `frontend` e `iniciar-demo.bat`.
-
-Desde la raíz:
+Entra a la **raíz** del proyecto (la carpeta que contiene `backend`, `frontend` e `iniciar-demo.bat`):
 
 ```powershell
 cd backend
 npm.cmd ci
+
 cd ../frontend/unified
 npm.cmd ci
+
 cd ../..
 ```
 
-No hay un único `npm install` en la raíz: backend y frontend tienen sus propias dependencias. La instalación del backend genera el cliente Prisma.
+No hay un `npm install` único en la raíz: backend y frontend tienen dependencias propias. La instalación del backend genera además el cliente Prisma.
 
-## 3. Configurar variables privadas y claves
+### 1.3. Crear la configuración y las claves
 
-Desde la raíz, crea el archivo local **solo si todavía no existe**:
+Crea el archivo local **solo si todavía no existe**:
 
 ```powershell
 if (-not (Test-Path backend/.env)) {
     Copy-Item backend/.env.example backend/.env
 }
+
 cd backend
 npm.cmd run auth:setup
 ```
 
-`auth:setup` prepara las claves de autenticación faltantes sin mostrar secretos ni cambiar contraseñas existentes.
+`auth:setup` prepara las claves de autenticación que falten, sin mostrar secretos ni cambiar contraseñas existentes.
 
-En `backend/.env`, comprueba:
+En `backend/.env`, revisa estos valores:
 
 ```dotenv
 NODE_ENV=development
@@ -105,44 +95,55 @@ TICKET_KEY_VERSION=v1
 OUTBOX_KEY_VERSION=v1
 ```
 
-Genera **dos claves distintas**, una para tickets/QR y otra para correo. Ejecuta este comando una vez por clave:
+Después genera **dos claves distintas**: una para tickets/QR y otra para correo. Ejecuta este comando **dos veces**:
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Pega cada resultado únicamente en tu `backend/.env` privado:
+Cada resultado tiene 64 caracteres hexadecimales. Pégalos en tu `backend/.env` privado:
 
 ```dotenv
-TICKET_ENCRYPTION_KEY=CLAVE_HEXADECIMAL_EXCLUSIVA_DE_TICKETS
-OUTBOX_ENCRYPTION_KEY=OTRA_CLAVE_HEXADECIMAL_EXCLUSIVA_DE_CORREO
+TICKET_ENCRYPTION_KEY=PRIMER_RESULTADO
+OUTBOX_ENCRYPTION_KEY=SEGUNDO_RESULTADO
 ```
 
-Los valores anteriores son marcadores, no claves válidas. Cada clave real tiene 64 caracteres hexadecimales. No reutilices las claves de autenticación. Si ya están configuradas, **conserva las claves existentes**: sustituirlas puede impedir recuperar tickets o mensajes pendientes cifrados.
+- No reutilices las claves de autenticación.
+- **Si las claves ya existen, consérvalas.** Cambiarlas puede impedir recuperar tickets o mensajes pendientes cifrados.
+- La clave de tickets es obligatoria para el QR de pago: no dejes `TICKET_KEY_VERSION=v1` con una clave vacía.
 
-La clave de tickets es necesaria para el QR de pago y el cobro de invitados con registro por ticket. No dejes `TICKET_KEY_VERSION=v1` con una clave vacía: la configuración incompleta puede impedir iniciar el servidor.
+### 1.4. Preparar PostgreSQL en Docker
 
-## 4. Preparar PostgreSQL en Docker
-
-Abre Docker Desktop y espera a que esté listo. Desde `backend/`:
+Abre Docker Desktop y espera a que esté listo. Desde `backend/`, ejecuta **un comando a la vez**:
 
 ```powershell
 npm.cmd run db:up
+```
+
+```powershell
 node --env-file=.env.docker node_modules/prisma/build/index.js migrate deploy
+```
+
+```powershell
 node --env-file=.env --env-file=.env.docker --import tsx scripts/seed-demo.ts
+```
+
+```powershell
 npm.cmd run db:check:docker
 ```
 
-Detente si un comando falla; no continúes el arranque hasta corregirlo.
+Qué hace cada paso:
 
-- `db:up` crea `backend/.env.docker` con credenciales aleatorias si falta y conserva el existente.
-- PostgreSQL usa `127.0.0.1:55432`, base `cafeteria`.
-- `migrate deploy` aplica migraciones existentes; no crea nuevas ni resetea datos.
-- La semilla añade roles y catálogo sintético. No crea contraseñas de acceso compartidas.
+- `db:up` crea `backend/.env.docker` con credenciales aleatorias si falta, y conserva el archivo si ya existe.
+- `migrate deploy` aplica las migraciones existentes. No crea migraciones nuevas ni resetea datos.
+- La semilla agrega roles y catálogo sintético. No crea contraseñas compartidas.
+- `db:check:docker` confirma que la base responde.
 
-**Importante:** `.env` puede apuntar a otro PostgreSQL en el puerto 5432. En esta guía se cargan primero `.env` y después `.env.docker`, para usar la conexión Docker sin perder las claves de autenticación y correo. No mezcles comandos contra dos bases distintas.
+**Detente si un comando falla** y corrige el problema antes de continuar.
 
-## 5. Crear el primer administrador
+> `.env` puede apuntar a otro PostgreSQL en el puerto 5432. Por eso se cargan primero `.env` y después `.env.docker`: así se usa la base Docker sin perder las claves de autenticación y correo. No mezcles comandos contra dos bases distintas.
+
+### 1.5. Crear el primer administrador
 
 Solo en una instalación que aún no tenga ese usuario, desde `backend/`:
 
@@ -150,11 +151,168 @@ Solo en una instalación que aún no tenga ese usuario, desde `backend/`:
 node --env-file=.env --env-file=.env.docker --import tsx scripts/create-admin.ts
 ```
 
-Se crea el usuario **`AngelAdmin`** y se solicita una contraseña oculta de 8–24 caracteres, con confirmación. No hay contraseña predeterminada. Si ya existe, el script no la restablece ni la sustituye.
+Se crea el usuario **`AngelAdmin`** y se solicita una contraseña oculta de 8–24 caracteres, con confirmación. No hay contraseña predeterminada. Si el usuario ya existe, el script no la restablece.
 
-Después podrás entrar en **Terminal → Acceso** y crear el personal autorizado desde Administración. Los clientes se registran con un ticket pagado elegible; no existe registro público libre.
+Después podrás entrar en **Terminal → Acceso** y crear al personal autorizado desde Administración. Los clientes se registran con un ticket pagado elegible; no existe registro público libre.
 
-## 6. Configurar correo real con Brevo
+### 1.6. Autorizar ngrok (una sola vez por equipo)
+
+Copia el authtoken desde tu cuenta de ngrok y ejecuta:
+
+```powershell
+ngrok config add-authtoken TU_AUTHTOKEN_PRIVADO
+```
+
+No compartas ese token, capturas del comando ni archivos de configuración de ngrok. Si lo expones, revócalo desde tu cuenta.
+
+---
+
+## 2. Arranque manual (cuatro terminales)
+
+Úsalo para entender qué hace cada servicio o cuando necesites ver los errores por separado. Abre **cuatro terminales PowerShell** desde la raíz.
+
+### Terminal 1 — Backend API
+
+```powershell
+cd backend
+npm.cmd run db:up
+node --env-file=.env.docker node_modules/prisma/build/index.js migrate deploy
+node --env-file=.env --env-file=.env.docker --import tsx --watch src/server.ts
+```
+
+- API: `http://localhost:3000/api/v1/health`
+- Si la API no inicia, revisa el error, las claves incompletas, las migraciones y que el puerto 3000 esté libre.
+
+### Terminal 2 — Worker
+
+```powershell
+cd backend
+node --env-file=.env --env-file=.env.docker --import tsx src/worker/main.ts
+```
+
+El worker procesa **correos en cola y expiraciones**. Mantener solo la API activa no lo sustituye: si se detiene, los mensajes quedan pendientes.
+
+### Terminal 3 — Frontend unificado
+
+```powershell
+cd frontend/unified
+npm.cmd run dev
+```
+
+Comprueba que Vite use **5173**. Si el puerto está ocupado, no levantes otra copia inadvertidamente en 5174.
+
+### Terminal 4 — ngrok
+
+```powershell
+ngrok http 5173
+```
+
+Expón **solo 5173**, no el backend en 3000. Vite reenvía `/api/v1` a `localhost:3000`; así las cookies y CSRF se mantienen en un único origen.
+
+### Conectar la URL pública con la app
+
+Copia la dirección **HTTPS** que muestra `Forwarding` (por ejemplo `https://tu-demo.ngrok-free.dev`) y actualiza `backend/.env`:
+
+```dotenv
+FRONTEND_ORIGIN=http://localhost:5173
+PUBLIC_FRONTEND_ORIGIN=https://tu-demo.ngrok-free.dev
+```
+
+Después **reinicia API y worker** (`Ctrl+C` y vuelve a ejecutar sus comandos). Los QR de registro y los correos nuevos usarán el origen público.
+
+- No cambies `FRONTEND_ORIGIN` a la URL de ngrok.
+- No desactives CSRF para resolver errores.
+- Los enlaces ya enviados o impresos no se actualizan solos: genera enlaces nuevos o reimprime tickets si cambió la URL.
+
+### Dominio fijo de ngrok
+
+Si tu cuenta tiene un dominio asignado:
+
+```powershell
+ngrok http 5173 --domain=tu-demo.ngrok-free.app
+```
+
+Para que el lanzador lo use, copia `tunel-config.example.bat` a `tunel-config.bat` y configura:
+
+```bat
+set "NGROK_DOMAIN=tu-demo.ngrok-free.app"
+```
+
+El dominio va **sin `https://`**. En `PUBLIC_FRONTEND_ORIGIN` sí debe llevarlo.
+
+---
+
+## 3. Volver a levantarlo cada día
+
+Cuando ya completaste la preparación inicial:
+
+1. Abre Docker Desktop y espera a que esté listo.
+2. Desde la raíz ejecuta:
+
+```powershell
+.\iniciar-demo.bat
+```
+
+También puedes hacer **doble clic** en el archivo.
+
+El lanzador:
+
+- Verifica y levanta PostgreSQL.
+- Aplica las migraciones pendientes.
+- Abre API, worker y frontend unificado en ventanas separadas.
+- Intenta abrir ngrok si está instalado.
+
+**No necesitas repetir** `npm ci`, la semilla, la creación del administrador ni la generación de claves en cada arranque.
+
+Ten en cuenta:
+
+- **No mezcles** el arranque automático con el manual: duplicarías procesos y puertos.
+- El lanzador **no configura Brevo**, **no crea el administrador**, **no ejecuta la semilla** y **no actualiza `PUBLIC_FRONTEND_ORIGIN`**.
+- Si ngrok cambia de URL, corrige `PUBLIC_FRONTEND_ORIGIN` y reinicia API y worker.
+- Mantén abiertas las ventanas de los servicios mientras uses el sistema.
+
+---
+
+## 4. Abrir el sistema
+
+| Uso | En la computadora anfitriona | Desde teléfono u otro equipo |
+| --- | --- | --- |
+| Inicio | `http://localhost:5173` | `https://TU-DOMINIO-NGROK` |
+| Menú del cliente | `http://localhost:5173/cliente/menu` | `https://TU-DOMINIO-NGROK/cliente/menu` |
+| Acceso de personal | `http://localhost:5173/terminal` | `https://TU-DOMINIO-NGROK/terminal` |
+| Estado de la API | `http://localhost:3000/api/v1/health` | No se expone |
+
+Sustituye `TU-DOMINIO-NGROK` por el dominio real. En el teléfono, **nunca escribas `localhost`**: apunta al propio teléfono.
+
+- La computadora anfitriona debe seguir encendida, sin suspensión, con Docker, API, worker, frontend y ngrok activos.
+- Si se cierra el túnel, el enlace externo deja de funcionar.
+- Si aparece la advertencia del plan gratuito de ngrok, pulsa **Visit Site**.
+
+### Varios usuarios en la misma computadora
+
+Las pestañas del mismo navegador comparten cookies. Para mostrar cliente, caja, cocina y administración a la vez:
+
+- Crea **perfiles de navegador separados**, uno por usuario.
+- O usa ventanas de incógnito separadas, comprobando que no compartan sesión.
+- No uses la misma sesión para cliente, caja y cocina al mismo tiempo.
+
+### Escanear el QR desde el iPad
+
+La cámara solo funciona en contexto seguro: `https://` o `localhost`. El túnel de ngrok proporciona HTTPS; una IP local `http://192.168...` no habilita la cámara.
+
+1. Como cliente, crea un pedido en efectivo y conserva el QR de cobro.
+2. En el iPad, entra a `/terminal` como cajero.
+3. Abre el POS y el lector de QR.
+4. Pulsa **Abrir cámara** y permite el acceso cuando Safari lo solicite.
+5. Si la cámara falla, usa la entrada manual del código o del token.
+
+El QR de registro del ticket solo funciona si `PUBLIC_FRONTEND_ORIGIN` es la URL pública de ngrok, nunca `localhost`.
+
+---
+
+## 5. Correo real con Brevo (opcional)
+
+El catálogo y la operación local funcionan sin correo, pero la verificación y la recuperación de NIP necesitan Brevo **y el worker activo**.
 
 1. Verifica el remitente en Brevo.
 2. Crea una API key transaccional.
@@ -166,158 +324,74 @@ Después podrás entrar en **Terminal → Acceso** y crear el personal autorizad
    MAIL_FROM_NAME=Coffee's POS
    ```
 
-4. Asegúrate de haber configurado `OUTBOX_ENCRYPTION_KEY` y `OUTBOX_KEY_VERSION`.
-5. Desde `backend/`, prueba un envío a un buzón que controles:
+4. Confirma que `OUTBOX_ENCRYPTION_KEY` y `OUTBOX_KEY_VERSION` estén configuradas.
+5. Reinicia API y worker.
+6. Desde `backend/`, prueba un envío a un buzón que controles:
 
    ```powershell
    npm.cmd run mail:test -- destinatario@ejemplo.com
    ```
 
-Se usa la API HTTPS de Brevo, no SMTP comercial. Un envío aceptado por la API no garantiza llegada inmediata: revisa el buzón, spam y el panel del proveedor. Si Brevo rechaza la IP, revisa la autorización de IP en tu cuenta. Comprueba también remitente, permisos de la clave y cuota disponible.
+Se usa la API HTTPS de Brevo, no SMTP comercial. Un envío aceptado no garantiza llegada inmediata: revisa buzón, spam y el panel del proveedor. Si Brevo rechaza la IP, revisa la autorización de IP en tu cuenta. Comprueba también remitente, permisos de la clave y cuota disponible.
 
-El catálogo y la operación local no requieren enviar correo, pero verificación/recuperación necesitan esta configuración y **el worker activo**.
+---
 
-## 7. Arranque manual
-
-Mantén **tres terminales separadas** abiertas. Los comandos parten de la raíz.
-
-### Terminal 1 — API
-
-```powershell
-cd backend
-node --env-file=.env --env-file=.env.docker --import tsx --watch src/server.ts
-```
-
-### Terminal 2 — Worker
-
-```powershell
-cd backend
-node --env-file=.env --env-file=.env.docker --import tsx src/worker/main.ts
-```
-
-Procesa correo en cola y expiraciones. Mantener solo la API activa no sustituye al worker.
-
-### Terminal 3 — Frontend
-
-```powershell
-cd frontend/unified
-npm.cmd run dev
-```
-
-Comprueba que Vite usa **5173**. Si el puerto está ocupado, no levantes otra copia inadvertidamente en 5174.
-
-Abre:
-
-- Aplicación: `http://localhost:5173`
-- Cliente: `http://localhost:5173/cliente/menu`
-- Terminal: `http://localhost:5173/terminal`
-- Salud de API: `http://localhost:3000/api/v1/health`
-
-## 8. Levantar ngrok e ingresar desde iPad/teléfono
-
-### Autorizar ngrok una sola vez por equipo
-
-Copia el authtoken desde tu cuenta de ngrok y ejecuta localmente:
-
-```powershell
-ngrok config add-authtoken TU_AUTHTOKEN_PRIVADO
-```
-
-No compartas ese token, capturas del comando ni archivos de configuración de ngrok. Si lo expones, revócalo desde tu cuenta.
-
-### Abrir el túnel
-
-Con el frontend funcionando en 5173, en una cuarta terminal:
-
-```powershell
-ngrok http 5173
-```
-
-Copia la dirección **HTTPS** que muestra `Forwarding`, por ejemplo `https://tu-demo.ngrok-free.dev`, y ábrela en Safari. Si aparece la advertencia del plan gratuito, continúa con **Visit Site**.
-
-No uses `localhost` desde el iPad: apuntaría al propio iPad, no a la computadora. El dispositivo necesita Internet; no requiere estar en la misma red que el servidor si usa el túnel.
-
-### Ajustar los enlaces públicos
-
-Actualiza `backend/.env` con la URL exacta del túnel:
-
-```dotenv
-FRONTEND_ORIGIN=http://localhost:5173
-PUBLIC_FRONTEND_ORIGIN=https://tu-demo.ngrok-free.dev
-```
-
-**Reinicia API y worker** después del cambio. Los QR de registro y correos nuevos usarán el origen público. Los enlaces ya enviados o impresos no se actualizan solos: genera nuevos correos o reimprime tickets elegibles si la URL cambió.
-
-Expón **solo 5173**, no el backend por separado. Vite reenvía `/api/v1` a `localhost:3000`; esto conserva el flujo de cookies/CSRF en un único origen. No cambies `FRONTEND_ORIGIN` a ngrok ni desactives CSRF para resolver errores.
-
-Los dominios ngrok habituales ya están permitidos en Vite. Para un dominio personalizado no permitido, configura `VITE_ALLOWED_HOSTS` según [DEMO-LOCAL.md](DEMO-LOCAL.md) y reinicia Vite.
-
-### Dominio fijo y lanzador
-
-Si tu cuenta dispone de un dominio asignado, puedes abrirlo así:
-
-```powershell
-ngrok http 5173 --domain=tu-demo.ngrok-free.app
-```
-
-Para usarlo con el lanzador, copia `tunel-config.example.bat` a `tunel-config.bat` si aún no existe y configura:
-
-```bat
-set "NGROK_DOMAIN=tu-demo.ngrok-free.app"
-```
-
-No incluyas `https://` en `NGROK_DOMAIN`. En `PUBLIC_FRONTEND_ORIGIN` sí debe incluirse. El lanzador busca `ngrok` en `PATH`; no lo descarga ni lo autoriza por ti.
-
-## 9. Arranque diario automático
-
-Después de completar la instalación, configuración, migraciones, semilla y administrador, desde la raíz:
-
-```powershell
-.\iniciar-demo.bat
-```
-
-Prepara Docker/PostgreSQL, aplica migraciones y abre API, worker y frontend. También intenta abrir ngrok. **No ejecutes a la vez el arranque manual y el automático**: duplicarías procesos/puertos.
-
-El lanzador no configura Brevo, no crea el administrador, no ejecuta la semilla ni actualiza automáticamente `PUBLIC_FRONTEND_ORIGIN`. Verifica esa URL cada vez que abras un túnel diferente.
-
-## 10. Comprobación antes de presentar
+## 6. Comprobar antes de presentar
 
 - [ ] Docker, API, worker y Vite funcionan sin errores.
-- [ ] API responde en `/api/v1/health` y la aplicación carga.
-- [ ] El administrador puede iniciar sesión; tienes personal preparado para caja/cocina.
+- [ ] La API responde en `/api/v1/health` y la aplicación carga.
+- [ ] El administrador inicia sesión; hay personal preparado para caja y cocina.
 - [ ] La caja del cajero está abierta antes de tomar órdenes o cobrar.
 - [ ] El cliente crea una orden CASH y muestra el QR de pago.
-- [ ] Caja escanea/carga ese QR y confirma el efectivo; escanear no equivale a pagar.
-- [ ] El ticket se visualiza y la impresión se prueba con el equipo real.
+- [ ] Caja escanea o carga ese QR y confirma el efectivo. Escanear no equivale a pagar.
+- [ ] El ticket se visualiza y la impresión se probó con el equipo real.
 - [ ] El QR de registro abre el origen público correcto y un ticket elegible permite el alta.
 - [ ] Brevo entrega un correo real y el enlace abre desde el dispositivo de demostración.
 - [ ] En el iPad se usa HTTPS y Safari tiene permiso de cámara.
 
-Para representar varios usuarios, usa **perfiles de navegador separados**. Las pestañas del mismo perfil comparten sesión; varias ventanas de incógnito también pueden compartirla. No uses la misma sesión para cliente, caja y cocina simultáneamente.
+Recorrido detallado de la demo: [DEMO-LOCAL.md](DEMO-LOCAL.md).
 
-Recorrido detallado: [DEMO-LOCAL.md](DEMO-LOCAL.md).
+---
 
-## 11. Problemas frecuentes
+## 7. Apagar sin perder datos
+
+1. Detén ngrok con `Ctrl+C`.
+2. Detén frontend, worker y API con `Ctrl+C` en sus terminales.
+3. Desde `backend/`, detén PostgreSQL:
+
+   ```powershell
+   npm.cmd run db:stop
+   ```
+
+Este comando **conserva el volumen de datos**.
+
+**No uses** `docker compose down -v`, resets de Prisma ni borres `.env.docker`: podrías perder datos o las credenciales que necesita el volumen existente.
+
+---
+
+## 8. Problemas frecuentes
 
 | Problema | Qué revisar |
 | --- | --- |
-| `npm.ps1` bloqueado | Usa `npm.cmd` como en esta guía; no es necesario relajar la política de PowerShell. |
-| Docker no responde | Abre Docker Desktop, espera a que arranque y comprueba `docker version`. |
-| API no inicia | Revisa el error en su terminal, claves incompletas, migraciones y puerto 3000. No compartas `.env`. |
-| Catálogo vacío | Comprueba que aplicaste semilla y que API/semilla usan la misma `.env.docker`. |
-| Login no disponible | Comprueba claves de auth, API y que creaste el administrador en la base correcta. |
+| `npm.ps1` bloqueado | Usa `npm.cmd` como en esta guía; no relajes la política de PowerShell. |
+| Docker no responde | Abre Docker Desktop, espera y comprueba `docker version`. |
+| API no inicia | Revisa el error, claves incompletas, migraciones y el puerto 3000. No compartas `.env`. |
+| Catálogo vacío | Comprueba que aplicaste la semilla y que API y semilla usan la misma `.env.docker`. |
+| Login no disponible | Comprueba claves de auth, API activa y que el administrador exista en la base correcta. |
 | Error 503 en QR o cobro de invitado | Revisa `TICKET_ENCRYPTION_KEY` y su versión; reinicia la API. |
 | Correo pendiente | Revisa worker, clave de outbox, remitente, API key y entrega en Brevo. |
 | ngrok dice agente obsoleto | Instala una versión actual y vuelve a abrir la terminal. |
 | ngrok no encuentra el servicio | Confirma que Vite escucha en 5173, no en otro puerto. |
 | iPad no abre el enlace | Mantén PC encendida, túnel activo e Internet; usa la URL HTTPS actual. |
-| Vite bloquea el host | Usa el dominio ngrok permitido o configura un host específico; no abras todos los hosts. |
-| Cámara no abre | HTTPS, permisos de Safari y otra app que no esté ocupando la cámara. Hay entrada manual del QR en caja. |
-| QR/correo apunta a localhost | Ajusta `PUBLIC_FRONTEND_ORIGIN`, reinicia API/worker y genera un enlace nuevo. |
-| Página en blanco después de editar | Revisa consola del navegador/terminal Vite; reinicia Vite si retuvo módulos anteriores y recarga. |
+| Vite bloquea el host | Usa un dominio ngrok permitido o define `VITE_ALLOWED_HOSTS`; no abras todos los hosts. |
+| Cámara no abre | Usa HTTPS, concede permiso a Safari y verifica que otra app no ocupe la cámara. |
+| QR o correo apunta a localhost | Ajusta `PUBLIC_FRONTEND_ORIGIN`, reinicia API y worker y genera un enlace nuevo. |
+| Página en blanco tras editar | Revisa la consola del navegador y la terminal de Vite; reinicia Vite si retuvo módulos y recarga. |
 | Orden vencida no pasa a preparación | Es esperado: no se cobra una orden vencida. Revisa su estado; no alteres fechas en la base. |
 
-## 12. Pruebas opcionales de desarrollo
+---
+
+## 9. Pruebas de desarrollo (opcional)
 
 Desde `backend/`:
 
@@ -331,7 +405,7 @@ node --env-file=.env --env-file=.env.docker scripts/run-integration.mjs
 npm.cmd run build
 ```
 
-`npm test` no ejecuta las integraciones de BD. El runner de integración requiere PostgreSQL local y crea bases temporales aisladas; no le proporciones una base con datos reales.
+`npm test` no ejecuta las integraciones de base de datos. El runner de integración requiere PostgreSQL local y crea bases temporales aisladas; no le proporciones una base con datos reales.
 
 Desde `frontend/unified/`:
 
@@ -344,18 +418,14 @@ npm.cmd run test:e2e
 npm.cmd run build
 ```
 
-Para E2E, revisa que la aplicación local de Vite esté disponible en 5173. Estas pruebas no certifican impresión térmica ni permisos reales de cámara en iPad.
+Para E2E, confirma que Vite esté disponible en 5173. Estas pruebas no certifican impresión térmica ni permisos reales de cámara en iPad.
 
-## 13. Detener el sistema sin borrar datos
+---
 
-1. Detén ngrok con `Ctrl+C`: deja de publicarse el acceso externo.
-2. Detén Vite, worker y API con `Ctrl+C` en sus terminales.
-3. Desde `backend/`, detén PostgreSQL:
+## Seguridad y alcance
 
-   ```powershell
-   npm.cmd run db:stop
-   ```
-
-Este comando conserva el volumen de datos. No uses `docker compose down -v`, resets de Prisma ni borres `.env.docker`: podrías perder datos o las credenciales que necesita el volumen existente.
-
-No hagas commit de `.env`, `.env.docker`, claves ni tokens. Esta guía solo describe el funcionamiento local: no publica un servicio permanente ni habilita Stripe real.
+- No hagas commit de `.env`, `.env.docker`, claves de Brevo ni tokens de ngrok.
+- No compartas enlaces con tokens de clientes ni capturas de sesión.
+- El túnel hace accesible la app por Internet: úsalo solo durante la demostración y ciérralo al terminar.
+- Esta guía describe un entorno local de desarrollo/demostración. No publica un servicio permanente ni habilita Stripe real.
+- Cloudinary es opcional y requiere configuración independiente.

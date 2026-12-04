@@ -129,6 +129,29 @@ navegador:
    `requestfailed`, sin intercepción) y la tabla y las métricas finales
    corresponden a la última respuesta, sin estado de carga.
 
+## DA2-14 — aceptación live DA-002
+
+Archivo dirigido: `dashboard-da2-acceptance.spec.ts`. **No ejecutar el directorio entero con este manifiesto.**
+
+```powershell
+$env:E2E_LIVE = '1'
+$env:E2E_LIVE_MANIFEST = '<ruta-absoluta-al-manifiesto-da214>'
+npm.cmd run test:e2e:live -- dashboard-da2-acceptance.spec.ts
+```
+
+El manifiesto DA2-14 es externo y no se versiona. Estructura esperada (sin credenciales en el repositorio):
+
+- `main`: `from`, `to`, `fromDate` del corte principal.
+- `users`: `admin`, `cashier`, `prep` con credenciales QA existentes.
+- `expected.summary`: `totalCents`, `ticketCount`, `unitsSold`, `averageTicketCents`, `paymentMix`.
+- `expected.salesSummary`: `count`, `totalCents`, `cashCents`, `stripeCents`.
+- `expected.ranking`: `matchedProductCount` e `items` (productId, name, unitsSold, totalCents, position).
+- `expected.categories`: `denominator` e `items` (categoryId, name, isActive, unitsSold, totalCents).
+
+Cobertura ejecutada: Inicio contra resumen SQL, filtros en URL y aislamiento de caja; Ventas con selector de métrica, tabla plegada y ticket sin cobro; Productos con ranking y sin movimiento; Categorías con participación; cinco CSV; permisos reales ADMINISTRADOR/CAJERO/PREPARACIÓN/anónimo; Electron con `terminalOnly` y navegación administrativa.
+
+No se usan mocks ni interceptores. No se tocan datos de negocio: la sesión QA solo inicia/cierra sesión y las lecturas son GET. La suite histórica de E1/E2 queda para sus propias tareas y no se ejecuta con este manifiesto.
+
 ## Limitaciones registradas
 
 - 503, 429 y el fallo parcial real **no se inducen** en la suite live: hacerlo
