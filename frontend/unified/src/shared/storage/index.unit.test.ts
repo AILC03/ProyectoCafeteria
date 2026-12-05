@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  CART_DRAFT_KEY, POS_DRAFT_KEY, PREFERENCES_KEY, clearPrivateState, defaultPreferences, getCartDraft, getPosDraft,
-  cleanupLegacyDatabase, cleanupLegacyDatabaseWithRetry, getPreferences, migrateAndCleanupStorage, saveCartDraft, savePosDraft, savePreferences, startLegacyDatabaseCleanupLifecycle,
+  CART_DRAFT_KEY, POS_CUSTOMER_DRAFT_KEY, POS_DRAFT_KEY, PREFERENCES_KEY, clearPrivateState, defaultPreferences, getCartDraft,
+  getPosCustomerDraft, getPosDraft, cleanupLegacyDatabase, cleanupLegacyDatabaseWithRetry, getPreferences,
+  migrateAndCleanupStorage, saveCartDraft, savePosCustomerDraft, savePosDraft, savePreferences,
+  startLegacyDatabaseCleanupLifecycle,
 } from './index';
 
 afterEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -45,6 +48,24 @@ describe('shared storage adapter', () => {
     expect(localStorage.getItem(POS_DRAFT_KEY)).not.toContain('Ada');
     clearPrivateState();
     expect(getPosDraft()).toEqual({ version: 1, lines: [] });
+  });
+
+  it('keeps the selected POS customer only in the tab session and clears it with private state', () => {
+    expect(savePosCustomerDraft({
+      version: 1,
+      customerNumber: 'C000005',
+      guestName: null,
+      phone: '+526647354731',
+    })).toBe(true);
+    expect(getPosCustomerDraft()).toEqual({ version: 1, customerNumber: 'C000005', guestName: null });
+    expect(localStorage.getItem(POS_CUSTOMER_DRAFT_KEY)).toBeNull();
+    expect(sessionStorage.getItem(POS_CUSTOMER_DRAFT_KEY)).not.toContain('+526647354731');
+    expect(getPosCustomerDraft()).not.toHaveProperty('phone');
+
+    savePosCustomerDraft({ version: 1, customerNumber: null, guestName: '  Ada  ' });
+    expect(getPosCustomerDraft()).toEqual({ version: 1, customerNumber: null, guestName: 'Ada' });
+    clearPrivateState();
+    expect(getPosCustomerDraft()).toEqual({ version: 1, customerNumber: null, guestName: null });
   });
 
   it('migrates only allowed legacy preferences and deletes all inventoried legacy sources', async () => {

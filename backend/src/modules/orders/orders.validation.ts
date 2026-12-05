@@ -47,7 +47,16 @@ export const cashierOrder = mobileOrder
     paymentMethod: z.literal('CASH'),
     customer: customerSelection.optional(),
   })
-  .refine((body) => !(body.customer && body.guestName));
+  .superRefine((body, context) => {
+    const hasCustomer = body.customer !== undefined;
+    const hasGuest = body.guestName !== undefined;
+    if (hasCustomer === hasGuest)
+      context.addIssue({
+        code: 'custom',
+        message: 'La orden requiere un cliente registrado o un nombre de invitado',
+        path: hasCustomer ? ['guestName'] : ['customer'],
+      });
+  });
 export type OrderInput = z.infer<typeof mobileOrder> & {
   customer?: z.infer<typeof customerSelection>;
 };

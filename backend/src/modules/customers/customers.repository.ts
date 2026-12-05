@@ -14,7 +14,7 @@ export type CustomerOrderSummary = Pick<
   | 'paymentExpiresAt'
   | 'paidAt'
   | 'readyAt'
->;
+> & { customerName: string | null };
 
 export class CustomersTransaction {
   readonly orders: OrdersTransaction;
@@ -82,7 +82,7 @@ export class CustomersTransaction {
       (CustomerOrderSummary & { positionTime: string })[]
     >(Prisma.sql`
       SELECT o.id,o.folio,o.status,o.payment_method AS "paymentMethod",
-        o.total_cents AS "totalCents",o.created_at AS "createdAt",
+        o.total_cents AS "totalCents",o.customer_name_snapshot AS "customerName",o.created_at AS "createdAt",
         o.payment_expires_at AS "paymentExpiresAt",o.paid_at AS "paidAt",o.ready_at AS "readyAt",
         to_char(o.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
       FROM orders o WHERE o.customer_id=${customerId}

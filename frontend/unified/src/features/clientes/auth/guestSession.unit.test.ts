@@ -10,6 +10,7 @@ import {
   clearGuestSession,
   enterGuestSession,
   getGuestSessionSnapshot,
+  isValidGuestName,
   normalizeGuestName,
   subscribeGuestSession,
 } from './guestSession';
@@ -44,10 +45,19 @@ describe('guestSession', () => {
     unsubscribe();
   });
 
-  it('normalizes empty and overly long guest names safely', () => {
-    expect(normalizeGuestName()).toBe('Invitado');
-    expect(normalizeGuestName('   ')).toBe('Invitado');
-    expect(normalizeGuestName('A'.repeat(80))).toHaveLength(60);
+  it('requires a real guest name instead of inventing or truncating one', () => {
+    expect(normalizeGuestName()).toBe('');
+    expect(normalizeGuestName('   ')).toBe('');
+    expect(normalizeGuestName('  Ana  ')).toBe('Ana');
+    expect(normalizeGuestName('A'.repeat(120))).toHaveLength(120);
+    expect(normalizeGuestName('A'.repeat(121))).toHaveLength(121);
+    expect(isValidGuestName()).toBe(false);
+    expect(isValidGuestName('   ')).toBe(false);
+    expect(isValidGuestName('Ana')).toBe(true);
+    expect(isValidGuestName('A'.repeat(120))).toBe(true);
+    expect(isValidGuestName('A'.repeat(121))).toBe(false);
+    expect(() => enterGuestSession('   ')).toThrow('nombre de invitado');
+    expect(getGuestSessionSnapshot()).toEqual({ isGuest: false, guestName: null });
   });
 });
 

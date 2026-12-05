@@ -24,7 +24,7 @@
 - BR-ORD-002: PENDIENTE_PAGO → EN_PREPARACION tras pago → LISTO; pendiente vencida sin pago → EXPIRADA. No hay cancelación.
 - BR-ORD-003: método fijo al crear, sin pagos mixtos/parciales; varios intentos, máximo un pago exitoso y una venta.
 - BR-ORD-004: plazo previsto de 30 minutos; Stripe requiere reconciliación antes de expiración definitiva.
-- BR-ORD-005: invitados no consultan estado. Se usarán folio y nombre opcional para llamarlos, conforme al documento aprobado.
+- BR-ORD-005: toda orden nueva requiere nombre de cliente. Debe tener un cliente registrado con snapshot de nombre o un nombre de invitado no vacío (1–120 caracteres tras trim); no se permiten órdenes anónimas. Los invitados no consultan estado.
 - BR-PAY-001: confirmación Stripe exclusivamente backend, firma válida, importe/moneda/relación verificados.
 - BR-PAY-002: pago, venta y transición se coordinan transaccionalmente; reintentos/eventos no duplican resultados.
 - BR-PAY-003: ante error de red al expirar Stripe, reintentar; aviso tardío no implica pago tardío.

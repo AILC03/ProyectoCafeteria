@@ -6,6 +6,7 @@ import { createTestRouter } from '../../../app/router';
 import { invalidateCsrfToken } from '../../../shared/api/client';
 import { clearIdempotencyOperations } from '../../../shared/api/idempotency';
 import { SessionProvider } from '../../../shared/auth/SessionProvider';
+import { POS_CUSTOMER_DRAFT_KEY } from '../../../shared/storage';
 import { server } from '../../../test/server';
 
 const cajero = { id: '2', name: 'Cajero Uno', role: 'CAJERO', accountType: 'STAFF', mustChangePin: false };
@@ -34,6 +35,7 @@ const pendingOrder = {
   paymentMethod: 'CASH',
   totalCents: '6500',
   customerId: '10',
+  customerName: 'Cliente Uno',
   guestName: null,
   paymentExpiresAt: '2099-01-01T12:30:00.000Z',
   paidAt: null,
@@ -88,6 +90,10 @@ async function addLatteToOrder(): Promise<void> {
 }
 
 beforeEach(() => {
+  sessionStorage.setItem(
+    POS_CUSTOMER_DRAFT_KEY,
+    JSON.stringify({ version: 1, customerNumber: null, guestName: 'Invitado prueba' }),
+  );
   server.use(
     http.get('/api/v1/auth/me', () => HttpResponse.json({ data: cajero })),
     http.get('/api/v1/auth/csrf', () => HttpResponse.json({ data: { csrfToken: 'csrf-test' } })),
@@ -103,6 +109,7 @@ afterEach(() => {
   invalidateCsrfToken();
   clearIdempotencyOperations();
   localStorage.clear();
+  sessionStorage.clear();
   window.history.replaceState(null, '', '/');
 });
 
@@ -194,6 +201,26 @@ describe('Terminal POS (TASK-14)', () => {
     expect(within(catalog).getByRole('button', { name: /Personalizar.*Latte.*\$65\.00/ })).toBeVisible();
   });
 
+  test('requires a registered customer or a non-empty guest name before creating an order', async () => {
+    sessionStorage.clear();
+    renderPos();
+    await addLatteToOrder();
+    expect(await screen.findByText('Sin cliente asignado (obligatorio).')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear orden pendiente' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invitado' }));
+    const accept = await screen.findByRole('button', { name: 'Aceptar' });
+    expect(accept).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nombre del invitado'), { target: { value: '   ' } });
+    expect(accept).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nombre del invitado'), { target: { value: 'Ana' } });
+    expect(accept).toBeEnabled();
+    fireEvent.click(accept);
+
+    expect(await screen.findByText('Invitado: Ana')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear orden pendiente' })).toBeEnabled();
+  });
+
   test('creates a pending cashier order with a searched customer and no payment claim', async () => {
     let orderBody: unknown;
     let orderKey: string | undefined;
@@ -254,6 +281,46 @@ describe('Terminal POS (TASK-14)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
     expect(await screen.findByText('Cliente asociado a la orden A000007.')).toBeInTheDocument();
     expect(patchBody).toEqual({ identifier: 'C10', confirmedName: 'Cliente Uno' });
+  });
+
+  test('restores the selected customer after a remount and includes it in the order', async () => {
+    let orderBody: unknown;
+    let searches = 0;
+    server.use(
+      http.post('/api/v1/cashier/customers/search', () => {
+        searches += 1;
+        return HttpResponse.json({ data: { id: '10', name: 'Cliente Uno', customerNumber: 'C10' } });
+      }),
+      http.post('/api/v1/cashier/orders', async ({ request }) => {
+        orderBody = await request.json();
+        return HttpResponse.json({ data: pendingOrder }, { status: 201 });
+      }),
+      http.post('/api/v1/payments/cash', () =>
+        HttpResponse.json({ code: 'DEPENDENCY_UNAVAILABLE' }, { status: 503 })),
+    );
+
+    const first = renderPos();
+    await addLatteToOrder();
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cliente' }));
+    fireEvent.change(await screen.findByLabelText('Teléfono o número de cliente'), { target: { value: 'C10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    await screen.findByText(/Cliente encontrado: Cliente Uno/);
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    expect(await screen.findByText('Cliente: Cliente Uno (C10)')).toBeInTheDocument();
+    first.unmount();
+
+    renderPos();
+    expect(await screen.findByText('Cliente: Cliente Uno (C10)')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear orden pendiente' }));
+    fireEvent.change(await screen.findByLabelText('Efectivo recibido (MXN)'), { target: { value: '70' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar y cobrar' }));
+    await waitFor(() => expect(orderBody).toBeDefined());
+    expect(orderBody).toEqual({
+      paymentMethod: 'CASH',
+      items: [{ productId: '10', quantity: 1, optionValueIds: ['5'] }],
+      customer: { identifier: 'C10', confirmedName: 'Cliente Uno' },
+    });
+    expect(searches).toBeGreaterThanOrEqual(2);
   });
 
   test('creates and charges from the checkout dialog only when cash covers the total', async () => {

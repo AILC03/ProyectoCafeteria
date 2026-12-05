@@ -130,6 +130,7 @@ describe.skipIf(!target)('CUS-01: perfil/historial con HTTP y PostgreSQL aislado
       '/api/v1/orders',
       {
         paymentMethod,
+        ...(actor.cookie.includes('caf_access=') ? {} : { guestName: 'Invitado' }),
         items: [
           {
             productId: withOptions ? latte : water,
@@ -302,6 +303,7 @@ describe.skipIf(!target)('CUS-01: perfil/historial con HTTP y PostgreSQL aislado
         'status',
         'paymentMethod',
         'totalCents',
+        'customerName',
         'createdAt',
         'paymentExpiresAt',
         'paidAt',

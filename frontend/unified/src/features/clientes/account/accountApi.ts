@@ -4,7 +4,7 @@ import type { PaymentMethod } from '../orders/mobileOrders';
 
 export type Profile = { customerNumber: string; name: string; phone: string; recoveryEmail: string | null; recoveryEmailVerifiedAt: string | null; createdAt: string };
 export type Favorite = { productId: string; categoryId: string; name: string; description: string | null; basePriceCents: string; imageUrl: string | null; isAvailable: boolean; favoritedAt: string };
-export type OrderSummary = { id: string; folio: string; status: 'PENDIENTE_PAGO' | 'EN_PREPARACION' | 'LISTO' | 'EXPIRADA'; paymentMethod: PaymentMethod; totalCents: string; createdAt: string; paymentExpiresAt: string; paidAt: string | null; readyAt: string | null };
+export type OrderSummary = { id: string; folio: string; customerName: string | null; status: 'PENDIENTE_PAGO' | 'EN_PREPARACION' | 'LISTO' | 'EXPIRADA'; paymentMethod: PaymentMethod; totalCents: string; createdAt: string; paymentExpiresAt: string; paidAt: string | null; readyAt: string | null };
 export type OrderDetail = OrderSummary & { source: 'MOBILE' | 'CASHIER'; items: { productName: string; quantity: number; unitPriceCents: string; lineTotalCents: string }[] };
 export type CashPaymentQr = { purpose: 'CASH_PAYMENT'; token: string; qrPayload: string; expiresAt: string };
 export type Preview = { sourceOrderId: string; canCreateOrder: boolean; totalCents: string | null; items: (CartDraftItem & { productName: string; currentUnitPriceCents: string | null; currentLineTotalCents: string | null })[]; warnings: { line: number | null; code: 'PRODUCT_UNAVAILABLE' | 'OPTION_UNAVAILABLE' | 'SELECTION_INVALID' | 'PRICE_CHANGED' | 'PRODUCT_CHANGED' | 'OPTION_CHANGED' | 'TOTAL_LIMIT_EXCEEDED'; blocking: boolean; optionValueId: string | null }[] };

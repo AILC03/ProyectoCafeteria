@@ -165,7 +165,7 @@ export function KitchenPage() {
             const detail = details[order.id];
             return (
               <article className="kitchen-card" key={order.id} aria-labelledby={`kitchen-order-${order.id}`}>
-                <div className="kitchen-card-heading"><div><h2 id={`kitchen-order-${order.id}`}>Orden {order.folio}</h2><p>Cliente: {order.guestName ?? 'Cliente invitado'}</p></div>
+                <div className="kitchen-card-heading"><div><h2 id={`kitchen-order-${order.id}`}>Orden {order.folio}</h2><p>{order.customerName !== null ? `Cliente: ${order.customerName}` : order.guestName !== null ? `Invitado: ${order.guestName}` : 'Sin cliente'}</p></div>
                   <span className="kitchen-time">Creada: {createdLabel(order.createdAt)}</span>
                 </div>
                 <div className="kitchen-card-content">

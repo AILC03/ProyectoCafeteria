@@ -8,7 +8,7 @@ import {
   isValidCustomerPin,
   normalizeCustomerIdentifier,
 } from './customerAuthValidation';
-import { enterGuestSession, exitGuestMode, useGuestSession } from './guestSession';
+import { enterGuestSession, exitGuestMode, isValidGuestName, useGuestSession } from './guestSession';
 
 function ActiveSessionPanel({
   actor,
@@ -39,6 +39,10 @@ function ActiveSessionPanel({
   }
 
   async function handleConfirmGuestSwitch(): Promise<void> {
+    if (!isValidGuestName(guestNameInput)) {
+      setActionError('Escribe el nombre de quien recogerá el pedido antes de continuar como invitado.');
+      return;
+    }
     setBusy(true);
     setActionError(null);
     const closed = isStaff ? await manager.replaceActor('client') : await manager.logout();
@@ -104,11 +108,12 @@ function ActiveSessionPanel({
           <h3 id="confirm-guest-switch-title">Confirmar salida de sesión</h3>
           <p>Se cerrará la sesión de {actor.name} antes de continuar como invitado.</p>
           <div className="form-field">
-            <label htmlFor="active-guest-name">Nombre para tu pedido (opcional)</label>
+            <label htmlFor="active-guest-name">Nombre para tu pedido (obligatorio)</label>
             <input
               id="active-guest-name"
               type="text"
-              maxLength={60}
+              maxLength={120}
+              required
               value={guestNameInput}
               onChange={(event) => onGuestNameChange(event.target.value)}
               placeholder="Ej. Ana"
@@ -119,7 +124,7 @@ function ActiveSessionPanel({
             <button type="button" className="secondary-button" onClick={() => setConfirmGuestSwitch(false)} disabled={busy}>
               Cancelar
             </button>
-            <button type="button" onClick={() => { void handleConfirmGuestSwitch(); }} disabled={busy}>
+            <button type="button" onClick={() => { void handleConfirmGuestSwitch(); }} disabled={busy || !isValidGuestName(guestNameInput)}>
               {busy ? 'Cerrando sesión…' : 'Confirmar cierre y continuar como invitado'}
             </button>
           </div>
@@ -201,6 +206,10 @@ export function ClientAuthPage() {
   }
 
   function handleEnterGuest(): void {
+    if (!isValidGuestName(guestNameInput)) {
+      setFormError('Escribe el nombre de quien recogerá el pedido antes de continuar como invitado.');
+      return;
+    }
     enterGuestSession(guestNameInput);
     navigate('/cliente/menu');
   }
@@ -302,20 +311,22 @@ export function ClientAuthPage() {
 
           <div className="auth-form">
             <div className="form-field">
-              <label htmlFor="guest-name">Nombre para tu pedido (opcional)</label>
+              <label htmlFor="guest-name">Nombre para tu pedido (obligatorio)</label>
               <input
                 id="guest-name"
                 name="guestName"
                 type="text"
-                maxLength={60}
+                maxLength={120}
+                required
                 value={guestNameInput}
                 onChange={(event) => setGuestNameInput(event.target.value)}
                 placeholder="Ej. Ana"
                 disabled={submitting}
               />
+              <span className="field-hint">Lo usaremos para identificar tu pedido al recogerlo.</span>
             </div>
 
-            <button type="button" className="secondary-button" onClick={handleEnterGuest} disabled={submitting}>
+            <button type="button" className="secondary-button" onClick={handleEnterGuest} disabled={submitting || !isValidGuestName(guestNameInput)}>
               Continuar como invitado
             </button>
           </div>

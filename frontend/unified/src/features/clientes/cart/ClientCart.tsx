@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { saveCartDraft, type CartDraftItem } from '../../../shared/storage';
 import { formatMxnCents } from '../../../shared/utils/money';
-import { exitGuestMode, useGuestSession } from '../auth/guestSession';
+import { exitGuestMode, getGuestSessionSnapshot, isValidGuestName, useGuestSession } from '../auth/guestSession';
 import { useSession, useSessionManager } from '../../../shared/auth/SessionProvider';
 import { mobileOrderStoreFor, prepareMobileOrder, type CashQr, type PaymentMethod } from '../orders/mobileOrders';
 import { cashReceipts, useCashReceipts } from '../orders/cashReceipts';
@@ -86,6 +86,12 @@ export function ClientCart({ items, onChange, catalogRevision, onLockChange, onC
   const session = useSession();
   const manager = useSessionManager();
   const store = mobileOrderStoreFor(manager);
+  const hasCustomerIdentity = session.status === 'authenticated'
+    && session.actor.accountType === 'CUSTOMER'
+    && session.actor.role === 'CLIENTE';
+  const hasGuestIdentity = session.status !== 'authenticated'
+    && guest.isGuest
+    && isValidGuestName(guest.guestName ?? undefined);
   const attempt = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const receipts = useCashReceipts();
   const receipt = receipts[receipts.length - 1] ?? null;
@@ -169,6 +175,10 @@ export function ClientCart({ items, onChange, catalogRevision, onLockChange, onC
     if (manager.getSnapshot() !== session || busy.current || attempt.paused || attempt.blocked || attempt.pending !== null
       || attempt.sending || items.length === 0 || checking
       || lines.length !== items.length || lines.some((line) => line.issue !== null)) return;
+    if (!hasCustomerIdentity && !hasGuestIdentity) {
+      setReviewMessage('Para crear la orden necesitas iniciar sesión como cliente o escribir el nombre de quien recogerá el pedido.');
+      return;
+    }
     busy.current = true;
     cashReceipts.clear();
     lastReceiptId.current = null;
@@ -198,9 +208,15 @@ export function ClientCart({ items, onChange, catalogRevision, onLockChange, onC
       }
       setReviewChanged(false);
       submittedLines.current = checked;
-      const operation = prepareMobileOrder(items, 'CASH',
-        session.status === 'authenticated' ? undefined : guest.isGuest ? guest.guestName ?? undefined : undefined,
-        true);
+      const currentGuest = getGuestSessionSnapshot();
+      const guestName = session.status !== 'authenticated' && currentGuest.isGuest
+        ? currentGuest.guestName ?? undefined
+        : undefined;
+      if (!hasCustomerIdentity && !isValidGuestName(guestName)) {
+        setReviewMessage('No se pudo confirmar el nombre del invitado. Vuelve a escribir el nombre antes de ordenar.');
+        return;
+      }
+      const operation = prepareMobileOrder(items, 'CASH', guestName, true);
       await store.send(operation);
     } catch {
       if (!controller.signal.aborted) setReviewMessage('No se pudo verificar el carrito. Revalida antes de ordenar.');

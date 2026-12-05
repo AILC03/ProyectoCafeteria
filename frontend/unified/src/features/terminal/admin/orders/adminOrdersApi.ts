@@ -22,6 +22,9 @@ export type AdminOrder = {
   status: AdminOrderStatus;
   paymentMethod: AdminOrderMethod;
   totalCents: string;
+  customerId: string | null;
+  customerName: string | null;
+  guestName: string | null;
   paymentExpiresAt: string;
   paidAt: string | null;
   readyAt: string | null;
@@ -47,8 +50,6 @@ export type AdminOrderItem = {
 };
 
 export type AdminOrderDetail = AdminOrder & {
-  customerId: string | null;
-  guestName: string | null;
   readyByEmployeeId: string | null;
   items: AdminOrderItem[];
 };
@@ -126,6 +127,9 @@ function parseOrder(value: unknown): AdminOrder {
       'status',
       'paymentMethod',
       'totalCents',
+      'customerId',
+      'customerName',
+      'guestName',
       'paymentExpiresAt',
       'paidAt',
       'readyAt',
@@ -138,6 +142,9 @@ function parseOrder(value: unknown): AdminOrder {
     !isStatus(value.status) ||
     !isMethod(value.paymentMethod) ||
     !isCents(value.totalCents) ||
+    !isNullableId(value.customerId) ||
+    !(value.customerName === null || (typeof value.customerName === 'string' && value.customerName.length > 0 && value.customerName.length <= 120)) ||
+    !(value.guestName === null || (typeof value.guestName === 'string' && value.guestName.length > 0 && value.guestName.length <= 120)) ||
     !isUtc(value.paymentExpiresAt) ||
     !isNullableUtc(value.paidAt) ||
     !isNullableUtc(value.readyAt) ||
@@ -275,6 +282,7 @@ export async function getAdminOrderDetail(
       'paymentMethod',
       'totalCents',
       'customerId',
+      'customerName',
       'guestName',
       'paymentExpiresAt',
       'paidAt',
@@ -290,6 +298,7 @@ export async function getAdminOrderDetail(
     !isMethod(value.paymentMethod) ||
     !isCents(value.totalCents) ||
     !isNullableId(value.customerId) ||
+    !(value.customerName === null || (typeof value.customerName === 'string' && value.customerName.length > 0 && value.customerName.length <= 120)) ||
     !(value.guestName === null || (typeof value.guestName === 'string' && value.guestName.length > 0)) ||
     !isUtc(value.paymentExpiresAt) ||
     !isNullableUtc(value.paidAt) ||
@@ -308,6 +317,7 @@ export async function getAdminOrderDetail(
     paymentMethod: value.paymentMethod as AdminOrderMethod,
     totalCents: value.totalCents as string,
     customerId: value.customerId as string | null,
+    customerName: value.customerName as string | null,
     guestName: value.guestName as string | null,
     paymentExpiresAt: value.paymentExpiresAt as string,
     paidAt: value.paidAt as string | null,

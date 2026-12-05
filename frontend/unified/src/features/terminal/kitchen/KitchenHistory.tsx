@@ -5,6 +5,8 @@ import { buildPreparationQuery, formatKitchenError, UnverifiableKitchenResponseE
 type CompletedOrder = {
   id: string;
   folio: string;
+  customerName: string | null;
+  guestName: string | null;
   readyAt: string;
   items: Array<{ productName: string; quantity: number; options: Array<{ groupName: string; optionName: string }> }>;
 };
@@ -23,6 +25,8 @@ export function parseKitchenHistory(value: unknown): HistoryPage {
   for (const order of value.data) {
     if (!record(order) || typeof order.id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(order.id)
       || typeof order.folio !== 'string' || !/^A[0-9]{6,}$/.test(order.folio)
+      || !(order.customerName === null || typeof order.customerName === 'string' && order.customerName.length > 0 && order.customerName.length <= 120)
+      || !(order.guestName === null || typeof order.guestName === 'string' && order.guestName.length > 0 && order.guestName.length <= 120)
       || typeof order.readyAt !== 'string' || !Number.isFinite(Date.parse(order.readyAt))
       || !Array.isArray(order.items) || order.items.length < 1) throw new UnverifiableKitchenResponseError();
     for (const item of order.items) {
@@ -76,7 +80,7 @@ export function KitchenHistory() {
     {!loading && page?.data.length === 0 && <div className="kitchen-history-empty" role="status"><strong>Aún no hay pedidos terminados</strong><p>Los pedidos aparecerán aquí al marcarlos como LISTO y permanecerán durante 2 horas.</p></div>}
     <div className="kitchen-history-list">
       {page?.data.map((order) => <article className="kitchen-history-order" key={order.id}>
-        <div className="kitchen-history-order-heading"><div><span className="kitchen-completed-label"><span aria-hidden="true">✓</span> Terminado</span><h3>Orden {order.folio}</h3></div>
+        <div className="kitchen-history-order-heading"><div><span className="kitchen-completed-label"><span aria-hidden="true">✓</span> Terminado</span><h3>Orden {order.folio}</h3><p>{order.customerName !== null ? `Cliente: ${order.customerName}` : order.guestName !== null ? `Invitado: ${order.guestName}` : 'Sin cliente'}</p></div>
           <time dateTime={order.readyAt} title={new Date(order.readyAt).toLocaleString('es-MX')}><span>Finalizado</span><strong>{new Date(order.readyAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false })}</strong></time></div>
         <div className="kitchen-history-order-content"><ul className="kitchen-items">
           {order.items.map((item, i) => <li key={i}>

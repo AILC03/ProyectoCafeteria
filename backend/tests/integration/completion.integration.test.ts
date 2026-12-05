@@ -180,7 +180,11 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     return (await orders.create(
       'MOBILE',
       customer?.principal,
-      { paymentMethod: method, items: [{ productId: water, quantity: 1, optionValueIds: [] }] },
+      {
+        paymentMethod: method,
+        items: [{ productId: water, quantity: 1, optionValueIds: [] }],
+        ...(customer ? {} : { guestName: 'Invitado' }),
+      },
       randomUUID(),
     )) as unknown as { data: { id: string } };
   }
@@ -621,6 +625,7 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     const body = {
       paymentMethod: 'STRIPE',
       includeCheckoutToken: true,
+      guestName: 'Invitado',
       items: [{ productId: water, quantity: 1 }],
     };
     const g = guest(),

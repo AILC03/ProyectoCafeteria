@@ -50,6 +50,7 @@ export type PosOrder = {
   paymentMethod: 'CASH' | 'STRIPE';
   totalCents: string;
   customerId: string | null;
+  customerName: string | null;
   guestName: string | null;
   paymentExpiresAt: string;
   paidAt: string | null;
@@ -83,6 +84,7 @@ function isVerifiableOrder(
     && typeof value.paymentMethod === 'string' && paymentMethods.has(value.paymentMethod)
     && typeof value.totalCents === 'string' && CENTS_PATTERN.test(value.totalCents)
     && (value.customerId === null || typeof value.customerId === 'string' && ID_PATTERN.test(value.customerId))
+    && (value.customerName === null || typeof value.customerName === 'string' && value.customerName.length > 0 && value.customerName.length <= 120)
     && (value.guestName === null || typeof value.guestName === 'string')
     && typeof value.paymentExpiresAt === 'string' && Number.isFinite(Date.parse(value.paymentExpiresAt))
     && (value.paidAt === null || typeof value.paidAt === 'string' && Number.isFinite(Date.parse(value.paidAt)))
@@ -120,11 +122,11 @@ function assertSelection(selection: OrderCustomerSelection): OrderCustomerSelect
  * No prices, totals, QR flags, customerId, source or state enter the snapshot.
  * The exact snapshot is reused by every authorized retry.
  */
-export function prepareCashierOrder(
+export function buildCashierOrderBody(
   lines: readonly PosLineInput[],
   customer?: OrderCustomerSelection,
   guestName?: string,
-): IdempotentOperation {
+) {
   if (lines.length < 1 || lines.length > 50) throw new TypeError('La orden debe tener entre 1 y 50 líneas.');
   const items = lines.map((line) => {
     if (typeof line.productId !== 'string' || !ID_PATTERN.test(line.productId)) {
@@ -149,13 +151,24 @@ export function prepareCashierOrder(
   if (trimmedGuest !== undefined && trimmedGuest.length > 120) {
     throw new TypeError('El nombre de invitado no puede superar 120 caracteres.');
   }
+  if (selection === undefined && (trimmedGuest === undefined || trimmedGuest.length === 0)) {
+    throw new TypeError('Selecciona un cliente registrado o escribe el nombre del invitado.');
+  }
 
-  return idempotencyOperations.create({
-    paymentMethod: 'CASH',
+  return {
+    paymentMethod: 'CASH' as const,
     items,
     ...(selection !== undefined ? { customer: selection } : {}),
     ...(selection === undefined && trimmedGuest !== undefined && trimmedGuest.length > 0 ? { guestName: trimmedGuest } : {}),
-  });
+  };
+}
+
+export function prepareCashierOrder(
+  lines: readonly PosLineInput[],
+  customer?: OrderCustomerSelection,
+  guestName?: string,
+): IdempotentOperation {
+  return idempotencyOperations.create(buildCashierOrderBody(lines, customer, guestName));
 }
 
 export async function sendCashierOrder(

@@ -8,7 +8,7 @@ export type GuestSessionState = {
 };
 
 const INACTIVE_GUEST_SESSION: GuestSessionState = Object.freeze({ isGuest: false, guestName: null });
-const MAX_GUEST_NAME_LENGTH = 60;
+const MAX_GUEST_NAME_LENGTH = 120;
 
 let guestState: GuestSessionState = INACTIVE_GUEST_SESSION;
 const listeners = new Set<() => void>();
@@ -17,11 +17,14 @@ function notifyListeners(): void {
   listeners.forEach((listener) => listener());
 }
 
-/** Normalizes an optional in-memory guest label without persisting it anywhere. */
+/** Normalizes the in-memory guest label without inventing a fallback name. */
 export function normalizeGuestName(rawName?: string): string {
-  const trimmed = rawName?.trim() ?? '';
-  if (trimmed.length === 0) return 'Invitado';
-  return trimmed.slice(0, MAX_GUEST_NAME_LENGTH);
+  return rawName?.trim() ?? '';
+}
+
+export function isValidGuestName(rawName?: string): boolean {
+  const normalized = normalizeGuestName(rawName);
+  return normalized.length >= 1 && normalized.length <= MAX_GUEST_NAME_LENGTH;
 }
 
 /** Returns the current in-memory guest session snapshot. */
@@ -37,10 +40,10 @@ export function subscribeGuestSession(listener: () => void): () => void {
 
 /** Activates explicit guest browsing in memory only (no storage persistence). */
 export function enterGuestSession(rawName?: string): GuestSessionState {
-  guestState = Object.freeze({
-    isGuest: true,
-    guestName: normalizeGuestName(rawName),
-  });
+  const guestName = normalizeGuestName(rawName);
+  if (!isValidGuestName(guestName))
+    throw new TypeError('El nombre de invitado es obligatorio y debe tener máximo 120 caracteres.');
+  guestState = Object.freeze({ isGuest: true, guestName });
   notifyListeners();
   return guestState;
 }

@@ -22,6 +22,7 @@ const order = {
   paymentMethod: 'CASH',
   totalCents: '6500',
   customerId: '10',
+  customerName: 'Cliente Uno',
   guestName: null,
   paymentExpiresAt: '2099-01-01T12:30:00.000Z',
   paidAt: null,
@@ -137,15 +138,26 @@ describe('POS API contract (TASK-14)', () => {
     expect(associated.paymentMethod).toBe('STRIPE');
     expect(isOrderAssociable(associated, Date.parse('2099-01-01T12:10:00.000Z'))).toBe(true);
 
-    const operation = prepareCashierOrder([{ productId: '10', quantity: 1 }]);
+    const operation = prepareCashierOrder(
+      [{ productId: '10', quantity: 1 }],
+      undefined,
+      'Invitado',
+    );
     await expect(sendCashierOrder(operation)).rejects.toBeInstanceOf(UnverifiableCashierOrderResponseError);
+    expect(() => prepareCashierOrder([{ productId: '10', quantity: 1 }])).toThrow(
+      'Selecciona un cliente registrado',
+    );
   });
 
   test('unverifiable 201 responses cannot be treated as a created order', async () => {
     clearIdempotencyOperations();
     setCsrfToken('csrf-test');
     server.use(http.post('/api/v1/cashier/orders', () => HttpResponse.json({ data: { id: '7' } }, { status: 201 })));
-    const operation = prepareCashierOrder([{ productId: '10', quantity: 1 }]);
+    const operation = prepareCashierOrder(
+      [{ productId: '10', quantity: 1 }],
+      undefined,
+      'Invitado',
+    );
     await expect(sendCashierOrder(operation)).rejects.toBeInstanceOf(UnverifiableCashierOrderResponseError);
     expect(formatPosError(new UnverifiableCashierOrderResponseError())).toContain('confirma con la cafetería');
   });

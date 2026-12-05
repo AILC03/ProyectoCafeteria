@@ -29,10 +29,13 @@ export class UnverifiableMobileOrderResponseError extends Error {
 /** No prices, totals, QR or checkout flags enter the request snapshot. */
 export function prepareMobileOrder(items: readonly CartDraftItem[], paymentMethod: PaymentMethod, guestName?: string, includeCashQr = false): IdempotentOperation {
   if (items.length < 1 || items.length > 50) throw new Error('El carrito debe tener entre 1 y 50 líneas.');
+  const normalizedGuest = guestName?.trim();
+  if (guestName !== undefined && (normalizedGuest === undefined || normalizedGuest.length < 1 || normalizedGuest.length > 120))
+    throw new Error('El nombre del invitado es obligatorio y debe tener máximo 120 caracteres.');
   const body = {
     paymentMethod,
     items: items.map(({ productId, quantity, optionValueIds }) => ({ productId, quantity, optionValueIds: [...optionValueIds] })),
-    ...(guestName ? { guestName } : {}),
+    ...(normalizedGuest ? { guestName: normalizedGuest } : {}),
     ...(includeCashQr && paymentMethod === 'CASH' ? { includeCashQr: true } : {}),
   };
   return idempotencyOperations.create(body);

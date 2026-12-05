@@ -170,13 +170,21 @@ export class OrdersService {
       if (source === 'CASHIER' && (!actor || !(await tx.activeCashSession(actor.userId))))
         throw orderConflict('Abre tu caja del turno antes de tomar órdenes');
       let customerId = source === 'MOBILE' && actor ? actor.userId : null;
+      let customerNameSnapshot =
+        source === 'MOBILE' && actor ? await tx.customerName(actor.userId) : null;
       if (input.customer) {
         const customer = await tx.customer(input.customer.identifier);
         if (!customer) throw notFound();
         if (customer.name !== input.customer.confirmedName)
           throw orderConflict('Debe confirmar el nombre vigente del cliente');
         customerId = customer.id;
+        customerNameSnapshot = customer.name;
       }
+      if (
+        (customerId === null && (!input.guestName || input.guestName.trim().length === 0)) ||
+        (customerId !== null && (!customerNameSnapshot || customerNameSnapshot.trim().length === 0))
+      )
+        throw invalidInput();
       await tx.lockCatalog();
       const priced = priceOrder(
         input,
@@ -187,6 +195,7 @@ export class OrdersService {
         source,
         paymentMethod: input.paymentMethod,
         customerId,
+        customerNameSnapshot,
         createdByEmployeeId: source === 'CASHIER' && actor ? actor.userId : null,
         guestName: customerId ? null : (input.guestName ?? null),
         ...priced,
@@ -320,7 +329,7 @@ export class OrdersService {
       if (!order) throw notFound();
       if (order.status !== 'PENDIENTE_PAGO' || order.paidAt || order.paymentExpiresAt <= this.now())
         throw orderConflict('La asociación solo se cambia antes del pago y vencimiento');
-      const updated = await tx.associate(id, customer.id);
+      const updated = await tx.associate(id, customer.id, customer.name);
       await tx.audit(actor.userId, 'ORDER_CUSTOMER_ASSOCIATED', id, this.now());
       return { data: orderDto(updated) };
     });

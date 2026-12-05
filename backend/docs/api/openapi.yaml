@@ -3521,7 +3521,8 @@ paths:
       description:
         'Invitado o CLIENTE, nunca personal. Requiere Origin exacto y bootstrap CSRF incluso
         invitado. Si hay cookie de acceso se valida; no se permite omitir sesión inválida como
-        invitado. Cliente se asocia desde sesión, no desde body; guestName solo invitado. CASH o
+        invitado. Cliente se asocia desde sesión, no desde body; guestName es obligatorio y no
+        vacío para invitado (1–120 tras trim), y está prohibido para cliente autenticado. CASH o
         STRIPE fijo. Backend calcula catálogo bajo lock (2026,1), valida disponibilidad y selección;
         snapshots inmutables. 1–50 líneas, 1–99 unidades; total <=9999900. Folio A+identity
         (ADR0011), no permiso. PENDIENTE_PAGO con plazo 30 min; La creación no cobra: Checkout se
@@ -3591,7 +3592,8 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: null
-                  guestName: null
+                  customerName: null
+                  guestName: Invitado
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: null
                   readyAt: null
@@ -3683,8 +3685,11 @@ paths:
       description:
         CAJERO/ADMINISTRADOR. Crea CASH pendiente sin abrir ni cobrar caja, pero exige una caja
         abierta cuyo responsable sea el mismo empleado; sin ella responde 409 ORDER_CONFLICT.
-        Cliente opcional por identifier exacto y confirmedName; confirmar nombre vigente. customer
-        y guestName son excluyentes. No acepta precios, customerId, source ni estado.
+        Requiere exactamente una identidad, que puede ser un cliente por identifier exacto y
+        confirmedName con nombre vigente confirmado, o un guestName no vacío (1–120 tras trim).
+        customer y guestName
+        son excluyentes y no se permite orden sin ninguno. No acepta precios, customerId, source
+        ni estado.
         includeCashQr=true añade cashQr junto a data con plazo original; reintentos conservan
         original por 48h y no pagan ni renuevan QR.
       security: &a22
@@ -3722,7 +3727,8 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: null
-                  guestName: null
+                  customerName: null
+                  guestName: Invitado
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: null
                   readyAt: null
@@ -3977,10 +3983,12 @@ paths:
                     items:
                       type: object
                       additionalProperties: false
-                      required: [id, folio, readyAt, items]
+                      required: [id, folio, customerName, guestName, readyAt, items]
                       properties:
                         id: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
                         folio: { type: string }
+                        customerName: { type: string, nullable: true }
+                        guestName: { type: string, nullable: true }
                         readyAt: { type: string, format: date-time }
                         items:
                           type: array
@@ -4160,7 +4168,8 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: null
-                  guestName: null
+                  customerName: null
+                  guestName: Invitado
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: 2026-10-26T12:05:00.000Z
                   readyAt: 2026-10-26T12:10:00.000Z
@@ -4369,6 +4378,7 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: '10'
+                  customerName: Cliente Demo
                   guestName: null
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: null
@@ -5109,8 +5119,9 @@ paths:
         cobra, no cancela, no marca LISTO ni modifica estados o importes. Filtra por
         creación en UTC semiabierto [from,to) (máximo 366 días), estado, origen y método
         de pago; ordena por creación descendente e id descendente con cursor, sin OFFSET.
-        Devuelve un resumen mínimo sin datos personales ni líneas; el detalle autorizado
-        se consulta con GET /orders/{id}. Importes en centavos MXN como cadenas.
+        Devuelve un resumen operativo con customerId, customerName y guestName para
+        identificar al cliente de cada pedido, sin líneas; el detalle autorizado se
+        consulta con GET /orders/{id}. Importes en centavos MXN como cadenas.
         Respuesta privada no-store/no-referrer.
       security:
         - accessCookie: []
@@ -5222,6 +5233,9 @@ paths:
                     status: PENDIENTE_PAGO
                     paymentMethod: CASH
                     totalCents: '6500'
+                    customerId: '10'
+                    customerName: Cliente Demo
+                    guestName: null
                     paymentExpiresAt: '2026-11-27T12:30:00.000Z'
                     paidAt: null
                     readyAt: null
@@ -11114,6 +11128,12 @@ components:
           pattern: ^[1-9][0-9]{0,18}$
           description: BIGINT positivo <=9223372036854775807; nunca Number.
           nullable: true
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
+          description: Nombre del cliente conservado como snapshot al crear o asociar la orden.
         guestName:
           type: string
           minLength: 1
@@ -11150,6 +11170,7 @@ components:
         - paymentMethod
         - totalCents
         - customerId
+        - customerName
         - guestName
         - paymentExpiresAt
         - paidAt
@@ -11165,6 +11186,15 @@ components:
         folio:
           type: string
           pattern: ^A[0-9]{6,}$
+        customerId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          nullable: true
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
         guestName:
           type: string
           minLength: 1
@@ -11178,6 +11208,8 @@ components:
       required:
         - id
         - folio
+        - customerId
+        - customerName
         - guestName
         - status
         - createdAt
@@ -11249,6 +11281,20 @@ components:
             - CASH
             - STRIPE
         totalCents: *a27
+        customerId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          nullable: true
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
         paymentExpiresAt: *a87
         paidAt:
           type: string
@@ -11266,6 +11312,9 @@ components:
         - status
         - paymentMethod
         - totalCents
+        - customerId
+        - customerName
+        - guestName
         - paymentExpiresAt
         - paidAt
         - readyAt
@@ -11686,6 +11735,7 @@ components:
         - status
         - paymentMethod
         - totalCents
+        - customerName
         - createdAt
         - paymentExpiresAt
         - paidAt
@@ -11697,6 +11747,11 @@ components:
         folio:
           type: string
           pattern: ^A[0-9]{6,}$
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
         status:
           type: string
           enum:
