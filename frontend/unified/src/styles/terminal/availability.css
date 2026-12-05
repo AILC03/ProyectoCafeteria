@@ -1,0 +1,222 @@
+/* SPEC-FE-REDESIGN-001 — RD-04B: disponibilidad operable. */
+.terminal-layout .terminal-availability {
+  width: 100%;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: var(--canvas);
+  color: var(--ink);
+  min-height: calc(100vh - 60px);
+}
+
+.terminal-layout .availability-page-header {
+  align-items: flex-start;
+  gap: 0.75rem 1.5rem;
+}
+
+.terminal-layout .availability-page-header h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.terminal-layout .availability-page-header p {
+  max-width: 44rem;
+  margin: 0.35rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.terminal-layout .availability-page-header button {
+  min-height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.terminal-layout .availability-page-header button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .availability-toolbar {
+  gap: 0.65rem;
+  margin: 1rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.terminal-layout .availability-toolbar label {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.terminal-layout .availability-toolbar select {
+  min-height: 44px;
+  min-width: min(100%, 18rem);
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.terminal-layout .availability-toolbar select:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.terminal-layout .availability-empty {
+  padding: 2.5rem 1.25rem;
+  border: 1px dashed #b9c0b9;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.terminal-layout .availability-groups {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.terminal-layout .availability-group {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .availability-group-summary {
+  min-height: 52px;
+  padding: 0.75rem 1rem;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.terminal-layout .availability-group-summary::before {
+  color: var(--signal-strong);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .availability-group[open] > .availability-group-summary {
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.terminal-layout .availability-group-count {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.terminal-layout .availability-group .availability-list {
+  padding: 0;
+  margin: 0;
+}
+
+.terminal-layout .availability-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terminal-layout .availability-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .availability-item:last-child {
+  border-bottom: 0;
+}
+
+.terminal-layout .availability-name {
+  flex: 1 1 14rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.terminal-layout .availability-price {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.terminal-layout .availability-state {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #86b99a;
+  border-radius: var(--radius-pill);
+  background: #e4f3e7;
+  color: #14532d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.terminal-layout .availability-state-soldout {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .availability-item button {
+  min-height: 40px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.terminal-layout .availability-item button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--canvas);
+}
+
+.terminal-layout .availability-item button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: #8c948e;
+  opacity: 1;
+}
+
+.terminal-layout .availability-group-empty {
+  padding: 0.8rem 1rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.terminal-layout .availability-toolbar label {
+  letter-spacing: 0;
+  text-transform: none;
+}

@@ -28,7 +28,7 @@
 | RD-03B | Implementada; pendiente revisión | `evidence/RD-03B-payment.md`; capturas cobro/ticket | Pendiente revisión independiente y aceptación |
 | RD-03C | Implementada; pendiente revisión | `evidence/RD-03C-history.md`; capturas lista/ticket | Pendiente revisión independiente y aceptación |
 | RD-04A | Implementada; pendiente revisión | `evidence/RD-04A-kitchen.md`; captura de tablero | Pendiente revisión independiente y aceptación |
-| RD-04B | Pendiente | — | — |
+| RD-04B | Implementada; pendiente revisión | `evidence/RD-04B-availability.md`; captura de disponibilidad | Pendiente revisión independiente y aceptación |
 | RD-05A | Pendiente | — | — |
 | RD-05B | Pendiente | — | — |
 | RD-05C | Pendiente | — | — |
