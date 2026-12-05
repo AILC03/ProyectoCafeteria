@@ -1,6 +1,47 @@
-# Coffee's POS — Sistema de cafetería
+<div align="center">
+
+# Coffee's POS
+
+**Sistema de pedidos y punto de venta para cafeterías.**
+
+<img src="https://img.shields.io/badge/React-087EA4?style=flat-square&logo=react&logoColor=white" alt="React">
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/Express-404040?style=flat-square&logo=express&logoColor=white" alt="Express">
+<img src="https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white" alt="Prisma">
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+<img src="https://img.shields.io/badge/Demo%20local-795548?style=flat-square" alt="Demo local">
+
+[Funcionalidades](#funcionalidades) · [Instalación](#empezar) · [Arquitectura](#estructura) · [Documentación](#documentación)
+
+</div>
+
+---
+
+## Acerca del proyecto
 
 Aplicación para pedidos de clientes y operación de una cafetería: catálogo personalizable, carrito, cobro en efectivo, tickets, preparación y administración.
+
+> [!NOTE]
+> Demostración local con datos sintéticos y pagos en efectivo. No es un despliegue productivo; Stripe real aún no está habilitado.
+
+## Funcionalidades
+
+- **Clientes:** menú, personalizaciones, favoritos, carrito, pedidos anteriores y repetición con precios actuales.
+- **Caja:** apertura/cierre de turno, lectura del QR del cliente, cobro CASH y tickets imprimibles.
+- **Preparación:** consulta de pedidos pagados y actualización a LISTO.
+- **Administración:** catálogo, categorías, opciones, personal, clientes y consultas de pedidos/ventas.
+- **Registro con ticket:** alta de cliente a partir de una compra de invitado pagada y elegible.
+- **Correo:** verificación y recuperación de NIP mediante Brevo y un worker separado.
+
+## Flujo de operación
+
+```mermaid
+flowchart LR
+  A[Cliente: menú y carrito] --> B[Pedido y QR]
+  B --> C[Caja: cobro]
+  C --> D[Preparación]
+  D --> E[Pedido listo]
+```
 
 ## Empezar
 
@@ -29,15 +70,6 @@ El lanzador requiere dependencias y configuración previas. No instala Node.js n
 La preparación con comandos se realiza **solo en la computadora anfitriona**. Para el uso diario también puedes abrir `iniciar-demo.bat` con doble clic. En el teléfono no se instala Node.js, Docker ni ngrok.
 
 El acceso desde Internet depende de que la computadora y el túnel sigan activos; todavía no es una web alojada permanentemente. Consulta [Abrir el sistema](GUIA-INICIO-LOCAL.md#4-abrir-el-sistema).
-
-## Funcionalidades
-
-- **Clientes:** menú, personalizaciones, favoritos, carrito, pedidos anteriores y repetición con precios actuales.
-- **Caja:** apertura/cierre de turno, lectura del QR del cliente, cobro CASH y tickets imprimibles.
-- **Preparación:** consulta de pedidos pagados y actualización a LISTO.
-- **Administración:** catálogo, categorías, opciones, personal, clientes y consultas de pedidos/ventas.
-- **Registro con ticket:** alta de cliente a partir de una compra de invitado pagada y elegible.
-- **Correo:** verificación y recuperación de NIP mediante Brevo y un worker separado.
 
 ## Estructura
 
