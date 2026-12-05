@@ -10,7 +10,7 @@
   justify-content: center;
   background: #fcf9f6;
   color: #0f0301;
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  font-family: var(--font-ui, 'Archivo', 'Segoe UI', sans-serif);
 }
 
 .landing-shell { width: 100%; max-width: 56rem; display: grid; gap: 1rem; }

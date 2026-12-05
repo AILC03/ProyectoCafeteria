@@ -18,7 +18,7 @@
 | Task | Estado | Evidencia | Revisión / aceptación |
 | --- | --- | --- | --- |
 | RD-00A | Aprobada con observaciones; correcciones aplicadas; pendiente aceptación | `evidence/reference.md`, `evidence/inventory.md` | Revisión independiente `frontend-reviewer`: APROBADA CON OBSERVACIONES, sin bloqueantes; observaciones corregidas |
-| RD-00B | Pendiente | — | — |
+| RD-00B | Implementada; pendiente revisión | `evidence/RD-00B-fonts.md`; pruebas de fuentes 2/2 | Pendiente revisión independiente y aceptación |
 | RD-00C | Pendiente | — | — |
 | RD-01A | Pendiente | — | — |
 | RD-01B | Pendiente | — | — |
@@ -91,6 +91,58 @@
 
 La task se cerrará como terminada cuando el responsable acepte la referencia. Hasta entonces permanece aprobada con observaciones corregidas, no cerrada.
 
-## 4. Próxima task
+## 4. RD-00B — Tokens, fuentes locales y base mínima
 
-RD-00B — Tokens, fuentes locales y base mínima, una vez aprobada la referencia y autorizada la ejecución.
+### Alcance ejecutado
+
+- Tokens compartidos de color, tipografía, espaciado, radios, sombras, foco y movimiento.
+- Fuentes locales Archivo y Spline Sans Mono con licencia OFL.
+- Familia base y familias de terminal/cliente/estados desde `--font-ui`.
+- Prueba visual de carga local en Chromium y Electron.
+
+### Archivos
+
+- `frontend/unified/src/styles/tokens.css`
+- `frontend/unified/src/assets/fonts/*`
+- `frontend/unified/src/main.tsx`
+- `frontend/unified/src/styles/base.css`
+- `frontend/unified/src/styles/terminal/tokens.css`
+- `frontend/unified/src/styles/client/shell-auth.css`
+- `frontend/unified/src/styles/status-pages.css`
+- `frontend/unified/e2e/visual/foundation-fonts.visual.spec.ts`
+- [evidence/RD-00B-fonts.md](evidence/RD-00B-fonts.md)
+
+### Verificación ejecutada
+
+- `npm.cmd run typecheck` → 0 diagnósticos.
+- `npm.cmd run lint` → 0 errores/warnings.
+- `npm.cmd run test` → 954/954.
+- `npm.cmd run build` → correcto; fuentes emitidas en `dist/assets/`.
+- `npx.cmd playwright test -c playwright.visual.config.ts e2e/visual/foundation-fonts.visual.spec.ts` → 2/2.
+- `npm.cmd run test:e2e` → 105/124; 19 fallos preexistentes de suite desalineada, ajenos a fuentes.
+- `git diff --check` → sin errores.
+
+### Evidencia visual
+
+- [fonts-chromium-1280x800.png](evidence/RD-00B/fonts-chromium-1280x800.png)
+- [fonts-electron-1280x800.png](evidence/RD-00B/fonts-electron-1280x800.png)
+
+### Límites
+
+- No se aplicaron todavía los colores de área; eso corresponde a las tasks de superficie.
+- `base.css` no se redujo a reset completo; la limpieza incremental continúa en RD-00C.
+- La suite funcional conserva fallos preexistentes que atenderá RD-10A.
+
+### Revisión
+
+- Revisión independiente `frontend-reviewer` (2026-12-04): **APROBADA CON OBSERVACIONES**, sin bloqueantes.
+- Observaciones resueltas: botón genérico sin azul, prueba con bloqueo de hosts externos, fallback tipográfico, foco tokenizado y `--signal-strong` para contraste AA.
+- Aceptación del responsable: pendiente.
+
+### Criterio de cierre
+
+La task se cerrará como terminada cuando el responsable acepte la base tipográfica y visual.
+
+## 5. Próxima task
+
+RD-00C — Primitivas compartidas y limpieza controlada de base, una vez revisada RD-00B.
