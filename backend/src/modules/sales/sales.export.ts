@@ -1,4 +1,9 @@
-import { serializeCsv, type CsvMetadata, type CsvValue } from '../../shared/http/csv.js';
+import {
+  serializeCsv,
+  serializeCsvReport,
+  type CsvMetadata,
+  type CsvValue,
+} from '../../shared/http/csv.js';
 import {
   serializeXlsx,
   type XlsxCellValue,
@@ -16,6 +21,14 @@ import {
 const CURRENCY = 'MXN';
 const TIME_ZONE = 'America/Tijuana';
 const ROW_ORDER = 'soldAtUtc ASC, saleId ASC';
+
+const EXPORT_TITLES: Record<string, string> = {
+  'sales-export': 'Reporte de ventas',
+  'sales-series-export': 'Reporte de serie de ventas',
+  'product-ranking-export': 'Reporte de ranking de productos',
+  'no-movement-products-export': 'Reporte de productos sin movimiento',
+  'category-participation-export': 'Reporte de participación por categorías',
+};
 
 export type CsvExport = { filename: string; body: Buffer };
 type Period = { from: Date; to: Date };
@@ -50,12 +63,19 @@ function commonMetadata(
   return [
     ['export', exportId],
     ['schemaVersion', '1'],
+    ['title', EXPORT_TITLES[exportId] ?? exportId],
     ['generatedAt', generatedAt],
+    ['generatedAtLocal', formatLocalDateTime(generatedAt)],
     ['currency', CURRENCY],
     ['timeZone', TIME_ZONE],
     ['period.from', period.from.toISOString()],
     ['period.to', period.to.toISOString()],
+    [
+      'periodLabel',
+      `${formatLocalDateTime(period.from)} – ${formatLocalDateTime(period.to)} (${TIME_ZONE})`,
+    ],
     ['method', methodMetadata(method)],
+    ['methodLabel', methodLabelEs(method)],
   ];
 }
 
@@ -85,9 +105,11 @@ export function buildSalesCsv(
   const metadata: CsvMetadata = [
     ...commonMetadata('sales-export', period, method, generatedAt),
     ['rowOrder', ROW_ORDER],
-    ...footerMetadata(data.rows.length, SALES_EXPORT_MAX_ROWS),
     ['orderStatusScope', 'current-at-generation'],
+    ['orderStatusScopeLabel', 'Estado actual de la orden al generar'],
+    ...footerMetadata(data.rows.length, SALES_EXPORT_MAX_ROWS),
     ['totals.totalCents', data.totals.totalCents.toString()],
+    ['totals.totalCentsLabel', formatCentsReport(data.totals.totalCents.toString())],
     ['totals.unitsSold', data.totals.unitsSold.toString()],
     ['totals.lineCount', data.totals.lineCount.toString()],
   ];
@@ -165,8 +187,10 @@ export function buildSeriesCsv(
   const metadata: CsvMetadata = [
     ...commonMetadata('sales-series-export', period, method, generatedAt),
     ['granularity', granularity],
+    ['granularityLabel', granularity === 'hour' ? 'Por hora' : 'Por día'],
     ['bucketCount', String(items.length)],
     ['totals.totalCents', totals.totalCents.toString()],
+    ['totals.totalCentsLabel', formatCentsReport(totals.totalCents.toString())],
     ['totals.ticketCount', totals.ticketCount.toString()],
     ['totals.unitsSold', totals.unitsSold.toString()],
     ...footerMetadata(items.length, rowLimit),
@@ -230,6 +254,32 @@ function methodLabelEs(method?: Method): string {
   if (method === 'CASH') return 'Efectivo';
   if (method === 'STRIPE') return 'Tarjeta (Stripe)';
   return 'Todos';
+}
+
+function statusLabelEs(status: string): string {
+  if (status === 'PENDIENTE_PAGO') return 'Pendiente de pago';
+  if (status === 'EN_PREPARACION') return 'En preparación';
+  if (status === 'LISTO') return 'Listo';
+  if (status === 'EXPIRADA') return 'Expirada';
+  return status;
+}
+
+function nameSourceLabel(source: string): string {
+  return source === 'snapshot' ? 'Histórico' : 'Actual';
+}
+
+function booleanLabel(value: boolean): string {
+  return value ? 'Sí' : 'No';
+}
+
+/** Formato de reporte: pesos MXN con dos decimales y separador de miles. */
+function formatCentsReport(cents: string): string {
+  const value = BigInt(cents);
+  const negative = value < 0n;
+  const absolute = negative ? -value : value;
+  const whole = (absolute / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fraction = (absolute % 100n).toString().padStart(2, '0');
+  return `${negative ? '-' : ''}$${whole}.${fraction}`;
 }
 
 const sCell = (value: string, style?: XlsxCellValue['style']): XlsxCellValue =>
@@ -425,16 +475,16 @@ export function buildRankingCsv(
   const metadata: CsvMetadata = [
     ...commonMetadata('product-ranking-export', period, method, generatedAt),
     ['metric', input.metric],
+    ['metricLabel', input.metric === 'units' ? 'Unidades' : 'Importe'],
     ['direction', input.direction],
+    ['directionLabel', input.direction === 'top' ? 'Más vendidos' : 'Menos vendidos'],
     ['top', input.top],
+    ['topLabel', `Top ${input.top}`],
     ['matchedProductCount', input.matchedProductCount],
     ['matchedTotals.unitsSold', input.matchedUnitsSold],
     ['matchedTotals.totalCents', input.matchedTotalCents],
-    ['truncated', String(truncated)],
-    ['rowCount', String(input.items.length)],
-    ['rowLimit', String(RANKING_EXPORT_MAX_ROWS)],
-    ['contentKind', 'data'],
-    ['containsImage', 'false'],
+    ['matchedTotals.totalCentsLabel', formatCentsReport(input.matchedTotalCents)],
+    ...footerMetadata(input.items.length, RANKING_EXPORT_MAX_ROWS, truncated),
   ];
   const rows = input.items.map((item, index) => [
     String(index + 1),
@@ -482,6 +532,7 @@ export function buildNoMovementCsv(
   const metadata: CsvMetadata = [
     ...commonMetadata('no-movement-products-export', period, method, generatedAt),
     ['universe.asOf', period.to.toISOString()],
+    ['universe.asOfLocal', formatLocalDateTime(period.to)],
     ['universe.definition', definition],
     ['universe.includesUnavailable', 'true'],
     ['totalNoMovementProducts', String(items.length)],
@@ -544,8 +595,10 @@ export function buildCategoryCsv(
   const metadata: CsvMetadata = [
     ...commonMetadata('category-participation-export', period, method, generatedAt),
     ['metric', input.metric],
+    ['metricLabel', input.metric === 'units' ? 'Unidades' : 'Importe'],
     ['denominator.unitsSold', input.denominatorUnitsSold],
     ['denominator.totalCents', input.denominatorTotalCents],
+    ['denominator.totalCentsLabel', formatCentsReport(input.denominatorTotalCents)],
     ['totalCategories', input.totalCategories],
     ...footerMetadata(input.items.length, CATEGORY_EXPORT_MAX_ROWS),
   ];
@@ -569,6 +622,271 @@ export function buildCategoryCsv(
     body: serializeCsv(
       metadata,
       ['categoryId', 'name', 'isActive', 'unitsSold', 'totalCents', 'sharePercent'],
+      rows,
+    ),
+  };
+}
+
+function reportRequest(
+  name: string,
+  period: Period,
+  method: Method | undefined,
+): Pick<CsvExport, 'filename'> {
+  return {
+    filename: filename([
+      'reporte',
+      name,
+      compactInstant(period.from),
+      compactInstant(period.to),
+      filenameMethod(method),
+    ]),
+  };
+}
+
+export function buildSalesReportCsv(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  data: SalesExportData,
+): CsvExport {
+  const metadata: CsvMetadata = [
+    ...commonMetadata('sales-export', period, method, generatedAt),
+    ['reportFormat', 'report-v1'],
+    ['rowOrder', ROW_ORDER],
+    ['orderStatusScope', 'current-at-generation'],
+    ['totals.totalCents', data.totals.totalCents.toString()],
+    ['totals.unitsSold', data.totals.unitsSold.toString()],
+    ['totals.lineCount', data.totals.lineCount.toString()],
+  ];
+  const summary: CsvMetadata = [
+    ['Ventas registradas', formatCentsReport(data.totals.totalCents.toString())],
+    ['Tickets', String(data.rows.length)],
+    ['Unidades vendidas', data.totals.unitsSold.toString()],
+    ['Líneas de venta', data.totals.lineCount.toString()],
+  ];
+  const rows = data.rows.map((row, index) => [
+    String(index + 1),
+    text(row.saleNumber),
+    row.orderId,
+    formatLocalDateTime(row.soldAtUtc),
+    methodLabelEs(row.method === 'CASH' || row.method === 'STRIPE' ? row.method : undefined),
+    statusLabelEs(row.orderStatus),
+    formatCentsReport(row.totalCents),
+    row.unitsSold,
+    row.lineCount,
+  ]);
+  return {
+    ...reportRequest('ventas', period, method),
+    body: serializeCsvReport(
+      'Reporte de ventas',
+      metadata,
+      summary,
+      [
+        '#',
+        'Venta',
+        'Orden',
+        'Fecha local',
+        'Método',
+        'Estado',
+        'Importe (MXN)',
+        'Unidades',
+        'Líneas',
+      ],
+      rows,
+    ),
+  };
+}
+
+export function buildSeriesReportCsv(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  granularity: 'hour' | 'day',
+  items: SeriesExportItem[],
+): CsvExport {
+  const totals = items.reduce(
+    (accumulated, item) => ({
+      totalCents: accumulated.totalCents + BigInt(item.totalCents),
+      ticketCount: accumulated.ticketCount + BigInt(item.ticketCount),
+      unitsSold: accumulated.unitsSold + BigInt(item.unitsSold),
+    }),
+    { totalCents: 0n, ticketCount: 0n, unitsSold: 0n },
+  );
+  const active = items.filter(
+    (item) => BigInt(item.totalCents) > 0n || BigInt(item.ticketCount) > 0n,
+  ).length;
+  const metadata: CsvMetadata = [
+    ...commonMetadata('sales-series-export', period, method, generatedAt),
+    ['reportFormat', 'report-v1'],
+    ['granularity', granularity],
+    ['granularityLabel', granularity === 'hour' ? 'Por hora' : 'Por día'],
+    ['bucketCount', String(items.length)],
+    ['totals.totalCents', totals.totalCents.toString()],
+    ['totals.ticketCount', totals.ticketCount.toString()],
+    ['totals.unitsSold', totals.unitsSold.toString()],
+  ];
+  const summary: CsvMetadata = [
+    ['Importe total', formatCentsReport(totals.totalCents.toString())],
+    ['Tickets totales', totals.ticketCount.toString()],
+    ['Unidades vendidas', totals.unitsSold.toString()],
+    ['Periodos con ventas', `${active} de ${items.length}`],
+  ];
+  const rows = items.map((item, index) => [
+    String(index + 1),
+    formatLocalDateTime(item.start),
+    formatLocalDateTime(item.end),
+    formatCentsReport(item.totalCents),
+    item.ticketCount,
+    item.unitsSold,
+    booleanLabel(item.partial),
+  ]);
+  return {
+    ...reportRequest('serie-ventas', period, method),
+    body: serializeCsvReport(
+      'Reporte de serie de ventas',
+      metadata,
+      summary,
+      ['#', 'Inicio local', 'Fin local', 'Importe (MXN)', 'Tickets', 'Unidades', 'Parcial'],
+      rows,
+    ),
+  };
+}
+
+export function buildRankingReportCsv(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  input: {
+    metric: 'units' | 'amount';
+    direction: 'top' | 'bottom';
+    top: string;
+    matchedProductCount: string;
+    matchedUnitsSold: string;
+    matchedTotalCents: string;
+    items: RankingExportItem[];
+  },
+): CsvExport {
+  const metadata: CsvMetadata = [
+    ...commonMetadata('product-ranking-export', period, method, generatedAt),
+    ['reportFormat', 'report-v1'],
+    ['metric', input.metric],
+    ['metricLabel', input.metric === 'units' ? 'Unidades' : 'Importe'],
+    ['direction', input.direction],
+    ['directionLabel', input.direction === 'top' ? 'Más vendidos' : 'Menos vendidos'],
+    ['top', input.top],
+    ['matchedProductCount', input.matchedProductCount],
+    ['matchedTotals.unitsSold', input.matchedUnitsSold],
+    ['matchedTotals.totalCents', input.matchedTotalCents],
+  ];
+  const summary: CsvMetadata = [
+    ['Productos en el conjunto', input.matchedProductCount],
+    ['Unidades del conjunto', input.matchedUnitsSold],
+    ['Importe del conjunto', formatCentsReport(input.matchedTotalCents)],
+    [
+      'Corte',
+      `${input.direction === 'top' ? 'Más vendidos' : 'Menos vendidos'} · Top ${input.top}`,
+    ],
+  ];
+  const rows = input.items.map((item, index) => [
+    String(index + 1),
+    text(item.name),
+    nameSourceLabel(item.nameSource),
+    item.unitsSold,
+    formatCentsReport(item.totalCents),
+  ]);
+  return {
+    ...reportRequest('ranking-productos', period, method),
+    body: serializeCsvReport(
+      'Reporte de ranking de productos',
+      metadata,
+      summary,
+      ['#', 'Producto', 'Origen del nombre', 'Unidades', 'Importe (MXN)'],
+      rows,
+    ),
+  };
+}
+
+export function buildNoMovementReportCsv(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  definition: string,
+  items: NoMovementExportItem[],
+): CsvExport {
+  const metadata: CsvMetadata = [
+    ...commonMetadata('no-movement-products-export', period, method, generatedAt),
+    ['reportFormat', 'report-v1'],
+    ['universe.asOf', period.to.toISOString()],
+    ['universe.asOfLocal', formatLocalDateTime(period.to)],
+    ['universe.definition', definition],
+    ['totalNoMovementProducts', String(items.length)],
+  ];
+  const summary: CsvMetadata = [
+    ['Productos sin movimiento', String(items.length)],
+    ['Universo', 'Productos activos elegibles sin ventas en el periodo'],
+    ['Corte', formatLocalDateTime(period.to)],
+  ];
+  const rows = items.map((item, index) => [
+    String(index + 1),
+    text(item.name),
+    text(item.categoryName),
+    booleanLabel(item.isAvailable),
+    formatLocalDateTime(item.createdAt),
+  ]);
+  return {
+    ...reportRequest('sin-movimiento', period, method),
+    body: serializeCsvReport(
+      'Reporte de productos sin movimiento',
+      metadata,
+      summary,
+      ['#', 'Producto', 'Categoría', 'Disponible', 'Alta local'],
+      rows,
+    ),
+  };
+}
+
+export function buildCategoryReportCsv(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  input: {
+    metric: 'units' | 'amount';
+    denominatorUnitsSold: string;
+    denominatorTotalCents: string;
+    totalCategories: string;
+    items: CategoryExportItem[];
+  },
+): CsvExport {
+  const metadata: CsvMetadata = [
+    ...commonMetadata('category-participation-export', period, method, generatedAt),
+    ['reportFormat', 'report-v1'],
+    ['metric', input.metric],
+    ['metricLabel', input.metric === 'units' ? 'Unidades' : 'Importe'],
+    ['denominator.unitsSold', input.denominatorUnitsSold],
+    ['denominator.totalCents', input.denominatorTotalCents],
+    ['totalCategories', input.totalCategories],
+  ];
+  const summary: CsvMetadata = [
+    ['Categorías', input.totalCategories],
+    ['Unidades de la base', input.denominatorUnitsSold],
+    ['Importe de la base', formatCentsReport(input.denominatorTotalCents)],
+    ['Métrica', input.metric === 'units' ? 'Unidades' : 'Importe'],
+  ];
+  const rows = input.items.map((item, index) => [
+    String(index + 1),
+    text(item.name),
+    booleanLabel(item.isActive),
+    item.unitsSold,
+    formatCentsReport(item.totalCents),
+    `${item.sharePercent}%`,
+  ]);
+  return {
+    ...reportRequest('participacion-categorias', period, method),
+    body: serializeCsvReport(
+      'Reporte de participación por categorías',
+      metadata,
+      summary,
+      ['#', 'Categoría', 'Activa', 'Unidades', 'Importe (MXN)', 'Participación'],
       rows,
     ),
   };

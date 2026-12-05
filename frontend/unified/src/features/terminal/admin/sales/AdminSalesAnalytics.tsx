@@ -17,6 +17,7 @@ import { formatSeriesCount } from '../analytics/seriesCount';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
 import {
   buildSeriesCsvRequest,
+  buildSeriesReportCsvRequest,
   buildSeriesXlsxRequest,
   canExportRange,
 } from '../downloads/csvDownload';
@@ -131,6 +132,9 @@ export function AdminSalesAnalytics({
   const csvRequest = canExportRange(from, to)
     ? buildSeriesCsvRequest({ from, to, granularity: activeGranularity, method })
     : null;
+  const reportCsvRequest = canExportRange(from, to)
+    ? buildSeriesReportCsvRequest({ from, to, granularity: activeGranularity, method })
+    : null;
   const xlsxRequest = canExportRange(from, to)
     ? buildSeriesXlsxRequest({ from, to, granularity: activeGranularity, method })
     : null;
@@ -213,6 +217,14 @@ export function AdminSalesAnalytics({
           panelLabel="la serie del periodo"
           formatError={formatSalesSeriesError}
         />
+        {reportCsvRequest !== null && (
+          <CsvDownloadButton
+            request={reportCsvRequest}
+            buttonLabel="Reporte de serie (CSV)"
+            panelLabel="el reporte de la serie"
+            formatError={formatSalesSeriesError}
+          />
+        )}
         <CsvDownloadButton
           request={xlsxRequest}
           buttonLabel="Descargar reporte (Excel)"

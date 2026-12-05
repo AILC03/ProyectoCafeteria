@@ -287,6 +287,16 @@ describe.skipIf(!target)('DA-001 E2 CSV: exportaciones con HTTP y PostgreSQL ais
     `/api/v1/admin/dashboard/no-movement-products-export.csv?from=${from}&to=${to}${extra}`;
   const categoryPath = (from: string, to: string, extra = '') =>
     `/api/v1/admin/dashboard/category-participation-export.csv?from=${from}&to=${to}${extra}`;
+  const salesReportPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/sales-report.csv?from=${from}&to=${to}${extra}`;
+  const seriesReportPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/sales-series-report.csv?from=${from}&to=${to}${extra}`;
+  const rankingReportPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/product-ranking-report.csv?from=${from}&to=${to}${extra}`;
+  const movementReportPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/no-movement-products-report.csv?from=${from}&to=${to}${extra}`;
+  const categoryReportPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/category-participation-report.csv?from=${from}&to=${to}${extra}`;
 
   async function exportRows(path: string, actor: Identity = admin) {
     const response = await csv(path, actor);
@@ -1269,5 +1279,25 @@ describe.skipIf(!target)('DA-001 E2 CSV: exportaciones con HTTP y PostgreSQL ais
     expect(throttled.body).toMatchObject({ code: 'RATE_LIMITED', status: 429 });
     expect(throttled.headers['cache-control']).toBe('no-store');
     expect(throttled.text).not.toContain('#meta');
+  });
+
+  it('reportes CSV: cabecera legible, resumen y detalle separado de datos', async () => {
+    const paths = [
+      salesReportPath(coreFrom, coreTo),
+      seriesReportPath(coreFrom, coreTo, '&granularity=hour'),
+      rankingReportPath(coreFrom, coreTo, '&metric=units&direction=top'),
+      movementReportPath(coreFrom, coreTo),
+      categoryReportPath(coreFrom, coreTo, '&metric=units'),
+    ];
+    for (const path of paths) {
+      const response = await csv(path);
+      expect(response.status, path).toBe(200);
+      expect(response.headers['content-type']).toContain('text/csv; charset=utf-8');
+      expect(response.text).toContain('#report,');
+      expect(response.text).toContain('#meta,title,');
+      expect(response.text).toContain('#summary,');
+      expect(response.text).toContain('#data\r\n');
+      expect(response.text).not.toContain('saleId,saleNumber');
+    }
   });
 });

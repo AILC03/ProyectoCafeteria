@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { neutralizeFormula, serializeCsv } from '../src/shared/http/csv.js';
+import { neutralizeFormula, serializeCsv, serializeCsvReport } from '../src/shared/http/csv.js';
 import {
   buildCategoryCsv,
+  buildCategoryReportCsv,
   buildNoMovementCsv,
+  buildNoMovementReportCsv,
   buildRankingCsv,
+  buildRankingReportCsv,
   buildSalesCsv,
+  buildSalesReportCsv,
   buildSeriesCsv,
+  buildSeriesReportCsv,
 } from '../src/modules/sales/sales.export.js';
 import {
   buildSalesSeriesBuckets,
@@ -448,5 +453,109 @@ describe('CSV-01: topes antes de serializar', () => {
     expect(() =>
       buildSalesSeriesBuckets(from, parseSalesSeriesInstant('2025-01-04T08:00:00.000Z'), 'day'),
     ).toThrow('Solicitud inválida');
+  });
+});
+
+describe('CSV-REPORT-01: cabecera legible y reporte', () => {
+  it('serializa título, metadatos, resumen, marcador #data y tabla', () => {
+    const body = serializeCsvReport(
+      'Reporte de prueba',
+      [['title', 'Reporte de prueba']],
+      [['Importe total', '$85.00']],
+      ['#', 'Producto'],
+      [['1', { text: '=Moka' }]],
+    );
+    expect(lines(body)).toEqual([
+      '#report,Reporte de prueba',
+      '#meta,title,Reporte de prueba',
+      '#summary,Importe total,$85.00',
+      '#data',
+      '#,Producto',
+      "1,'=Moka",
+    ]);
+  });
+
+  it('ventas: reporte localizado, resumen y moneda legible', () => {
+    const file = buildSalesReportCsv(period, undefined, generatedAt, {
+      rows: [sale(), sale({ saleId: '2', saleNumber: 'V000002', totalCents: '4500' })],
+      totals: { totalCents: 8500n, unitsSold: 3n, lineCount: 3n },
+    });
+    const body = lines(file.body);
+    expect(file.filename).toContain('reporte-ventas');
+    expect(body[0]).toBe('#report,Reporte de ventas');
+    expect(body).toContain('#meta,title,Reporte de ventas');
+    expect(body).toContain(
+      '#meta,periodLabel,2026-11-24 00:00 – 2026-11-25 00:00 (America/Tijuana)',
+    );
+    expect(body).toContain('#summary,Ventas registradas,$85.00');
+    expect(body).toContain('#data');
+    expect(body).toContain('#,Venta,Orden,Fecha local,Método,Estado,Importe (MXN),Unidades,Líneas');
+    expect(body.at(-1)).toContain('V000002');
+    expect(body.at(-1)).toContain('$45.00');
+  });
+
+  it('serie, ranking, sin movimiento y categorías generan su reporte legible', () => {
+    const series = buildSeriesReportCsv(period, 'CASH', generatedAt, 'hour', [
+      {
+        start: '2026-11-24T08:00:00.000Z',
+        end: '2026-11-24T09:00:00.000Z',
+        localStart: '2026-11-24T00:00:00-08:00',
+        effectiveFrom: '2026-11-24T08:00:00.000Z',
+        effectiveTo: '2026-11-24T09:00:00.000Z',
+        partial: true,
+        totalCents: '500',
+        ticketCount: '1',
+        unitsSold: '2',
+      },
+    ]);
+    expect(lines(series.body)).toContain('#summary,Periodos con ventas,1 de 1');
+    expect(lines(series.body).at(-1)).toMatch(/\$5\.00,1,2,Sí$/);
+
+    const ranking = buildRankingReportCsv(period, undefined, generatedAt, {
+      metric: 'units',
+      direction: 'top',
+      top: '5',
+      matchedProductCount: '1',
+      matchedUnitsSold: '2',
+      matchedTotalCents: '500',
+      items: [
+        { productId: '1', name: 'Moka', nameSource: 'current', unitsSold: '2', totalCents: '500' },
+      ],
+    });
+    expect(lines(ranking.body)).toContain('#summary,Corte,Más vendidos · Top 5');
+    expect(lines(ranking.body).at(-1)).toBe('1,Moka,Actual,2,$5.00');
+
+    const movement = buildNoMovementReportCsv(period, undefined, generatedAt, 'definición', [
+      {
+        productId: '1',
+        name: 'Moka',
+        categoryId: '1',
+        categoryName: 'Café',
+        isAvailable: true,
+        createdAt: '2026-11-24T16:00:00.000Z',
+        createdAtLocal: '2026-11-24T08:00:00-08:00',
+      },
+    ]);
+    expect(lines(movement.body)).toContain('#summary,Productos sin movimiento,1');
+    expect(lines(movement.body).at(-1)).toBe('1,Moka,Café,Sí,2026-11-24 08:00');
+
+    const categories = buildCategoryReportCsv(period, undefined, generatedAt, {
+      metric: 'amount',
+      denominatorUnitsSold: '2',
+      denominatorTotalCents: '500',
+      totalCategories: '1',
+      items: [
+        {
+          categoryId: '1',
+          name: 'Café',
+          isActive: true,
+          unitsSold: '2',
+          totalCents: '500',
+          sharePercent: '100.00',
+        },
+      ],
+    });
+    expect(lines(categories.body)).toContain('#summary,Importe de la base,$5.00');
+    expect(lines(categories.body).at(-1)).toBe('1,Café,Sí,2,$5.00,100.00%');
   });
 });

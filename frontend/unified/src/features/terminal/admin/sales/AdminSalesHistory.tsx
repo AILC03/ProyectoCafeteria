@@ -10,7 +10,7 @@ import {
 import { ProtectedTicket } from '../../payment/ProtectedTicket';
 import type { Ticket } from '../../payment/paymentApi';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
-import { buildSalesCsvRequest, canExportRange } from '../downloads/csvDownload';
+import { buildSalesCsvRequest, buildSalesReportCsvRequest, canExportRange } from '../downloads/csvDownload';
 import { BUSINESS_TIME_ZONE } from '../dashboard/periods';
 import type { SummaryMethod } from '../dashboard/periodFilter';
 
@@ -151,6 +151,9 @@ export function AdminSalesHistory({
   const csvRequest = canExportRange(from, to)
     ? buildSalesCsvRequest({ from, to, method })
     : null;
+  const reportRequest = canExportRange(from, to)
+    ? buildSalesReportCsvRequest({ from, to, method })
+    : null;
   const rows = sales ?? [];
 
   return (
@@ -179,6 +182,14 @@ export function AdminSalesHistory({
           panelLabel="las ventas del periodo"
           formatError={formatSalesError}
         />
+        {reportRequest !== null && (
+          <CsvDownloadButton
+            request={reportRequest}
+            buttonLabel="Reporte de ventas (CSV)"
+            panelLabel="el reporte de ventas"
+            formatError={formatSalesError}
+          />
+        )}
         <p className="admin-sales-hint">
           La exportación incluye todas las ventas filtradas, no solo la página visible.
         </p>

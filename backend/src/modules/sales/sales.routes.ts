@@ -130,10 +130,23 @@ export function salesRoutes(auth: AuthService, service: SalesService) {
       throw invalidInput();
     sendCsv(res, await service.salesCsv(principal(res), salesExportQuery.parse(req.query)));
   });
+  router.get('/admin/dashboard/sales-report.csv', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendCsv(res, await service.salesReportCsv(principal(res), salesExportQuery.parse(req.query)));
+  });
   router.get('/admin/dashboard/sales-series-export.csv', ...csvAccess, async (req, res) => {
     if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
       throw invalidInput();
     sendCsv(res, await service.salesSeriesCsv(principal(res), salesSeriesQuery.parse(req.query)));
+  });
+  router.get('/admin/dashboard/sales-series-report.csv', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendCsv(
+      res,
+      await service.salesSeriesReportCsv(principal(res), salesSeriesQuery.parse(req.query)),
+    );
   });
   router.get('/admin/dashboard/sales-series-report.xlsx', ...csvAccess, async (req, res) => {
     if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
@@ -148,12 +161,28 @@ export function salesRoutes(auth: AuthService, service: SalesService) {
       await service.productRankingCsv(principal(res), salesRankingQuery.parse(req.query)),
     );
   });
+  router.get('/admin/dashboard/product-ranking-report.csv', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendCsv(
+      res,
+      await service.productRankingReportCsv(principal(res), salesRankingQuery.parse(req.query)),
+    );
+  });
   router.get('/admin/dashboard/no-movement-products-export.csv', ...csvAccess, async (req, res) => {
     if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
       throw invalidInput();
     sendCsv(
       res,
       await service.noMovementProductsCsv(principal(res), salesExportQuery.parse(req.query)),
+    );
+  });
+  router.get('/admin/dashboard/no-movement-products-report.csv', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendCsv(
+      res,
+      await service.noMovementProductsReportCsv(principal(res), salesExportQuery.parse(req.query)),
     );
   });
   router.get(
@@ -165,6 +194,21 @@ export function salesRoutes(auth: AuthService, service: SalesService) {
       sendCsv(
         res,
         await service.categoryParticipationCsv(
+          principal(res),
+          salesCategoryParticipationQuery.parse(req.query),
+        ),
+      );
+    },
+  );
+  router.get(
+    '/admin/dashboard/category-participation-report.csv',
+    ...csvAccess,
+    async (req, res) => {
+      if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+        throw invalidInput();
+      sendCsv(
+        res,
+        await service.categoryParticipationReportCsv(
           principal(res),
           salesCategoryParticipationQuery.parse(req.query),
         ),
