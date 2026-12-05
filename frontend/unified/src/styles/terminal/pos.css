@@ -1,0 +1,384 @@
+/* SPEC-FE-REDESIGN-001 — RD-02A: superficie de trabajo del POS. */
+.terminal-layout .terminal-pos {
+  width: 100%;
+  max-width: 92rem;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 1.6vw, 1.25rem);
+  gap: 0.85rem;
+  color: var(--ink);
+}
+
+.terminal-layout .terminal-pos .pos-header {
+  padding: 0.25rem 0.25rem 0.35rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-pos .pos-header-copy h1 {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.terminal-layout .terminal-pos .pos-header-copy p {
+  max-width: 52rem;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+/* Franja de estado: cliente, QR y caja en una sola superficie. */
+.terminal-layout .terminal-pos .pos-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-top-grid > section {
+  height: auto;
+  min-width: 0;
+  padding: 0.95rem 1.1rem;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid > section:nth-child(2) {
+  border-right: 0;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid > section:last-child {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  border-top: 1px solid var(--line);
+  border-right: 0;
+  background: var(--ticket);
+}
+
+.terminal-layout .terminal-pos .pos-cash-card .pos-cash-copy {
+  flex: 1 1 18rem;
+}
+
+.terminal-layout .terminal-pos .pos-cash-card .auth-card {
+  flex: 0 1 28rem;
+}
+
+.terminal-layout .terminal-pos .pos-customer-bar,
+.terminal-layout .terminal-pos .pos-qr-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0.7rem;
+}
+
+.terminal-layout .terminal-pos .pos-customer-summary h2,
+.terminal-layout .terminal-pos .pos-qr-copy h2,
+.terminal-layout .terminal-pos .pos-cash-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.terminal-layout .terminal-pos .pos-customer-summary p,
+.terminal-layout .terminal-pos .pos-qr-copy p,
+.terminal-layout .terminal-pos .pos-cash-card p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.terminal-layout .terminal-pos .pos-customer-actions,
+.terminal-layout .terminal-pos .pos-qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid button {
+  min-height: 40px;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid button:not(.secondary-button) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-top-grid button.secondary-button {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.terminal-layout .terminal-pos .pos-cash-card .auth-card {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-pos .pos-cash-card .cash-eyebrow {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.terminal-layout .terminal-pos .pos-cash-card .cash-notice {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.terminal-layout .terminal-pos .pos-cash-card .form-field input {
+  min-height: 40px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+/* Catálogo como lista de trabajo, no tarjetas con imagen. */
+.terminal-layout .terminal-pos .pos-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 380px);
+  gap: 0.85rem;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel > h2 {
+  padding: 0.9rem 1.1rem 0.7rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-search {
+  padding: 0 1.1rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-layout .terminal-pos .pos-catalog-search input {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-count {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-categories-bar {
+  gap: 0.2rem;
+  padding: 0.55rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-category-tab {
+  min-height: 40px;
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-category-tab:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-category-tab.active {
+  background: transparent;
+  color: var(--ink);
+  border-bottom-color: var(--signal);
+  box-shadow: none;
+  font-weight: 800;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-product-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-product-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 68px;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
+  text-align: left;
+  transform: none;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-product-card:last-child {
+  border-bottom: 0;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-product-card:not(:disabled):hover {
+  border-color: var(--line);
+  background: #f5f6f2;
+  box-shadow: none;
+  transform: none;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-product-card:disabled {
+  background: #f7f6f2;
+}
+
+.terminal-layout .terminal-pos .pos-product-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.terminal-layout .terminal-pos .pos-product-placeholder {
+  display: none;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .product-title {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .product-desc {
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .product-price-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .product-price-val {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .product-add-badge {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.terminal-layout .terminal-pos .pos-catalog-panel .pos-product-card:disabled .product-add-badge {
+  min-width: auto;
+  border-radius: var(--radius-pill);
+  background: #fce8e4;
+  color: #8b2a17;
+  font-size: 0.68rem;
+}
+
+.terminal-layout .terminal-pos > .form-alert {
+  margin: 0;
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 1100px) {
+  .terminal-layout .terminal-pos .pos-top-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .terminal-layout .terminal-pos .pos-top-grid > section:nth-child(2) {
+    border-right: 0;
+  }
+
+  .terminal-layout .terminal-pos .pos-top-grid > section:last-child {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 900px) {
+  .terminal-layout .terminal-pos .pos-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terminal-layout .terminal-pos .pos-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terminal-layout .terminal-pos .pos-top-grid > section {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .terminal-layout .terminal-pos .pos-top-grid > section:last-child {
+    border-bottom: 0;
+  }
+}
