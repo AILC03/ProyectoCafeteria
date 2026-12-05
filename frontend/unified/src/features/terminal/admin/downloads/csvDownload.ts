@@ -21,6 +21,7 @@ export type CsvExportRequest = {
   query: string;
   /** Safe local name used only when Content-Disposition is absent or unusable. */
   fallbackFilename: string;
+  format?: 'csv' | 'xlsx';
 };
 
 export type CsvDownloadResult = { filename: string };
@@ -125,6 +126,28 @@ export function buildSeriesCsvRequest(input: {
   );
 }
 
+export function buildSeriesXlsxRequest(input: {
+  from: string;
+  to: string;
+  granularity: SalesSeriesGranularity;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const method = input.method === 'ALL' ? undefined : input.method;
+  const query = buildSalesSeriesQuery({
+    from: input.from,
+    to: input.to,
+    granularity: input.granularity,
+    ...(method === undefined ? {} : { method }),
+  });
+  return {
+    kind: 'series',
+    endpoint: '/admin/dashboard/sales-series-report.xlsx',
+    query,
+    fallbackFilename: `dashboard-sales-series-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.granularity}-${methodSuffix(input.method)}.xlsx`,
+    format: 'xlsx',
+  };
+}
+
 export function buildRankingCsvRequest(input: {
   from: string;
   to: string;
@@ -227,19 +250,31 @@ function sanitizeBase(raw: string): string {
   return cleaned.length > 0 ? cleaned : 'download';
 }
 
-function ensureCsvExtension(name: string): string {
-  const csvName = /\.csv$/i.test(name)
+function ensureExtension(name: string, ext: 'csv' | 'xlsx'): string {
+  const suffix = `.${ext}`;
+  const pattern = ext === 'xlsx' ? /\.xlsx$/i : /\.csv$/i;
+  const withExt = pattern.test(name)
     ? name
-    : `${name.replace(/\.[A-Za-z0-9]{1,10}$/, '') || 'download'}.csv`;
-  if (csvName.length <= MAX_FILENAME_LENGTH) return csvName;
-  return `${csvName.slice(0, MAX_FILENAME_LENGTH - 4)}.csv`;
+    : `${name.replace(/\.[A-Za-z0-9]{1,10}$/, '') || 'download'}${suffix}`;
+  if (withExt.length <= MAX_FILENAME_LENGTH) return withExt;
+  return `${withExt.slice(0, MAX_FILENAME_LENGTH - suffix.length)}${suffix}`;
 }
 
 /** Resolves the attachment name, constraining it to a safe ASCII `.csv`. */
 export function resolveCsvFilename(header: string | null, fallback: string): string {
   const fromHeader = parseContentDispositionFilename(header);
   const candidate = fromHeader ?? fallback;
-  return ensureCsvExtension(sanitizeBase(candidate));
+  return ensureExtension(sanitizeBase(candidate), 'csv');
+}
+
+export function resolveDownloadFilename(
+  header: string | null,
+  fallback: string,
+  format: 'csv' | 'xlsx' = 'csv',
+): string {
+  const fromHeader = parseContentDispositionFilename(header);
+  const candidate = fromHeader ?? fallback;
+  return ensureExtension(sanitizeBase(candidate), format);
 }
 
 export function saveCsvToBrowser(blob: Blob, filename: string): void {
@@ -283,14 +318,30 @@ export async function downloadCsv(
 ): Promise<CsvDownloadResult> {
   const fetchFile = environment.fetchFile ?? apiFetchFile;
   const save = environment.save ?? saveCsvToBrowser;
+  const fetchOptions =
+    csvRequest.format === 'xlsx'
+      ? {
+          signal,
+          headers: {
+            Accept:
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/problem+json',
+          },
+          expectedContentType:
+            /^application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet(?:;|$)/i,
+        }
+      : { signal };
   const { blob, contentDisposition } = await fetchFile(
     `${csvRequest.endpoint}${csvRequest.query}`,
-    { signal },
+    fetchOptions,
   );
   if (signal?.aborted) {
     throw new DOMException('La descarga fue cancelada', 'AbortError');
   }
-  const filename = resolveCsvFilename(contentDisposition, csvRequest.fallbackFilename);
+  const filename = resolveDownloadFilename(
+    contentDisposition,
+    csvRequest.fallbackFilename,
+    csvRequest.format ?? 'csv',
+  );
   save(blob, filename);
   return { filename };
 }

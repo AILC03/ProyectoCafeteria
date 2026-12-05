@@ -298,7 +298,9 @@ export interface ApiFileResponse {
   contentDisposition: string | null;
 }
 
-export type ApiFileOptions = Omit<ApiFetchOptions, 'body' | 'method'>;
+export type ApiFileOptions = Omit<ApiFetchOptions, 'body' | 'method'> & {
+  expectedContentType?: RegExp;
+};
 
 /**
  * Bounded GET extension for file downloads. It reuses the same credentials,
@@ -345,10 +347,11 @@ export async function apiFetchFile(endpoint: string, options: ApiFileOptions = {
   }
 
   const contentType = (response.headers.get('content-type') ?? '').trim();
-  if (!/^text\/csv(?:;|$)/i.test(contentType)) {
+  const expected = options.expectedContentType ?? /^text\/csv(?:;|$)/i;
+  if (!expected.test(contentType)) {
     const problem = await readProblem(response);
     const fallbackProblem: ProblemDetails = problem ?? {};
-    throw new ApiError(response.status, 'Unexpected non-CSV response', {
+    throw new ApiError(response.status, 'Unexpected file content type', {
       ...fallbackProblem,
       code: problem?.code ?? 'UNEXPECTED_CONTENT_TYPE',
     });

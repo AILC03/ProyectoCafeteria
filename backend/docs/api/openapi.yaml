@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.14.0
+  version: 0.15.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
     tickets, clientes, favoritos, ventas, supervisión administrativa de caja y worker. Registro
     exclusivamente por QR pagado. La entrega del 2026-11-27 añade el historial administrativo de
@@ -9176,6 +9176,101 @@ paths:
                 bucketIndex,startUtc,endUtc,localStart,effectiveFromUtc,effectiveToUtc,partial,totalCents,ticketCount,unitsSold
                 1,2026-11-24T08:00:00.000Z,2026-11-24T09:00:00.000Z,2026-11-24T00:00:00-08:00,2026-11-24T08:15:00.000Z,2026-11-24T09:00:00.000Z,true,4000,1,2
                 2,2026-11-24T09:00:00.000Z,2026-11-24T10:00:00.000Z,2026-11-24T01:00:00-08:00,2026-11-24T09:00:00.000Z,2026-11-24T09:15:00.000Z,true,4500,1,1
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+        '503':
+          $ref: '#/components/responses/DashboardCsvUnavailable'
+  /api/v1/admin/dashboard/sales-series-report.xlsx:
+    get:
+      x-contract-status: approved-2026-12-04
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeSalesSeriesXlsx
+      operationId: exportAdministrativeSalesSeriesXlsx
+      description: >-
+        Reporte Excel aceptado 2026-12-04. Solo ADMINISTRADOR con sesión vigente.
+        Descarga un libro .xlsx generado a partir de la misma serie horaria/diaria
+        que /api/v1/admin/dashboard/sales-series, con los mismos filtros from/to
+        UTC [from,to), granularidad y método opcional. El libro incluye las hojas
+        "Resumen y Gráficas" y "Detalle completo", con importe bruto, tickets,
+        unidades vendidas, buckets vacíos/parciales y gráficas nativas. Aplica los
+        mismos límites de rango y buckets que la exportación CSV (hour: 744 h y 745
+        buckets; day: 366 días y 368 buckets) y rechaza cursor, limit, top, metric,
+        category, timeZone, extras, repetidos, arrays, valores vacíos y body no
+        vacío. Cabeceras privadas no-store/no-referrer dentro del middleware
+        temprano /api/v1/admin/dashboard; sin CSRF nuevo para GET. Respuesta
+        binaria completa: nunca se envían encabezados con un archivo parcial.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inicio inclusivo UTC; 0-3 decimales; mínimo 2000-01-01T08:00:00.000Z.
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          description: Fin exclusivo UTC; límites de duración y buckets según granularidad.
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: granularity
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - hour
+              - day
+        - name: method
+          in: query
+          required: false
+          description: Omitido incluye CASH y STRIPE; no acepta vacío, null literal ni minúsculas.
+          schema:
+            type: string
+            enum:
+              - CASH
+              - STRIPE
+      responses:
+        '200':
+          description: Libro Excel completo con hojas de resumen, detalle y gráficas nativas.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Referrer-Policy:
+              schema:
+                type: string
+                enum:
+                  - no-referrer
+            X-Content-Type-Options:
+              schema:
+                type: string
+                enum:
+                  - nosniff
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename="dashboard-sales-series-20261124T081500Z-20261124T091500Z-hour-all.xlsx"
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
         '400':
           $ref: '#/components/responses/DashboardCsvBadRequest'
         '401':

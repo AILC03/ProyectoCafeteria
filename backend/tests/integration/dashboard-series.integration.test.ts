@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import type { Response as SuperAgentResponse } from 'superagent';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
@@ -27,6 +29,34 @@ type SaleOptions = {
   option?: boolean;
   pendingPayment?: boolean;
 };
+
+function binaryParser(
+  response: SuperAgentResponse,
+  callback: (error: Error | null, body: Buffer) => void,
+) {
+  const chunks: Buffer[] = [];
+  response.on('data', (chunk: Buffer) => chunks.push(chunk));
+  response.on('end', () => callback(null, Buffer.concat(chunks)));
+}
+
+/** Reads the stored entries of the ZIP container used by OOXML .xlsx files. */
+function unzipEntries(buffer: Buffer): Map<string, Buffer> {
+  const entries = new Map<string, Buffer>();
+  let offset = 0;
+  while (offset + 30 <= buffer.length && buffer.readUInt32LE(offset) === 0x04034b50) {
+    const method = buffer.readUInt16LE(offset + 8);
+    const compressedSize = buffer.readUInt32LE(offset + 18);
+    const nameLength = buffer.readUInt16LE(offset + 26);
+    const extraLength = buffer.readUInt16LE(offset + 28);
+    const nameStart = offset + 30;
+    const name = buffer.subarray(nameStart, nameStart + nameLength).toString('utf8');
+    const dataStart = nameStart + nameLength + extraLength;
+    const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    entries.set(name, method === 8 ? inflateRawSync(raw) : raw);
+    offset = dataStart + compressedSize;
+  }
+  return entries;
+}
 
 describe.skipIf(!target)('DA-001 E2: series con HTTP y PostgreSQL aislado', () => {
   let db: ReturnType<typeof createDatabase>,
@@ -171,6 +201,12 @@ describe.skipIf(!target)('DA-001 E2: series con HTTP y PostgreSQL aislado', () =
   }
   const series = (query: string, actor: Identity = admin) =>
     request(app).get(`/api/v1/admin/dashboard/sales-series?${query}`).set('Cookie', actor.cookie);
+  const seriesXlsx = (query: string, actor: Identity = admin) =>
+    request(app)
+      .get(`/api/v1/admin/dashboard/sales-series-report.xlsx?${query}`)
+      .set('Cookie', actor.cookie);
+  const seriesXlsxFile = (query: string, actor: Identity = admin) =>
+    seriesXlsx(query, actor).buffer(true).parse(binaryParser);
   beforeAll(async () => {
     api = await SwaggerParser.dereference('docs/api/openapi.yaml');
     db = createDatabase(target!);
@@ -305,6 +341,107 @@ describe.skipIf(!target)('DA-001 E2: series con HTTP y PostgreSQL aislado', () =
     expect(allowed.headers['cache-control']).toBe('no-store');
     expect(allowed.headers['referrer-policy']).toBe('no-referrer');
     conform('/api/v1/admin/dashboard/sales-series', 'get', '200', allowed.body);
+  });
+
+  it('XLSX: solo ADMINISTRADOR descarga un libro íntegro con hojas y gráficas', async () => {
+    const query = 'from=2026-11-24T08:00:00.000Z&to=2026-11-24T11:00:00.000Z&granularity=hour';
+    const path = `/api/v1/admin/dashboard/sales-series-report.xlsx?${query}`;
+    const unauthenticated = await request(app).get(path);
+    expect(unauthenticated.status).toBe(401);
+    expect(unauthenticated.headers['cache-control']).toBe('no-store');
+    expect(unauthenticated.headers['referrer-policy']).toBe('no-referrer');
+    for (const actor of [customer, cashier, prep]) {
+      const denied = await seriesXlsx(query, actor);
+      expect(denied.status).toBe(403);
+      expect(denied.body).toMatchObject({ code: 'FORBIDDEN', status: 403 });
+      expect(denied.headers['cache-control']).toBe('no-store');
+      expect(denied.headers['referrer-policy']).toBe('no-referrer');
+    }
+    const pinRequired = await seriesXlsx(query, pinChange);
+    expect(pinRequired.status).toBe(403);
+    expect(pinRequired.body).toMatchObject({ code: 'PIN_CHANGE_REQUIRED', status: 403 });
+
+    const allowed = await seriesXlsxFile(query);
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers['content-type']).toContain(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(allowed.headers['content-disposition']).toMatch(
+      /^attachment; filename="dashboard-sales-series-20261124T080000Z-20261124T110000Z-hour-all\.xlsx"$/,
+    );
+    expect(allowed.headers['cache-control']).toBe('no-store');
+    expect(allowed.headers['referrer-policy']).toBe('no-referrer');
+    expect(allowed.headers['x-content-type-options']).toBe('nosniff');
+    expect(Buffer.isBuffer(allowed.body)).toBe(true);
+    expect(allowed.body.subarray(0, 4).toString('binary')).toBe('PK\x03\x04');
+
+    const entries = unzipEntries(allowed.body);
+    for (const name of [
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'xl/workbook.xml',
+      'xl/styles.xml',
+      'xl/worksheets/sheet1.xml',
+      'xl/worksheets/sheet2.xml',
+      'xl/drawings/drawing1.xml',
+      'xl/charts/chart1.xml',
+      'xl/charts/chart2.xml',
+    ])
+      expect(entries.has(name), name).toBe(true);
+
+    const workbook = entries.get('xl/workbook.xml')!.toString('utf8');
+    expect(workbook).toContain('Resumen y Gráficas');
+    expect(workbook).toContain('Detalle completo');
+    const summary = entries.get('xl/worksheets/sheet1.xml')!.toString('utf8');
+    expect(summary).toContain('Reporte de Serie de Ventas');
+    expect(summary).toContain('Método de pago:');
+    expect(summary).toContain('Todos');
+    expect(summary).toContain('Por hora');
+    expect(summary).toContain('<v>40</v>');
+    expect(summary).toContain('<v>45</v>');
+    expect(summary).toContain('<v>91</v>');
+    const detail = entries.get('xl/worksheets/sheet2.xml')!.toString('utf8');
+    expect(detail).toContain('Detalle completo (Por hora)');
+    expect(detail).toContain('2026-11-24');
+    expect(entries.get('xl/charts/chart1.xml')!.toString('utf8')).toContain(
+      'Importe de ventas (MXN)',
+    );
+    expect(entries.get('xl/charts/chart2.xml')!.toString('utf8')).toContain(
+      'Tickets y Unidades vendidas',
+    );
+  });
+
+  it('XLSX: respeta método/granularidad y rechaza filtros inválidos sin archivo', async () => {
+    const query = 'from=2026-11-24T08:00:00.000Z&to=2026-11-25T08:00:00.000Z';
+    const cashDaily = await seriesXlsxFile(`${query}&granularity=day&method=CASH`);
+    expect(cashDaily.status).toBe(200);
+    expect(cashDaily.headers['content-disposition']).toContain('-day-cash.xlsx');
+    const entries = unzipEntries(cashDaily.body);
+    const summary = entries.get('xl/worksheets/sheet1.xml')!.toString('utf8');
+    expect(summary).toContain('Efectivo');
+    expect(summary).toContain('Por día');
+
+    for (const invalid of [
+      `to=2026-11-24T09:00:00.000Z&granularity=hour`,
+      `from=2026-11-24T08:00:00.000Z&granularity=hour`,
+      `${query}&granularity=week`,
+      `${query}&granularity=hour&method=`,
+      `${query}&granularity=hour&metric=totalCents`,
+      `${query}&granularity=hour&cursor=abc`,
+      `${query}&granularity=hour&token=abc`,
+      `from=2026-11-25T08:00:00.000Z&to=2026-11-24T08:00:00.000Z&granularity=hour`,
+      `from=2026-02-30T08:00:00.000Z&to=2026-03-01T08:00:00.000Z&granularity=hour`,
+    ]) {
+      const response = await seriesXlsx(invalid);
+      expect(response.status, invalid).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.body).toMatchObject({ code: 'VALIDATION_ERROR', status: 400 });
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.headers['referrer-policy']).toBe('no-referrer');
+    }
+    const bodyRejected = await seriesXlsx(`${query}&granularity=hour`).send({});
+    expect(bodyRejected.status).toBe(400);
+    expect(bodyRejected.body).toMatchObject({ code: 'VALIDATION_ERROR', status: 400 });
   });
 
   it('rechaza entradas estrictas, imposibles, límites y body sin consultar', async () => {
