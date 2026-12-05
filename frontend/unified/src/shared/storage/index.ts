@@ -1,6 +1,7 @@
 export const PREFERENCES_KEY = 'cafeteria:preferences:v1';
 export const CART_DRAFT_KEY = 'cafeteria:cart-draft:v1';
 export const POS_DRAFT_KEY = 'cafeteria:pos-draft:v1';
+export const POS_CUSTOMER_DRAFT_KEY = 'cafeteria:pos-customer-draft:v1';
 
 const LEGACY_PREFERENCE_KEYS = {
   theme: ['coffees_theme', 'taffy_theme'],
@@ -60,6 +61,16 @@ export type PosDraftLine = {
   unitEstimateCents: string;
 };
 export type PosDraft = { version: 1; lines: PosDraftLine[] };
+/**
+ * Session-only selection for the active POS ticket. It survives a reload in
+ * the same tab but is intentionally not written to localStorage or shared
+ * between cashier sessions.
+ */
+export type PosCustomerDraft = {
+  version: 1;
+  customerNumber: string | null;
+  guestName: string | null;
+};
 
 export const defaultPreferences: Preferences = {
   theme: 'theme-nordic', audio: true, ticketWidth: '80mm', autoPrint: false,
@@ -68,6 +79,10 @@ export const defaultPreferences: Preferences = {
 
 function storage(): Storage | null {
   try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }
+}
+
+function sessionStorageAdapter(): Storage | null {
+  try { return typeof window === 'undefined' ? null : window.sessionStorage; } catch { return null; }
 }
 
 function read(store: Storage, key: string): string | null {
@@ -208,11 +223,47 @@ export function clearPosDraft(): void {
   if (store !== null) remove(store, POS_DRAFT_KEY);
 }
 
+const POS_CUSTOMER_NUMBER = /^C[0-9]{1,19}$/;
+const POS_GUEST_NAME_MAX = 120;
+
+function posCustomerDraftFrom(value: unknown): PosCustomerDraft {
+  const candidate = isRecord(value) && value.version === 1 ? value : {};
+  return {
+    version: 1,
+    customerNumber: typeof candidate.customerNumber === 'string' && POS_CUSTOMER_NUMBER.test(candidate.customerNumber)
+      ? candidate.customerNumber
+      : null,
+    guestName: typeof candidate.guestName === 'string'
+      && candidate.guestName.trim().length > 0
+      && candidate.guestName.length <= POS_GUEST_NAME_MAX
+      ? candidate.guestName.trim()
+      : null,
+  };
+}
+
+export function getPosCustomerDraft(): PosCustomerDraft {
+  const store = sessionStorageAdapter();
+  return store === null
+    ? { version: 1, customerNumber: null, guestName: null }
+    : posCustomerDraftFrom(parse(read(store, POS_CUSTOMER_DRAFT_KEY)));
+}
+
+export function savePosCustomerDraft(draft: unknown): boolean {
+  const store = sessionStorageAdapter();
+  return store !== null && write(store, POS_CUSTOMER_DRAFT_KEY, JSON.stringify(posCustomerDraftFrom(draft)));
+}
+
+export function clearPosCustomerDraft(): void {
+  const store = sessionStorageAdapter();
+  if (store !== null) remove(store, POS_CUSTOMER_DRAFT_KEY);
+}
+
 /** Private actor-bound state only; workstation preferences deliberately remain. */
 export function clearPrivateState(): void {
   const store = storage();
   if (store !== null) remove(store, CART_DRAFT_KEY);
   if (store !== null) remove(store, POS_DRAFT_KEY);
+  clearPosCustomerDraft();
 }
 
 function legacyValue(store: Storage, keys: readonly string[]): string | null {

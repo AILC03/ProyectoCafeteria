@@ -17,6 +17,7 @@ export const customerIdentifier = z
   })
   .pipe(z.string().regex(/^(C\d{1,19}|\+52\d{10})$/));
 export const customerSearch = z.object({ identifier: customerIdentifier }).strict();
+export const customerList = z.object({ query: z.string().trim().max(120).optional() }).strict();
 export const customerSelection = customerSearch.extend({
   confirmedName: z.string().trim().min(1).max(120),
 });
@@ -47,7 +48,16 @@ export const cashierOrder = mobileOrder
     paymentMethod: z.literal('CASH'),
     customer: customerSelection.optional(),
   })
-  .refine((body) => !(body.customer && body.guestName));
+  .superRefine((body, context) => {
+    const hasCustomer = body.customer !== undefined;
+    const hasGuest = body.guestName !== undefined;
+    if (hasCustomer === hasGuest)
+      context.addIssue({
+        code: 'custom',
+        message: 'La orden requiere un cliente registrado o un nombre de invitado',
+        path: hasCustomer ? ['guestName'] : ['customer'],
+      });
+  });
 export type OrderInput = z.infer<typeof mobileOrder> & {
   customer?: z.infer<typeof customerSelection>;
 };

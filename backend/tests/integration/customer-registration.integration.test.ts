@@ -76,6 +76,7 @@ describe.skipIf(!target)('AUTH-02: CASH real, HTTP y PostgreSQL aislado', () => 
       .set('Idempotency-Key', randomUUID())
       .send({
         paymentMethod: 'CASH',
+        guestName: 'Invitado',
         items: [
           {
             productId: withOptions ? latte : water,

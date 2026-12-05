@@ -76,7 +76,14 @@ function openCart(): void {
   fireEvent.click(screen.getByRole('button', { name: /Abrir carrito/ }));
 }
 
-beforeEach(() => { localStorage.clear(); idempotencyOperations.clear(); clearGuestSession(); clientCartStore.clear(); cashReceipts.clear(); });
+beforeEach(() => {
+  localStorage.clear();
+  idempotencyOperations.clear();
+  clearGuestSession();
+  enterGuestSession('Invitada');
+  clientCartStore.clear();
+  cashReceipts.clear();
+});
 afterEach(() => { localStorage.clear(); idempotencyOperations.clear(); clearGuestSession(); clientCartStore.clear(); cashReceipts.clear(); vi.unstubAllGlobals(); });
 
 describe('cart totals', () => {
@@ -453,6 +460,23 @@ describe('Mobile cart and order (TASK-11)', () => {
     expect(isUncertainIdempotencyFailure(new DOMException('Timed out', 'TimeoutError'))).toBe(true);
     expect(isUncertainIdempotencyFailure(new ApiError(409, 'Conflict'))).toBe(false);
   });
+  test('an anonymous visitor without a guest name cannot create an order', async () => {
+    clearGuestSession();
+    mockCatalog();
+    let posted = false;
+    server.use(http.post('/api/v1/orders', () => {
+      posted = true;
+      return HttpResponse.json({ data: {} }, { status: 201 });
+    }));
+    menu();
+    await addLatte();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pedido y generar QR' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'necesitas iniciar sesión como cliente o escribir el nombre',
+    );
+    expect(posted).toBe(false);
+  });
+
   test('persists allowlisted draft, sends CASH without prices or optional tokens, displays server total as unpaid', async () => {
     mockCatalog();
     let body: Record<string, unknown> | null = null;
@@ -470,9 +494,9 @@ describe('Mobile cart and order (TASK-11)', () => {
     expect(await screen.findByText('Orden creada')).toBeInTheDocument();
     expect(screen.getAllByText('$81.00').length).toBeGreaterThan(0);
     expect(screen.getByText('Muestra este QR en caja')).toBeInTheDocument();
-    expect(body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, items: [{ productId: '10', quantity: 1, optionValueIds: ['large'] }] });
+    expect(body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, guestName: 'Invitada', items: [{ productId: '10', quantity: 1, optionValueIds: ['large'] }] });
     expect(idempotencyKey).toMatch(/^[0-9a-f-]{36}$/i);
-    expect(JSON.parse(localStorage.getItem(CART_DRAFT_KEY) ?? '')).toEqual({ version: 1, items: [] });
+    expect(localStorage.getItem(CART_DRAFT_KEY)).toBeNull();
   });
 
   test('on uncertain network outcome retries identical snapshot/key without false success', async () => {
@@ -497,7 +521,7 @@ describe('Mobile cart and order (TASK-11)', () => {
     expect(screen.getByText('Muestra este QR en caja')).toBeInTheDocument();
     expect(requests).toHaveLength(2);
     expect(requests[0]).toEqual(requests[1]);
-    expect(requests[0].body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, items: [{ productId: '10', quantity: 1, optionValueIds: ['large'] }] });
+    expect(requests[0].body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, guestName: 'Invitada', items: [{ productId: '10', quantity: 1, optionValueIds: ['large'] }] });
   });
 
   test('restored draft is checked against changed API and cannot order until reselected', async () => {
@@ -882,11 +906,13 @@ describe('Mobile cart and order (TASK-11)', () => {
     expect(screen.queryByText('Orden creada')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Eliminar Croissant' })).toBeEnabled();
     expect(JSON.parse(localStorage.getItem(CART_DRAFT_KEY) ?? '')).toEqual({ version: 1, items: [{ productId: '11', quantity: 1, optionValueIds: [] }] });
+    act(() => { enterGuestSession('Invitada'); });
+    await screen.findByText('Invitado: Invitada');
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar pedido y generar QR' }));
     expect(await screen.findByText('Orden creada')).toBeInTheDocument();
     expect(requests).toHaveLength(2);
     expect(requests[0].key).not.toBe(requests[1].key);
-    expect(requests[0].body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, items: [{ productId: '10', quantity: 1, optionValueIds: ['large'] }] });
-    expect(requests[1].body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, items: [{ productId: '11', quantity: 1, optionValueIds: [] }] });
+    expect(requests[0].body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, guestName: 'Invitada', items: [{ productId: '10', quantity: 1, optionValueIds: ['large'] }] });
+    expect(requests[1].body).toEqual({ paymentMethod: 'CASH', includeCashQr: true, guestName: 'Invitada', items: [{ productId: '11', quantity: 1, optionValueIds: [] }] });
   });
 });

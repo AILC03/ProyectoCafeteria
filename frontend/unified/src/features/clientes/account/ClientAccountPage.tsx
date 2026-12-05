@@ -260,7 +260,7 @@ export function ClientAccountPage() {
       {ordersLoading && <p role="status">Cargando historial…</p>}{ordersError && <p aria-live="assertive">{ordersError}</p>}
       {ordersError && orders.length === 0 && <button type="button" onClick={() => setReload((value) => value + 1)}>Reintentar historial</button>}
       {!ordersLoading && !ordersError && orders.length === 0 && <p>No tienes órdenes registradas.</p>}
-      <ul>{orders.map((order) => <li key={order.id}>{order.folio} — {order.status} — {order.paidAt ? 'Pagada' : 'Sin pago confirmado'} — {formatMxnCents(order.totalCents)} <button type="button" disabled={repeatBusyId !== null} onClick={() => { void repeatOrder(order.id); }}>{repeatBusyId === order.id ? 'Preparando carrito…' : `Repetir pedido ${order.folio}`}</button> <button type="button" onClick={() => { void openOrder(order.id); }}>Ver orden {order.folio}</button></li>)}</ul>
+      <ul>{orders.map((order) => <li key={order.id}>{order.folio} - {order.customerName ?? 'Sin cliente'} - {order.status} - {order.paidAt ? 'Pagada' : 'Sin pago confirmado'} - {formatMxnCents(order.totalCents)} <button type="button" disabled={repeatBusyId !== null} onClick={() => { void repeatOrder(order.id); }}>{repeatBusyId === order.id ? 'Preparando carrito…' : `Repetir pedido ${order.folio}`}</button> <button type="button" onClick={() => { void openOrder(order.id); }}>Ver orden {order.folio}</button></li>)}</ul>
       {ordersCursor && <button type="button" disabled={ordersLoading} onClick={() => { void loadPage(ordersCursor, getOrders, setOrders, setOrdersCursor, setOrdersLoading, setOrdersError); }}>Más órdenes</button>}
       {repeatError && <p role="alert">{repeatError}</p>}
       {(detail !== null || detailLoading || detailError !== null) && <ClientDialog

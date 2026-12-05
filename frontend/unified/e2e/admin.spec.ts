@@ -40,6 +40,8 @@ const adminCustomer = { id: '10', name: 'Ana', customerNumber: 'C000010' };
 const adminCustomerDetail = {
   ...adminCustomer,
   phone: '+526641234567',
+  recoveryEmail: null,
+  recoveryEmailVerifiedAt: null,
   recentSale: { id: '9', saleNumber: 'V000009', soldAt: '2026-11-24T18:00:00.000Z' },
 };
 const sale = {
@@ -256,27 +258,22 @@ test.describe('TASK-19 administrative workspace', () => {
     expect(writes).toEqual([]);
   });
 
-  test('finds a customer and resets the NIP with the verified recent sale', async ({ page, context }) => {
+  test('finds a customer and assigns a confirmed new NIP from the modal', async ({ page, context }) => {
     const writes = await mock(context);
     await page.goto('/terminal/administracion/clientes');
     await page.getByLabel('Teléfono o número de cliente').fill('C000010');
     await page.getByRole('button', { name: 'Buscar cliente' }).click();
     await expect(page.getByRole('heading', { name: 'Cliente C000010' })).toBeVisible();
     await expect(page.getByText('+526641234567')).toBeVisible();
-    await page.getByLabel('NIP temporal', { exact: true }).fill('0073');
-    await page.getByLabel('Confirmar NIP temporal').fill('0073');
-    await page.getByLabel('Verificación presencial').fill('Identidad y compra contrastadas');
-    await page.getByLabel('Motivo del reset').fill('Olvido de NIP');
     await page.getByRole('button', { name: 'Restablecer NIP' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Restablecer NIP de Ana' });
+    await dialog.getByLabel('Nuevo NIP', { exact: true }).fill('0073');
+    await dialog.getByLabel('Confirma el nuevo NIP').fill('0073');
+    await dialog.getByRole('button', { name: 'Restablecer NIP' }).click();
     await expect(page.getByText('NIP restablecido. El cliente deberá cambiarlo al iniciar sesión.')).toBeVisible();
-    await expect(page.getByLabel('NIP temporal', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const reset = writes.find((entry) => entry.path.endsWith('/admin/customers/10/pin-reset'));
-    expect(reset?.body).toEqual({
-      temporaryPin: '0073',
-      reason: 'Olvido de NIP',
-      verificationSummary: 'Identidad y compra contrastadas',
-      recentSaleId: '9',
-    });
+    expect(reset?.body).toEqual({ newPin: '0073', confirmPin: '0073' });
     expect(reset?.csrf).toBe('e2e-admin-csrf');
   });
 

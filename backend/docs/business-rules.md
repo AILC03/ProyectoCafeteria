@@ -7,8 +7,8 @@
 - BR-USR-003: teléfono obligatorio normalizado y único; nombre en un campo.
 - BR-USR-004: personal accede con usuario y contraseña; bajas lógicas.
 - BR-USR-005: administrador hace CRUD del catálogo; cajero solo cambia disponibilidad.
-- BR-USR-006: correo opcional para recuperar NIP, enlace de 30 minutos y un uso.
-- BR-USR-007: reset administrativo exige verificar identidad, auditoría y NIP temporal con cambio obligatorio; cajero no recupera cuentas.
+- BR-USR-006: correo opcional para recuperar NIP; el enlace de recuperación vence en 15 minutos y es de un uso.
+- BR-USR-007: reset administrativo exige verificar identidad, auditoría y asignación de un NIP nuevo con confirmación y cambio obligatorio; cajero no recupera cuentas.
 
 ## Catálogo y carrito
 
@@ -24,7 +24,7 @@
 - BR-ORD-002: PENDIENTE_PAGO → EN_PREPARACION tras pago → LISTO; pendiente vencida sin pago → EXPIRADA. No hay cancelación.
 - BR-ORD-003: método fijo al crear, sin pagos mixtos/parciales; varios intentos, máximo un pago exitoso y una venta.
 - BR-ORD-004: plazo previsto de 30 minutos; Stripe requiere reconciliación antes de expiración definitiva.
-- BR-ORD-005: invitados no consultan estado. Se usarán folio y nombre opcional para llamarlos, conforme al documento aprobado.
+- BR-ORD-005: toda orden nueva requiere nombre de cliente. Debe tener un cliente registrado con snapshot de nombre o un nombre de invitado no vacío (1–120 caracteres tras trim); no se permiten órdenes anónimas. Los invitados no consultan estado.
 - BR-PAY-001: confirmación Stripe exclusivamente backend, firma válida, importe/moneda/relación verificados.
 - BR-PAY-002: pago, venta y transición se coordinan transaccionalmente; reintentos/eventos no duplican resultados.
 - BR-PAY-003: ante error de red al expirar Stripe, reintentar; aviso tardío no implica pago tardío.
@@ -70,9 +70,9 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 - BR-ORD-010: hasta 50 líneas, 1–99 unidades por línea y total máximo 9999900 centavos (99999 MXN).
 - BR-USR-010: teléfono inicialmente México, formato +52; cambio propio exige NIP actual y unicidad.
 - BR-USR-011: verificar correo por enlace de un uso de 30 minutos; conservar anterior hasta verificar nuevo.
-- BR-USR-012: reset administrativo presencial con datos de cuenta y compra reciente; auditoría con administrador, fecha y motivo sin NIP.
-- BR-USR-013: administrador corrige nombre/teléfono con auditoría; no altera compras ni crea cuenta sin QR.
-- BR-USR-014: la consulta administrativa de cliente para corrección/reset muestra solo identidad, nombre, teléfono y última venta pagada; nunca correo, NIP, favoritos ni historial personal. El NIP temporal no se devuelve, no se registra en auditoría y se limpia de la interfaz tras el reset.
+- BR-USR-012: reset administrativo presencial asignando NIP nuevo y confirmación; auditoría con administrador, fecha y motivo sin NIP.
+- BR-USR-013: administrador corrige nombre/teléfono y registra o modifica el correo de recuperación con auditoría; no altera compras ni crea cuenta sin QR.
+- BR-USR-014: la consulta administrativa de cliente para corrección/reset muestra identidad, nombre, teléfono, correo de recuperación verificado y última venta pagada; nunca NIP, favoritos ni historial personal. El NIP no se devuelve, no se registra en auditoría y se limpia de la interfaz tras el reset.
 - BR-SCOPE-001: fuera inventario, descuentos, promociones, propinas, factura fiscal y devoluciones generales; se mantiene reembolso excepcional.
 
 Las decisiones restantes se enumeran en [cuestionario resuelto](questionnaire-decisions.md). Cloudinary Free aprobado para carga desde panel administrador dentro de cuota; correo de pruebas aprobado, proveedor final antes del despliegue.

@@ -15,6 +15,7 @@ const orderSelect = {
   paymentMethod: true,
   totalCents: true,
   customerId: true,
+  customerNameSnapshot: true,
   guestName: true,
   paymentExpiresAt: true,
   paidAt: true,
@@ -45,9 +46,10 @@ const orderSelect = {
 } as const satisfies Prisma.OrderSelect;
 type OrderRecord = Prisma.OrderGetPayload<{ select: typeof orderSelect }>;
 export function orderDto(order: OrderRecord) {
-  const { order_item_orderId, ...data } = order;
+  const { order_item_orderId, customerNameSnapshot, ...data } = order;
   return {
     ...data,
+    customerName: customerNameSnapshot,
     items: order_item_orderId.map(
       ({
         order_item_option_orderItemId,
@@ -165,13 +167,36 @@ export class OrdersTransaction {
     await this.tx.$queryRaw`SELECT id FROM users WHERE id=${found.id} FOR SHARE`;
     return this.tx.user.findFirst({
       where: { ...where, id: found.id },
-      select: { id: true, name: true, customerNumber: true },
+      select: { id: true, name: true, customerNumber: true, phone: true },
     });
+  }
+  async customerList(query?: string) {
+    const customers = await this.tx.user.findMany({
+      where: {
+        isActive: true,
+        accountType: 'CUSTOMER',
+        role: { name: 'CLIENTE' },
+        customerNumber: { not: null },
+        phone: { not: null },
+        ...(query ? { name: { contains: query, mode: 'insensitive' as const } } : {}),
+      },
+      select: { id: true, name: true, customerNumber: true, phone: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+    return customers.filter(
+      (customer): customer is typeof customer & { customerNumber: string; phone: string } =>
+        typeof customer.customerNumber === 'string' && typeof customer.phone === 'string',
+    );
+  }
+  async customerName(id: bigint) {
+    const user = await this.tx.user.findUnique({ where: { id }, select: { name: true } });
+    return user?.name ?? null;
   }
   async create(data: {
     source: 'MOBILE' | 'CASHIER';
     paymentMethod: 'CASH' | 'STRIPE';
     customerId: bigint | null;
+    customerNameSnapshot: string | null;
     createdByEmployeeId: bigint | null;
     guestName: string | null;
     totalCents: bigint;
@@ -285,10 +310,10 @@ export class OrdersTransaction {
       select: { id: true },
     });
   }
-  associate(id: bigint, customerId: bigint) {
+  associate(id: bigint, customerId: bigint, customerName: string) {
     return this.tx.order.update({
       where: { id },
-      data: { customerId, guestName: null },
+      data: { customerId, customerNameSnapshot: customerName, guestName: null },
       select: orderSelect,
     });
   }
@@ -325,6 +350,9 @@ export class OrdersTransaction {
         status: 'PENDIENTE_PAGO' | 'EN_PREPARACION' | 'LISTO' | 'EXPIRADA';
         paymentMethod: 'CASH' | 'STRIPE';
         totalCents: bigint;
+        customerId: bigint | null;
+        customerName: string | null;
+        guestName: string | null;
         paymentExpiresAt: Date;
         paidAt: Date | null;
         readyAt: Date | null;
@@ -333,6 +361,7 @@ export class OrdersTransaction {
       }[]
     >(Prisma.sql`
       SELECT id,folio,source,status,payment_method AS "paymentMethod",total_cents AS "totalCents",
+        customer_id AS "customerId",customer_name_snapshot AS "customerName",guest_name AS "guestName",
         payment_expires_at AS "paymentExpiresAt",paid_at AS "paidAt",ready_at AS "readyAt",
         created_at AS "createdAt",
         to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
@@ -360,6 +389,8 @@ export class OrdersTransaction {
           data: {
             id: order.id,
             folio: order.folio,
+            customerName: order.customerNameSnapshot,
+            guestName: order.guestName,
             readyAt: order.readyAt,
             items: order.order_item_orderId.map((item) => ({
               productName: item.productNameSnapshot,
@@ -379,13 +410,16 @@ export class OrdersTransaction {
       {
         id: bigint;
         folio: string;
+        customerId: bigint | null;
+        customerName: string | null;
         guestName: string | null;
         status: 'EN_PREPARACION';
         createdAt: Date;
         positionTime: string;
       }[]
     >(Prisma.sql`
-      SELECT id,folio,guest_name AS "guestName",status,created_at AS "createdAt",
+      SELECT id,folio,customer_id AS "customerId",customer_name_snapshot AS "customerName",
+        guest_name AS "guestName",status,created_at AS "createdAt",
         to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
       FROM orders WHERE status='EN_PREPARACION'
       ${after ? Prisma.sql`AND (created_at,id)>(${after.createdAt}::timestamptz,${BigInt(after.id)})` : Prisma.empty}

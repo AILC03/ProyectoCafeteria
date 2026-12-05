@@ -133,6 +133,7 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     const result = await post('/api/v1/orders', associated ? who('client') : guest, {
       paymentMethod,
       items: [{ productId: water, quantity: 1 }],
+      ...(associated ? {} : { guestName: 'Invitado' }),
     });
     expect(result.status).toBe(201);
     return result.body.data;
@@ -237,7 +238,12 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     return post(
       '/api/v1/orders',
       actor ?? ({ cookie: `caf_csrf=${csrf}`, csrf } as Identity),
-      { paymentMethod: 'CASH', includeCashQr: true, items: [{ productId: water, quantity: 1 }] },
+      {
+        paymentMethod: 'CASH',
+        includeCashQr: true,
+        ...(actor ? {} : { guestName: 'Invitado' }),
+        items: [{ productId: water, quantity: 1 }],
+      },
       key,
       targetApp,
     );
@@ -303,6 +309,7 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     const cashier = await post('/api/v1/cashier/orders', who('cashier'), {
       paymentMethod: 'CASH',
       includeCashQr: true,
+      guestName: 'Invitado',
       items: [{ productId: water, quantity: 1 }],
     });
     expect(cashier.status).toBe(201);
@@ -1121,6 +1128,7 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     const csrf = auth.tokens.csrf('pre');
     const created = await post('/api/v1/orders', { cookie: `caf_csrf=${csrf}`, csrf } as Identity, {
       paymentMethod: 'CASH',
+      guestName: 'Invitado',
       items: [
         {
           productId: latte.id.toString(),

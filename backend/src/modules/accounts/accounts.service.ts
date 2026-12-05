@@ -10,7 +10,12 @@ import { digest, opaque, forbidden, unauthorized } from '../auth/auth.tokens.js'
 import type { AuthService } from '../auth/auth.service.js';
 import type { Principal } from '../auth/auth.types.js';
 import { PayloadCipher } from '../../worker/payload-cipher.js';
-import { AccountsRepository, customerFields, staffFields } from './accounts.repository.js';
+import {
+  AccountsRepository,
+  adminCustomerFields,
+  customerFields,
+  staffFields,
+} from './accounts.repository.js';
 import type * as input from './accounts.validation.js';
 
 const conflict = (detail?: string) =>
@@ -212,7 +217,7 @@ export class AccountsService {
       await this.actor(tx, actor, 'ADMINISTRADOR');
       const user = await tx.user.findFirst({
         where: { id, accountType: 'CUSTOMER', isActive: true, role: { name: 'CLIENTE' } },
-        select: customerFields,
+        select: adminCustomerFields,
       });
       if (!user) throw notFound();
       const recentSale = await tx.sale.findFirst({
@@ -234,20 +239,27 @@ export class AccountsService {
         if (!user) throw notFound();
         const data = await tx.user.update({
           where: { id },
-          data: { name: body.name, phone: body.phone },
-          select: customerFields,
+          data: {
+            name: body.name,
+            phone: body.phone,
+            recoveryEmail: body.email,
+            recoveryEmailVerifiedAt:
+              body.email === undefined ? undefined : body.email === null ? null : this.now(),
+          },
+          select: adminCustomerFields,
         });
         if (body.phone && body.phone !== user.phone) {
           await this.revoke(tx, id);
           await this.invalidateTokens(tx, id);
         }
+        if (body.email !== undefined) await this.invalidateTokens(tx, id);
         await this.audit(tx, actor.userId, 'CUSTOMER_CORRECTED', body.reason, id);
         return { data };
       }),
     );
   }
   async resetPin(actor: Principal, id: bigint, body: z.infer<typeof input.pinReset>) {
-    const pinHash = await hashCredential(body.temporaryPin);
+    const pinHash = await hashCredential(body.newPin);
     await this.repository.transaction(async (tx) => {
       await this.repository.lock(tx, id);
       await this.actor(tx, actor, 'ADMINISTRADOR');
@@ -257,19 +269,13 @@ export class AccountsService {
         }))
       )
         throw notFound();
-      // «Reciente» se comprueba contra la última compra asociada, no una fecha arbitraria.
-      const recent = await tx.sale.findFirst({
-        where: { order: { customerId: id }, payment: { status: 'SUCCEEDED' } },
-        orderBy: [{ soldAt: 'desc' }, { id: 'desc' }],
-      });
-      if (!recent || recent.id !== BigInt(body.recentSaleId)) throw conflict();
       await tx.user.update({ where: { id }, data: { pinHash, mustChangePin: true } });
       await tx.pinResetAudit.create({
         data: {
           customerId: id,
           adminId: actor.userId,
-          reason: body.reason,
-          verificationSummary: body.verificationSummary,
+          reason: 'Restablecimiento presencial de NIP',
+          verificationSummary: 'Nuevo NIP asignado por administración',
           resetAt: this.now(),
         },
       });
@@ -346,7 +352,7 @@ export class AccountsService {
       if (!user.isActive || !user.recoveryEmail || !user.recoveryEmailVerifiedAt) return accepted;
       await this.invalidateTokens(tx, user.id);
       const token = opaque(),
-        expiresAt = new Date(this.now().getTime() + 30 * 60000);
+        expiresAt = new Date(this.now().getTime() + 15 * 60000);
       await tx.pinRecoveryToken.create({
         data: { customerId: user.id, tokenHash: digest(token), expiresAt },
       });

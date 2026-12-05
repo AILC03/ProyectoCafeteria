@@ -86,8 +86,16 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     noStore,
     protect,
     signedIn,
-    authorize('CAJERO'),
+    authorize('CAJERO', 'ADMINISTRADOR'),
     controller.searchCustomer,
+  );
+  router.post(
+    '/cashier/customers/list',
+    noStore,
+    protect,
+    signedIn,
+    authorize('CAJERO'),
+    controller.listCustomers,
   );
   router.patch(
     '/cashier/orders/:id/customer',

@@ -235,6 +235,7 @@ model Order {
   id                       BigInt            @id @default(autoincrement())
   folio                    String            @unique @db.VarChar(32)
   customerId               BigInt?           @map("customer_id")
+  customerNameSnapshot     String?           @map("customer_name_snapshot") @db.VarChar(120)
   createdByEmployeeId      BigInt?           @map("created_by_employee_id")
   guestName                String?           @map("guest_name") @db.VarChar(120)
   source                   OrderSource

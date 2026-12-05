@@ -238,8 +238,8 @@ describe('Client catalog and customization (TASK-10)', () => {
     const reopened = await screen.findByRole('dialog', { name: 'Latte' });
     await within(reopened).findByText('Leche — Opcional (mín. 0, máx. 2)');
 
-    const unavailableMilk = within(reopened).getByRole('button', { name: /Deslactosada/i });
-    expect(unavailableMilk).toBeDisabled();
+    // Disabled values are hidden from every product that shares the group.
+    expect(within(reopened).queryByRole('button', { name: /Deslactosada/i })).not.toBeInTheDocument();
 
     fireEvent.click(within(reopened).getByRole('button', { name: /Grande/i }));
     fireEvent.click(within(reopened).getByRole('button', { name: /Avena/i }));

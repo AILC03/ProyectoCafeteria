@@ -10,12 +10,12 @@ import { server } from '../../../test/server';
 
 const preparacion = { id: '3', name: 'Cocina Uno', role: 'PREPARACION', accountType: 'STAFF', mustChangePin: false };
 const cliente = { id: '1', name: 'Cliente', role: 'CLIENTE', accountType: 'CUSTOMER', mustChangePin: false };
-const summary = { id: '7', folio: 'A000007', guestName: 'Ana', status: 'EN_PREPARACION', createdAt: '2099-01-01T12:00:00.000Z' };
+const summary = { id: '7', folio: 'A000007', customerId: null, customerName: null, guestName: 'Ana', status: 'EN_PREPARACION', createdAt: '2099-01-01T12:00:00.000Z' };
 const option = { optionValueId: '5', groupName: 'Tamaño', optionName: 'Grande', surchargeCents: '500' };
 const item = { id: '11', productId: '10', productName: 'Latte', basePriceCents: '6000', unitPriceCents: '6500', quantity: 1, lineTotalCents: '6500', options: [option] };
 const order = {
   id: '7', folio: 'A000007', source: 'CASHIER', status: 'EN_PREPARACION', paymentMethod: 'CASH',
-  totalCents: '6500', customerId: null, guestName: 'Ana',
+  totalCents: '6500', customerId: null, customerName: null, guestName: 'Ana',
   paymentExpiresAt: '2099-01-01T12:30:00.000Z', paidAt: '2099-01-01T12:05:00.000Z',
   readyAt: null, readyByEmployeeId: null, createdAt: '2099-01-01T12:00:00.000Z', items: [item],
 };
@@ -55,6 +55,19 @@ describe('Terminal kitchen (TASK-18)', () => {
     expect(screen.queryByRole('heading', { name: 'Orden A000007' })).not.toBeInTheDocument();
     expect(posts).toBe(1);
     expect(bodies).toEqual([{}]);
+  });
+
+  test('shows the registered customer name instead of labeling the order as a guest', async () => {
+    server.use(
+      http.get('/api/v1/preparation/orders', () => HttpResponse.json({
+        data: [{ ...summary, customerId: '10', customerName: 'Cliente Uno', guestName: null }],
+        page: { limit: 20, nextCursor: null },
+      })),
+      http.get('/api/v1/orders/7', () => HttpResponse.json({ data: { ...order, customerId: '10', customerName: 'Cliente Uno', guestName: null } })),
+    );
+    renderKitchen();
+    expect(await screen.findByText('Cliente: Cliente Uno')).toBeInTheDocument();
+    expect(screen.queryByText(/Cliente invitado/)).not.toBeInTheDocument();
   });
 
   test('a 409 refreshes the queue once, reports the conflict and never replays the mutation', async () => {

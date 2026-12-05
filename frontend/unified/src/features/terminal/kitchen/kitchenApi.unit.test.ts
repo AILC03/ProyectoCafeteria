@@ -14,6 +14,8 @@ import {
 const summary = {
   id: '7',
   folio: 'A000007',
+  customerId: null,
+  customerName: null,
   guestName: 'Ana',
   status: 'EN_PREPARACION',
   createdAt: '2099-01-01T12:00:00.000Z',
@@ -25,7 +27,7 @@ const item = {
 };
 const order = {
   id: '7', folio: 'A000007', source: 'CASHIER', status: 'EN_PREPARACION', paymentMethod: 'CASH',
-  totalCents: '6500', customerId: null, guestName: 'Ana',
+  totalCents: '6500', customerId: null, customerName: null, guestName: 'Ana',
   paymentExpiresAt: '2099-01-01T12:30:00.000Z', paidAt: '2099-01-01T12:05:00.000Z',
   readyAt: null, readyByEmployeeId: null, createdAt: '2099-01-01T12:00:00.000Z', items: [item],
 };
@@ -52,6 +54,21 @@ describe('kitchen API (TASK-18)', () => {
     const result = await listPreparationOrders();
     expect(result.items).toEqual([summary]);
     expect([...queries[0].searchParams.keys()]).toEqual(['limit']);
+
+    server.use(http.get('/api/v1/preparation/orders', () => HttpResponse.json({
+      data: [{ ...summary, customerId: '10', customerName: 'Cliente Uno', guestName: null }],
+      page: page.page,
+    })));
+    expect((await listPreparationOrders()).items[0]).toMatchObject({
+      customerId: '10',
+      customerName: 'Cliente Uno',
+      guestName: null,
+    });
+    server.use(http.get('/api/v1/preparation/orders', () => HttpResponse.json({
+      data: [{ ...summary, customerId: undefined }],
+      page: page.page,
+    })));
+    await expect(listPreparationOrders()).rejects.toBeInstanceOf(UnverifiableKitchenResponseError);
 
     server.use(http.get('/api/v1/preparation/orders', () => HttpResponse.json({ ...page, customerId: '10' })));
     await expect(listPreparationOrders()).rejects.toBeInstanceOf(UnverifiableKitchenResponseError);

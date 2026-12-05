@@ -40,6 +40,21 @@
 .terminal-layout .availability-state { border: 1px solid #86efac; border-radius: 999px; padding: .25rem .55rem; background: #f0fdf4; color: #14532d; font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .terminal-layout .availability-state-soldout { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
 .terminal-layout .availability-item button { min-height: 44px; border-radius: 10px; font-weight: 700; }
+.terminal-layout .availability-toolbar { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin: 1.1rem 0 .9rem; padding: .9rem 1rem; background: #fff; border: 1px solid var(--term-border-light); border-radius: 12px; }
+.terminal-layout .availability-toolbar label { font-weight: 700; color: #334155; }
+.terminal-layout .availability-toolbar select { min-height: 44px; min-width: min(100%, 18rem); padding: .55rem .75rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font: inherit; font-weight: 600; }
+.terminal-layout .availability-groups { display: grid; gap: .75rem; }
+.terminal-layout .availability-group { background: #fff; border: 1px solid var(--term-border-light); border-radius: 12px; box-shadow: var(--term-shadow-sm); overflow: hidden; }
+.terminal-layout .availability-group-summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 52px; padding: .9rem 1rem; cursor: pointer; font-weight: 700; color: #0f172a; list-style: none; }
+.terminal-layout .availability-group-summary::-webkit-details-marker { display: none; }
+.terminal-layout .availability-group-summary::before { content: '▸'; color: #64748b; font-size: .9rem; }
+.terminal-layout .availability-group[open] > .availability-group-summary::before { content: '▾'; }
+.terminal-layout .availability-group-name { flex: 1; min-width: 0; }
+.terminal-layout .availability-group-count { color: #64748b; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.terminal-layout .availability-group[open] > .availability-group-summary { border-bottom: 1px solid var(--term-border-light); background: #f8fafc; }
+.terminal-layout .availability-group-empty { margin: 0; padding: 1rem; color: #64748b; font-size: .9rem; }
+.terminal-layout .availability-group .availability-list { padding: .65rem; margin: 0; }
+.terminal-layout .availability-group-summary:focus-visible { outline: 3px solid #2458a6; outline-offset: -3px; }
 
 /* Cocina: separar el trabajo activo de la consulta de comprobantes terminados. */
 .terminal-layout .terminal-kitchen {

@@ -115,7 +115,21 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     body: object = input(),
     key: string = randomUUID(),
     path = '/api/v1/orders',
-  ) => mutation('post', path, actor, body, key);
+  ) => {
+    const value = body as Record<string, unknown>;
+    const hasIdentity =
+      value.customer !== undefined ||
+      (typeof value.guestName === 'string' && value.guestName.trim().length > 0);
+    const requiresBodyIdentity =
+      path === '/api/v1/cashier/orders' || !actor.cookie.includes('caf_access=');
+    return mutation(
+      'post',
+      path,
+      actor,
+      requiresBodyIdentity && !hasIdentity ? { ...value, guestName: 'Invitado' } : body,
+      key,
+    );
+  };
   const get = (id: string, actor: Identity) =>
     request(app).get(`/api/v1/orders/${id}`).set('Cookie', actor.cookie);
   /** Una sola caja abierta global: el fixture la reasigna al cajero que opera. */
@@ -128,6 +142,17 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
         openedAt: now(),
       },
     });
+  }
+  async function ensureCash(name: string) {
+    const employeeId = who(name).principal.userId;
+    const session = await db.cashSession.findFirst({ where: { closedAt: null } });
+    if (session === null)
+      return db.cashSession.create({
+        data: { employeeId, openingAmountCents: 0n, openedAt: now() },
+      });
+    if (session.employeeId !== employeeId)
+      return db.cashSession.update({ where: { id: session.id }, data: { employeeId } });
+    return session;
   }
   beforeAll(async () => {
     const url = new URL(target!);
@@ -181,6 +206,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     const own = await create(who('client-one'));
     expect(own.status).toBe(201);
     expect(own.body.data.customerId).toBe(who('client-one').principal.userId.toString());
+    expect(own.body.data.customerName).toBe('client-one');
     expect((await get(own.body.data.id, who('client-one'))).status).toBe(200);
     expect((await get(own.body.data.id, who('client-two'))).status).toBe(404);
     for (const name of ['cashier', 'admin']) {
@@ -427,8 +453,49 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       });
       expect(response.status).toBe(200);
       conform('/api/v1/cashier/customers/search', 'post', 200, response.body);
-      expect(Object.keys(response.body.data).sort()).toEqual(['customerNumber', 'id', 'name']);
+      expect(Object.keys(response.body.data).sort()).toEqual([
+        'customerNumber',
+        'id',
+        'name',
+        'phone',
+      ]);
+      expect(response.body.data.phone).toBe('+526641111501');
     }
+    const adminSearch = await mutation('post', '/api/v1/cashier/customers/search', who('admin'), {
+      identifier: 'C000501',
+    });
+    expect(adminSearch.status).toBe(200);
+    expect(adminSearch.body.data.customerNumber).toBe('C000501');
+    const listed = await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {});
+    expect(listed.status).toBe(200);
+    conform('/api/v1/cashier/customers/list', 'post', 200, listed.body);
+    expect(listed.body.data.map((customer: { name: string }) => customer.name)).toEqual(
+      expect.arrayContaining(['client-one', 'client-two']),
+    );
+    expect(Object.keys(listed.body.data[0]).sort()).toEqual([
+      'customerNumber',
+      'id',
+      'name',
+      'phone',
+    ]);
+    expect(listed.body.data[0].phone).toBe('+526641111501');
+    const filtered = await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {
+      query: 'one',
+    });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.data.map((customer: { name: string }) => customer.name)).toEqual([
+      'client-one',
+    ]);
+    expect(
+      (await mutation('post', '/api/v1/cashier/customers/list', who('client-one'), {})).status,
+    ).toBe(403);
+    expect(
+      (
+        await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {
+          extra: true,
+        })
+      ).status,
+    ).toBe(400);
     expect(
       (
         await mutation('post', '/api/v1/cashier/customers/search', who('cashier'), {
@@ -448,6 +515,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     const response = await mutation('post', '/api/v1/cashier/orders', who('cashier'), body);
     expect(response.status).toBe(201);
     expect(response.body.data.customerId).toBe(who('client-one').principal.userId.toString());
+    expect(response.body.data.customerName).toBe('client-one');
     expect(
       (
         await mutation('post', '/api/v1/cashier/orders', who('cashier'), {
@@ -465,6 +533,43 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       ).status,
     ).toBe(400);
   });
+  it('rechaza órdenes sin cliente registrado ni nombre de invitado', async () => {
+    await ensureCash('cashier');
+    const before = await db.order.count();
+    const missingGuest = await mutation('post', '/api/v1/orders', guest(), input());
+    expect(missingGuest.status).toBe(400);
+    expect(missingGuest.body).toMatchObject({ code: 'VALIDATION_ERROR', status: 400 });
+    for (const guestName of ['', '   ', '\t\r\n']) {
+      const invalidGuest = await mutation('post', '/api/v1/orders', guest(), {
+        ...input(),
+        guestName,
+      });
+      expect(invalidGuest.status, JSON.stringify(guestName)).toBe(400);
+    }
+    const missingCashierIdentity = await mutation(
+      'post',
+      '/api/v1/cashier/orders',
+      who('cashier'),
+      input(),
+    );
+    expect(missingCashierIdentity.status).toBe(400);
+    expect(missingCashierIdentity.body).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      status: 400,
+    });
+    const bothIdentities = await mutation('post', '/api/v1/cashier/orders', who('cashier'), {
+      ...input(),
+      guestName: 'Invitado',
+      customer: { identifier: 'C000501', confirmedName: 'client-one' },
+    });
+    expect(bothIdentities.status).toBe(400);
+    const clientWithGuest = await mutation('post', '/api/v1/orders', who('client-one'), {
+      ...input(),
+      guestName: 'Invitado',
+    });
+    expect(clientWithGuest.status).toBe(400);
+    expect(await db.order.count()).toBe(before);
+  });
   it('asociación antes de pago, sin reasociar pagada/vencida ni exponer historial', async () => {
     const created = await create(guest(), { ...input(), guestName: 'Invitado' });
     const id = created.body.data.id,
@@ -473,6 +578,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     const associated = await mutation('patch', path, who('cashier'), selection);
     expect(associated.status).toBe(200);
     expect(associated.body.data.guestName).toBeNull();
+    expect(associated.body.data.customerName).toBe('client-one');
     conform('/api/v1/cashier/orders/{id}/customer', 'patch', 200, associated.body);
     expect((await get(id, who('client-one'))).status).toBe(200);
     expect((await mutation('patch', path, who('prep'), selection)).status).toBe(403);
@@ -594,7 +700,14 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     expect(ids).toContain(edge.toString());
     expect(ids).not.toContain(older.toString());
     expect(ids).not.toContain(future.toString());
-    expect(Object.keys(result.body.data[0]).sort()).toEqual(['folio', 'id', 'items', 'readyAt']);
+    expect(Object.keys(result.body.data[0]).sort()).toEqual([
+      'customerName',
+      'folio',
+      'guestName',
+      'id',
+      'items',
+      'readyAt',
+    ]);
     const first = await fetchHistory('?limit=1');
     expect(first.body.page.nextCursor).toBeTruthy();
     const second = await fetchHistory(`?limit=1&cursor=${first.body.page.nextCursor}`);
@@ -638,6 +751,75 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       (await request(app).get('/api/v1/preparation/orders').set('Cookie', who('client-one').cookie))
         .status,
     ).toBe(403);
+  });
+  it('la cola de preparación identifica al cliente registrado y conserva al invitado', async () => {
+    const cashierId = who('cashier').principal.userId;
+    const openSession = await db.cashSession.findFirst({ where: { closedAt: null } });
+    if (openSession === null) {
+      await db.cashSession.create({
+        data: { employeeId: cashierId, openingAmountCents: 0n },
+      });
+    } else if (openSession.employeeId !== cashierId) {
+      await db.cashSession.update({
+        where: { id: openSession.id },
+        data: { employeeId: cashierId },
+      });
+    }
+    const registered = await create(
+      who('cashier'),
+      {
+        ...input(),
+        customer: { identifier: 'C000501', confirmedName: 'client-one' },
+      },
+      randomUUID(),
+      '/api/v1/cashier/orders',
+    );
+    const invited = await create(
+      who('cashier'),
+      { ...input(), guestName: 'Ana' },
+      randomUUID(),
+      '/api/v1/cashier/orders',
+    );
+    expect(registered.status).toBe(201);
+    expect(invited.status).toBe(201);
+    const registeredId = BigInt(registered.body.data.id);
+    const invitedId = BigInt(invited.body.data.id);
+    await db.order.updateMany({
+      where: { id: { in: [registeredId, invitedId] } },
+      data: { status: 'EN_PREPARACION', paidAt: now() },
+    });
+
+    const list = await request(app)
+      .get('/api/v1/preparation/orders')
+      .set('Cookie', who('prep').cookie);
+    expect(list.status).toBe(200);
+    conform('/api/v1/preparation/orders', 'get', 200, list.body);
+    const summaries = new Map(list.body.data.map((order: { id: string }) => [order.id, order]));
+    expect(summaries.get(registeredId.toString())).toMatchObject({
+      customerId: who('client-one').principal.userId.toString(),
+      customerName: 'client-one',
+      guestName: null,
+    });
+    expect(summaries.get(invitedId.toString())).toMatchObject({
+      customerId: null,
+      customerName: null,
+      guestName: 'Ana',
+    });
+
+    const customerId = who('client-one').principal.userId;
+    try {
+      await db.user.update({ where: { id: customerId }, data: { name: 'Nombre actualizado' } });
+      const after = await request(app)
+        .get('/api/v1/preparation/orders')
+        .set('Cookie', who('prep').cookie);
+      expect(after.status).toBe(200);
+      expect(
+        after.body.data.find((order: { id: string }) => order.id === registeredId.toString())
+          .customerName,
+      ).toBe('client-one');
+    } finally {
+      await db.user.update({ where: { id: customerId }, data: { name: 'client-one' } });
+    }
   });
   it('LISTO concurrente: un ganador, 409 sin sobrescribir actor/fecha; pendientes/expiradas rechazadas', async () => {
     const id = await preparing();
@@ -762,13 +944,14 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
         'status',
         'paymentMethod',
         'totalCents',
+        'customerId',
+        'customerName',
+        'guestName',
         'paymentExpiresAt',
         'paidAt',
         'readyAt',
         'createdAt',
       ]);
-      expect(order).not.toHaveProperty('guestName');
-      expect(order).not.toHaveProperty('customerId');
       expect(order).not.toHaveProperty('items');
     }
     const next = await request(app)

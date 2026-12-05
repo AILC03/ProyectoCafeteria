@@ -341,6 +341,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
             <thead>
               <tr>
                 <th scope="col">Folio</th>
+                <th scope="col">Cliente</th>
                 <th scope="col">Creada</th>
                 <th scope="col">Origen</th>
                 <th scope="col">Estado</th>
@@ -353,6 +354,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
               {page.items.map((order) => (
                 <tr key={order.id} className={selected?.id === order.id ? 'selected' : ''}>
                   <td>{order.folio}</td>
+                  <td>{order.customerName ?? (order.guestName !== null ? `Invitado: ${order.guestName}` : order.customerId !== null ? `Cliente #${order.customerId}` : 'Sin cliente')}</td>
                   <td>{dateTimeLabel(order.createdAt)}</td>
                   <td>{SOURCE_LABEL[order.source]}</td>
                   <td>{STATUS_LABEL[order.status]}</td>
@@ -397,11 +399,13 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
                 <div>
                   <dt>Cliente</dt>
                   <dd>
-                    {selected.customerId !== null
-                      ? `Cliente #${selected.customerId}`
+                    {selected.customerName !== null
+                      ? selected.customerName
                       : selected.guestName !== null
                         ? `Invitado: ${selected.guestName}`
-                        : 'Sin cliente'}
+                        : selected.customerId !== null
+                          ? `Cliente #${selected.customerId}`
+                          : 'Sin cliente'}
                   </dd>
                 </div>
               </dl>

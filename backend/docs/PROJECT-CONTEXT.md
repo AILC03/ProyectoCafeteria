@@ -183,9 +183,9 @@ son trabajo de diseño/implementación, no motivo para reabrir acuerdos aprobado
   sin cierre por inactividad; clientes 30 días. Refresh no prolonga límites.
   Logout, baja y cambio/reset de credencial revocan sesiones.
 - Cinco fallos en 15 min bloquean 15 min; límite adicional por IP.
-- Correo opcional verificado; verificación/recuperación un uso, 30 min. Reset
-  excepcional presencial solo admin con identidad, NIP temporal, cambio obligatorio
-  y auditoría sin secretos. Cajero no recupera cuentas.
+- Correo opcional verificado; verificación 30 min y recuperación de NIP 15 min, ambas de
+  un uso. Reset excepcional presencial solo admin asignando NIP nuevo con confirmación,
+  cambio obligatorio y auditoría sin secretos. Cajero no recupera cuentas.
 - Recargos globales leche/sabor/extras; tamaños por producto. Selecciones min/max
   por grupo; un extra como máximo una vez por unidad. Backend calcula precios.
 - Dinero en centavos; IDs e importes HTTP como strings decimales; fechas UTC.

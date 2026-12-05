@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { pinSchema, normalizeMxPhone } from '../../shared/http/customer-input.js';
-import { idSchema } from '../../shared/http/pagination.js';
 export const name = z.string().trim().min(1).max(120);
 export const phone = z
   .string()
@@ -31,12 +30,18 @@ export const employeeUpdate = z
   .strict()
   .refine((v) => v.name !== undefined || v.role !== undefined || v.isActive !== undefined);
 export const customerUpdate = z
-  .object({ name: name.optional(), phone: phone.optional(), reason })
+  .object({
+    name: name.optional(),
+    phone: phone.optional(),
+    email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
+    reason,
+  })
   .strict()
-  .refine((v) => !!v.name || !!v.phone);
+  .refine((v) => !!v.name || !!v.phone || v.email !== undefined);
 export const pinReset = z
-  .object({ temporaryPin: pinSchema, reason, verificationSummary: reason, recentSaleId: idSchema })
-  .strict();
+  .object({ newPin: pinSchema, confirmPin: pinSchema })
+  .strict()
+  .refine((v) => v.newPin === v.confirmPin);
 export const recoveryRequest = z
   .object({
     identifier: z

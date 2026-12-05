@@ -5,53 +5,59 @@ import { server } from '../../../test/server';
 import {
   UnverifiableAvailabilityResponseError,
   formatAvailabilityError,
-  listAvailabilityProducts,
+  listAvailabilityCatalog,
+  setCategoryAvailability,
+  setOptionValueAvailability,
   setProductAvailability,
 } from './availabilityApi';
 
-const catalogProduct = {
-  id: '10', categoryId: '1', name: 'Latte', description: null,
-  basePriceCents: '6500', imageUrl: null, isAvailable: true,
-};
 const adminProduct = {
-  ...catalogProduct,
-  imagePublicId: null,
-  imageVersion: null,
-  deletedAt: null,
-  createdAt: '2099-01-01T12:00:00.000Z',
-  updatedAt: '2099-01-01T12:00:00.000Z',
+  id: '10', categoryId: '1', name: 'Latte', description: null,
+  basePriceCents: '6500', imageUrl: null, imagePublicId: null, imageVersion: null,
+  isAvailable: true, deletedAt: null,
+  createdAt: '2099-01-01T12:00:00.000Z', updatedAt: '2099-01-01T12:00:00.000Z',
+};
+const catalog = {
+  data: {
+    categories: [{
+      id: '1',
+      name: 'Bebidas',
+      isActive: true,
+      products: [
+        { id: '10', name: 'Latte', basePriceCents: '6500', isAvailable: true },
+        { id: '11', name: 'Café', basePriceCents: '4500', isAvailable: false },
+      ],
+    }],
+    optionGroups: [{
+      id: '3',
+      name: 'Leche',
+      values: [{ id: '5', name: 'Entera', isAvailable: true }],
+    }],
+  },
 };
 
 beforeEach(() => { setCsrfToken('csrf-test'); });
 
 describe('availability API (TASK-18)', () => {
-  test('lists active products including sold out ones with strict parsing', async () => {
-    server.use(http.get('/api/v1/products', () => HttpResponse.json({
-      data: [catalogProduct, { ...catalogProduct, id: '11', name: 'Café', isAvailable: false }],
-      page: { limit: 100, nextCursor: null },
-    })));
-    const products = await listAvailabilityProducts();
-    expect(products).toEqual([
-      { id: '10', name: 'Latte', basePriceCents: '6500', isAvailable: true },
-      { id: '11', name: 'Café', basePriceCents: '6500', isAvailable: false },
-    ]);
+  test('lists categories, products, option groups and values, including disabled ones', async () => {
+    server.use(http.get('/api/v1/availability', () => HttpResponse.json(catalog)));
+    const result = await listAvailabilityCatalog();
+    expect(result.categories[0].products.map((product) => product.isAvailable)).toEqual([true, false]);
+    expect(result.optionGroups[0].values[0]).toEqual({ id: '5', name: 'Entera', isAvailable: true });
 
-    server.use(http.get('/api/v1/products', () => HttpResponse.json({
-      data: [{ ...catalogProduct, customerId: '3' }],
-      page: { limit: 100, nextCursor: null },
+    server.use(http.get('/api/v1/availability', () => HttpResponse.json({ ...catalog, surprise: true })));
+    await expect(listAvailabilityCatalog()).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+    server.use(http.get('/api/v1/availability', () => HttpResponse.json({
+      data: { ...catalog.data, categories: [{ ...catalog.data.categories[0], extra: 'x' }] },
     })));
-    await expect(listAvailabilityProducts()).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
-    server.use(http.get('/api/v1/products', () => HttpResponse.json({
-      data: [catalogProduct], page: { limit: 100, nextCursor: null }, surprise: true,
+    await expect(listAvailabilityCatalog()).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+    server.use(http.get('/api/v1/availability', () => HttpResponse.json({
+      data: { ...catalog.data, optionGroups: [{ ...catalog.data.optionGroups[0], values: [{ id: '5', isAvailable: true }] }] },
     })));
-    await expect(listAvailabilityProducts()).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
-    server.use(http.get('/api/v1/products', () => HttpResponse.json({
-      data: [catalogProduct], page: { limit: 100, nextCursor: null, surprise: true },
-    })));
-    await expect(listAvailabilityProducts()).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+    await expect(listAvailabilityCatalog()).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
   });
 
-  test('sends exactly isAvailable with CSRF and applies only a verified response', async () => {
+  test('sends exactly isAvailable with CSRF and applies only a verified product response', async () => {
     const bodies: unknown[] = [];
     const headers: Array<string | null> = [];
     server.use(http.patch('/api/v1/products/10/availability', async ({ request }) => {
@@ -72,13 +78,43 @@ describe('availability API (TASK-18)', () => {
     await expect(setProductAvailability('10', false)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
     server.use(http.patch('/api/v1/products/10/availability', () => HttpResponse.json({ data: adminProduct })));
     await expect(setProductAvailability('10', false)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
-    server.use(http.patch('/api/v1/products/10/availability', () => HttpResponse.json({ data: { ...adminProduct, basePriceCents: '10000000' } })));
-    await expect(setProductAvailability('10', true)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+  });
+
+  test('disables a category with exactly isActive and verifies the response', async () => {
+    const bodies: unknown[] = [];
+    server.use(http.patch('/api/v1/categories/1/availability', async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ data: { id: '1', name: 'Bebidas', isActive: false } });
+    }));
+    expect(await setCategoryAvailability('1', false)).toEqual({ id: '1', name: 'Bebidas', isActive: false });
+    expect(bodies).toEqual([{ isActive: false }]);
+
+    server.use(http.patch('/api/v1/categories/1/availability', () => HttpResponse.json({ data: { id: '1', name: 'Bebidas', isActive: true } })));
+    await expect(setCategoryAvailability('1', false)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+    server.use(http.patch('/api/v1/categories/1/availability', () => HttpResponse.json({ data: { id: '1', name: 'Bebidas', isActive: false, surprise: true } })));
+    await expect(setCategoryAvailability('1', false)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+  });
+
+  test('disables an option value globally with exactly isAvailable', async () => {
+    const bodies: unknown[] = [];
+    server.use(http.patch('/api/v1/option-values/5/availability', async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ data: { id: '5', optionGroupId: '3', name: 'Entera', isAvailable: false } });
+    }));
+    expect(await setOptionValueAvailability('5', false)).toEqual({ id: '5', optionGroupId: '3', name: 'Entera', isAvailable: false });
+    expect(bodies).toEqual([{ isAvailable: false }]);
+
+    server.use(http.patch('/api/v1/option-values/5/availability', () => HttpResponse.json({ data: { id: '5', optionGroupId: '3', name: 'Entera', isAvailable: true } })));
+    await expect(setOptionValueAvailability('5', false)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
+    server.use(http.patch('/api/v1/option-values/5/availability', () => HttpResponse.json({ data: { id: '6', optionGroupId: '3', name: 'Entera', isAvailable: false } })));
+    await expect(setOptionValueAvailability('5', false)).rejects.toBeInstanceOf(UnverifiableAvailabilityResponseError);
   });
 
   test('rejects invalid input and maps denied or conflicting responses', async () => {
     await expect(setProductAvailability('0', true)).rejects.toBeInstanceOf(TypeError);
     await expect(setProductAvailability('10', 'true' as unknown as boolean)).rejects.toBeInstanceOf(TypeError);
+    await expect(setCategoryAvailability('0', true)).rejects.toBeInstanceOf(TypeError);
+    await expect(setOptionValueAvailability('0', true)).rejects.toBeInstanceOf(TypeError);
 
     server.use(http.patch('/api/v1/products/11/availability', () => HttpResponse.json({ status: 403, code: 'FORBIDDEN', title: 'Denegado' }, { status: 403 })));
     await expect(setProductAvailability('11', false)).rejects.toMatchObject({ status: 403 });

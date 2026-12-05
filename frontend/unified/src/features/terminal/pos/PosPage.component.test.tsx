@@ -6,9 +6,11 @@ import { createTestRouter } from '../../../app/router';
 import { invalidateCsrfToken } from '../../../shared/api/client';
 import { clearIdempotencyOperations } from '../../../shared/api/idempotency';
 import { SessionProvider } from '../../../shared/auth/SessionProvider';
+import { POS_CUSTOMER_DRAFT_KEY } from '../../../shared/storage';
 import { server } from '../../../test/server';
 
 const cajero = { id: '2', name: 'Cajero Uno', role: 'CAJERO', accountType: 'STAFF', mustChangePin: false };
+const customerPhone = '+526641111501';
 const product = {
   id: '10',
   categoryId: '1',
@@ -34,6 +36,7 @@ const pendingOrder = {
   paymentMethod: 'CASH',
   totalCents: '6500',
   customerId: '10',
+  customerName: 'Cliente Uno',
   guestName: null,
   paymentExpiresAt: '2099-01-01T12:30:00.000Z',
   paidAt: null,
@@ -87,7 +90,19 @@ async function addLatteToOrder(): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmar personalización' }));
 }
 
+async function acceptCustomerFromList(name = 'Cliente Uno'): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Buscar cliente' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Buscar cliente' });
+  const list = await within(dialog).findByRole('list', { name: 'Clientes encontrados' });
+  fireEvent.click(within(list).getByRole('button', { name: new RegExp(name) }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Aceptar' }));
+}
+
 beforeEach(() => {
+  sessionStorage.setItem(
+    POS_CUSTOMER_DRAFT_KEY,
+    JSON.stringify({ version: 1, customerNumber: null, guestName: 'Invitado prueba' }),
+  );
   server.use(
     http.get('/api/v1/auth/me', () => HttpResponse.json({ data: cajero })),
     http.get('/api/v1/auth/csrf', () => HttpResponse.json({ data: { csrfToken: 'csrf-test' } })),
@@ -96,6 +111,9 @@ beforeEach(() => {
     http.get('/api/v1/products/10', () => HttpResponse.json({ data: product })),
     http.get('/api/v1/products/10/options', () => HttpResponse.json({ data: options })),
     http.get('/api/v1/cash-sessions/current', () => HttpResponse.json({ data: openCashSession })),
+    http.post('/api/v1/cashier/customers/list', () => HttpResponse.json({
+      data: [{ id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: customerPhone }],
+    })),
   );
 });
 
@@ -103,6 +121,7 @@ afterEach(() => {
   invalidateCsrfToken();
   clearIdempotencyOperations();
   localStorage.clear();
+  sessionStorage.clear();
   window.history.replaceState(null, '', '/');
 });
 
@@ -194,10 +213,60 @@ describe('Terminal POS (TASK-14)', () => {
     expect(within(catalog).getByRole('button', { name: /Personalizar.*Latte.*\$65\.00/ })).toBeVisible();
   });
 
+  test('requires a registered customer or a non-empty guest name before creating an order', async () => {
+    sessionStorage.clear();
+    renderPos();
+    await addLatteToOrder();
+    expect(await screen.findByText('Sin cliente asignado (obligatorio).')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear orden pendiente' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invitado' }));
+    const accept = await screen.findByRole('button', { name: 'Aceptar' });
+    expect(accept).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nombre del invitado'), { target: { value: '   ' } });
+    expect(accept).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nombre del invitado'), { target: { value: 'Ana' } });
+    expect(accept).toBeEnabled();
+    fireEvent.click(accept);
+
+    expect(await screen.findByText('Invitado: Ana')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear orden pendiente' })).toBeEnabled();
+  });
+
+  test('loads registered customers and filters them by name while typing', async () => {
+    server.use(
+      http.post('/api/v1/cashier/customers/list', () => HttpResponse.json({
+        data: [
+          { id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: customerPhone },
+          { id: '11', name: 'Ana Dos', customerNumber: 'C11', phone: '+526642222222' },
+        ],
+      })),
+    );
+    renderPos();
+    fireEvent.click(await screen.findByRole('button', { name: 'Buscar cliente' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Buscar cliente' });
+    expect(await within(dialog).findByRole('button', { name: /Cliente Uno/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Ana Dos/ })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText('Nombre o número de cliente'), {
+      target: { value: 'ana' },
+    });
+    expect(within(dialog).getByRole('button', { name: /Ana Dos/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Cliente Uno/ })).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText('Nombre o número de cliente'), {
+      target: { value: '2222' },
+    });
+    expect(within(dialog).getByRole('button', { name: /Ana Dos/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Cliente Uno/ })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Ana Dos/ }));
+    expect(within(dialog).getByLabelText('Nombre confirmado por el cliente')).toHaveValue('Ana Dos');
+  });
+
   test('creates a pending cashier order with a searched customer and no payment claim', async () => {
     let orderBody: unknown;
     let orderKey: string | undefined;
-    let searchBody: unknown;
     let patchBody: unknown;
     let cashChecks = 0;
     server.use(
@@ -206,10 +275,6 @@ describe('Terminal POS (TASK-14)', () => {
         return HttpResponse.json({
           data: cashChecks === 1 ? openCashSession : { ...openCashSession, employeeId: '99' },
         });
-      }),
-      http.post('/api/v1/cashier/customers/search', async ({ request }) => {
-        searchBody = await request.json();
-        return HttpResponse.json({ data: { id: '10', name: 'Cliente Uno', customerNumber: 'C10' } });
       }),
       http.post('/api/v1/cashier/orders', async ({ request }) => {
         orderBody = await request.json();
@@ -229,12 +294,7 @@ describe('Terminal POS (TASK-14)', () => {
     await addLatteToOrder();
     expect(await screen.findByText('1 × Latte (Mediano)')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar cliente' }));
-    fireEvent.change(await screen.findByLabelText('Teléfono o número de cliente'), { target: { value: 'c10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-    expect(await screen.findByText('Cliente encontrado: Cliente Uno (C10). Confirma el nombre antes de usarlo.')).toBeInTheDocument();
-    expect(searchBody).toEqual({ identifier: 'C10' });
-    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    await acceptCustomerFromList();
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear orden pendiente' }));
     expect(await screen.findByRole('heading', { name: 'Cobro en efectivo' })).toBeInTheDocument();
@@ -246,14 +306,58 @@ describe('Terminal POS (TASK-14)', () => {
     expect(orderBody).toEqual({
       paymentMethod: 'CASH',
       items: [{ productId: '10', quantity: 1, optionValueIds: ['5'] }],
-      customer: { identifier: 'C10', confirmedName: 'Cliente Uno' },
+      customer: { identifier: customerPhone, confirmedName: 'Cliente Uno' },
     });
     expect(orderKey).toMatch(/^[0-9a-f-]{36}$/i);
     expect(screen.getByText('Crear la orden no confirma el pago ni genera un QR.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
     expect(await screen.findByText('Cliente asociado a la orden A000007.')).toBeInTheDocument();
-    expect(patchBody).toEqual({ identifier: 'C10', confirmedName: 'Cliente Uno' });
+    expect(patchBody).toEqual({ identifier: customerPhone, confirmedName: 'Cliente Uno' });
+  });
+
+  test('restores the selected customer after a remount and includes it in the order', async () => {
+    let orderBody: unknown;
+    let searches = 0;
+    server.use(
+      http.post('/api/v1/cashier/customers/search', () => {
+        searches += 1;
+        return HttpResponse.json({
+          data: { id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: customerPhone },
+        });
+      }),
+      http.post('/api/v1/cashier/customers/list', () => {
+        searches += 1;
+        return HttpResponse.json({
+          data: [{ id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: customerPhone }],
+        });
+      }),
+      http.post('/api/v1/cashier/orders', async ({ request }) => {
+        orderBody = await request.json();
+        return HttpResponse.json({ data: pendingOrder }, { status: 201 });
+      }),
+      http.post('/api/v1/payments/cash', () =>
+        HttpResponse.json({ code: 'DEPENDENCY_UNAVAILABLE' }, { status: 503 })),
+    );
+
+    const first = renderPos();
+    await addLatteToOrder();
+    await acceptCustomerFromList();
+    expect(await screen.findByText(`Cliente: Cliente Uno (${customerPhone})`)).toBeInTheDocument();
+    first.unmount();
+
+    renderPos();
+    expect(await screen.findByText(`Cliente: Cliente Uno (${customerPhone})`)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear orden pendiente' }));
+    fireEvent.change(await screen.findByLabelText('Efectivo recibido (MXN)'), { target: { value: '70' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar y cobrar' }));
+    await waitFor(() => expect(orderBody).toBeDefined());
+    expect(orderBody).toEqual({
+      paymentMethod: 'CASH',
+      items: [{ productId: '10', quantity: 1, optionValueIds: ['5'] }],
+      customer: { identifier: customerPhone, confirmedName: 'Cliente Uno' },
+    });
+    expect(searches).toBeGreaterThanOrEqual(2);
   });
 
   test('creates and charges from the checkout dialog only when cash covers the total', async () => {
@@ -324,15 +428,10 @@ describe('Terminal POS (TASK-14)', () => {
 
   test('shows a safe 409 message when the order can no longer accept a customer', async () => {
     server.use(
-      http.post('/api/v1/cashier/customers/search', () => HttpResponse.json({ data: { id: '10', name: 'Cliente Uno', customerNumber: 'C10' } })),
       http.patch('/api/v1/cashier/orders/7/customer', () => HttpResponse.json({ code: 'ORDER_CONFLICT' }, { status: 409 })),
     );
     renderPos();
-    fireEvent.click(await screen.findByRole('button', { name: 'Buscar cliente' }));
-    fireEvent.change(await screen.findByLabelText('Teléfono o número de cliente'), { target: { value: 'C10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-    await screen.findByText(/Confirma el nombre antes de usarlo/);
-    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    await acceptCustomerFromList();
     fireEvent.change(screen.getByLabelText('ID de orden pendiente'), { target: { value: '7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ya no permite asociar clientes');
@@ -340,15 +439,10 @@ describe('Terminal POS (TASK-14)', () => {
 
   test('adopts the compatible order returned by association as the POS-selected payment order', async () => {
     server.use(
-      http.post('/api/v1/cashier/customers/search', () => HttpResponse.json({ data: { id: '10', name: 'Cliente Uno', customerNumber: 'C10' } })),
       http.patch('/api/v1/cashier/orders/7/customer', () => HttpResponse.json({ data: pendingOrder })),
     );
     renderPos();
-    fireEvent.click(await screen.findByRole('button', { name: 'Buscar cliente' }));
-    fireEvent.change(await screen.findByLabelText('Teléfono o número de cliente'), { target: { value: 'C10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-    await screen.findByText(/Confirma el nombre antes de usarlo/);
-    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+    await acceptCustomerFromList();
     fireEvent.change(screen.getByLabelText('ID de orden pendiente'), { target: { value: '7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
     expect(await screen.findByRole('link', { name: 'Abrir cobro en pantalla completa' })).toHaveAttribute('href', '/terminal/cobro');

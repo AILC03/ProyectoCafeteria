@@ -49,15 +49,14 @@ Las continuidades con versiones inferiores documentan el corte de cada entrega.
    `POST /auth/pin-recovery` `{identifier}` (teléfono/número). Respuesta genérica 202,
    exista o no la cuenta/correo verificado; no mostrar mensajes de enumeración.
 4. Confirmar recuperación: `POST /auth/pin-recovery/confirm` `{token,newPin}`; 204,
-   sin login automático. Tokens de 30 minutos, un uso; 404 si no disponible, 429
+   sin login automático. Tokens de 15 minutos, un uso; 404 si no disponible, 429
    límite temporal. No reintentar confirmaciones automáticamente tras una pérdida
    de respuesta: ofrecer login con NIP elegido o solicitar enlace nuevo.
 5. Admin presencial: `POST /admin/customers/{id}/pin-reset`
-   `{temporaryPin,reason,verificationSummary,recentSaleId}`. Contrastar identidad
-   presencialmente y seleccionar la **última** venta pagada asociada. 204 sin devolver
-   NIP. Mostrar/entregar el valor introducido solo por canal presencial seguro,
-   nunca registrarlo. Login posterior obliga cambio con `/auth/pin`; resto bloqueado
-   con `PIN_CHANGE_REQUIRED`. Cajero no tiene este permiso.
+   `{newPin,confirmPin}`. Asignar el nuevo NIP que se entregará al cliente; 204 sin
+   devolverlo. Mostrarlo solo por canal presencial seguro, nunca registrarlo. Login
+   posterior obliga cambio con `/auth/pin`; resto bloqueado con `PIN_CHANGE_REQUIRED`.
+   Cajero no tiene este permiso.
 
 Todas las mutaciones anteriores requieren Origin/CSRF y cookie cuando sean privadas.
 No usan Idempotency-Key. Reenviar una solicitud de enlace revoca enlaces anteriores.
@@ -462,12 +461,12 @@ e integración; no confundir implementación local con despliegue activo.
    `GET /orders/{id}`. No cobra, cancela, marca LISTO ni modifica estados.
 10. `GET /api/v1/admin/customers/{id}` (solo ADMINISTRADOR, **aprobado 2026-11-27**)
     devuelve la consulta mínima para corrección y reset: id, número de cliente,
-    nombre, teléfono y última venta pagada (`id`, `saleNumber`, `soldAt`) o `null`.
-    No devuelve correo, NIP, favoritos ni historial personal. Para localizar el ID se
+    nombre, teléfono, correo de recuperación verificado y última venta pagada (`id`, `saleNumber`, `soldAt`) o `null`.
+    No devuelve NIP, favoritos ni historial personal. Para localizar el ID se
     reutiliza la búsqueda exacta `POST /cashier/customers/search`. Corregir usa
-    `PATCH /admin/customers/{id}` con `reason`; el reset usa
-    `POST /admin/customers/{id}/pin-reset` con NIP temporal, motivo, verificación y
-    el ID de la venta mostrada. El NIP nunca se muestra ni se almacena.
+    `PATCH /admin/customers/{id}` con `reason`, y permite registrar o modificar `email`; el reset usa
+    `POST /admin/customers/{id}/pin-reset` con `newPin` y `confirmPin`.
+    El NIP nunca se muestra ni se almacena.
 
 Apertura, cierre y cobro exigen Idempotency-Key y CSRF. Después de un replay,
 refrescar caja actual/resumen: la respuesta idempotente es la original, no estado vivo.

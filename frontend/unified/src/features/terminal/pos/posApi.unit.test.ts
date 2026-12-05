@@ -9,6 +9,7 @@ import {
   formatPosError,
   isOrderAssociable,
   isValidCustomerIdentifier,
+  listOrderCustomers,
   prepareCashierOrder,
   searchOrderCustomer,
   sendCashierOrder,
@@ -22,6 +23,7 @@ const order = {
   paymentMethod: 'CASH',
   totalCents: '6500',
   customerId: '10',
+  customerName: 'Cliente Uno',
   guestName: null,
   paymentExpiresAt: '2099-01-01T12:30:00.000Z',
   paidAt: null,
@@ -109,7 +111,14 @@ describe('POS API contract (TASK-14)', () => {
     server.use(
       http.post('/api/v1/cashier/customers/search', async ({ request }) => {
         expect(await request.json()).toEqual({ identifier: 'C10' });
-        return HttpResponse.json({ data: { id: '10', name: 'Cliente Uno', customerNumber: 'C10' } });
+        return HttpResponse.json({
+          data: {
+            id: '10',
+            name: 'Cliente Uno',
+            customerNumber: 'C10',
+            phone: '+526641111501',
+          },
+        });
       }),
       http.patch('/api/v1/cashier/orders/7/customer', async ({ request }) => {
         expect(await request.json()).toEqual({ identifier: 'C10', confirmedName: 'Cliente Uno' });
@@ -118,12 +127,45 @@ describe('POS API contract (TASK-14)', () => {
       }),
     );
     const found = await searchOrderCustomer(' c10 ');
-    expect(found).toEqual({ id: '10', name: 'Cliente Uno', customerNumber: 'C10' });
+    expect(found).toEqual({
+      id: '10',
+      name: 'Cliente Uno',
+      customerNumber: 'C10',
+      phone: '+526641111501',
+    });
     const associated = await associateOrderCustomer('7', { identifier: 'C10', confirmedName: ' Cliente Uno ' });
     expect(associated.folio).toBe('A000007');
     expect(isOrderAssociable(associated, Date.parse('2099-01-01T12:10:00.000Z'))).toBe(true);
     expect(isOrderAssociable(associated, Date.parse('2099-01-01T12:40:00.000Z'))).toBe(false);
     expect(isOrderAssociable({ ...associated, paidAt: '2099-01-01T12:05:00.000Z' })).toBe(false);
+  });
+
+  test('lists active customers for real-time filtering and rejects malformed rows', async () => {
+    setCsrfToken('csrf-test');
+    let body: unknown;
+    server.use(
+      http.post('/api/v1/cashier/customers/list', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          data: [
+            { id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: '+526641111501' },
+            { id: '11', name: 'Cliente Dos', customerNumber: 'C11', phone: '+526642222222' },
+          ],
+        });
+      }),
+    );
+    expect(await listOrderCustomers()).toEqual([
+      { id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: '+526641111501' },
+      { id: '11', name: 'Cliente Dos', customerNumber: 'C11', phone: '+526642222222' },
+    ]);
+    expect(body).toEqual({});
+    expect(await listOrderCustomers('  uno  ')).toHaveLength(2);
+    expect(body).toEqual({ query: 'uno' });
+
+    server.use(http.post('/api/v1/cashier/customers/list', () => HttpResponse.json({
+      data: [{ id: '10', name: 'Cliente Uno', customerNumber: 'C10', phone: '+52664' }],
+    })));
+    await expect(listOrderCustomers()).rejects.toBeInstanceOf(UnverifiableCashierOrderResponseError);
   });
 
   test('accepts a pending MOBILE/STRIPE order for association but never as a cashier creation', async () => {
@@ -137,15 +179,26 @@ describe('POS API contract (TASK-14)', () => {
     expect(associated.paymentMethod).toBe('STRIPE');
     expect(isOrderAssociable(associated, Date.parse('2099-01-01T12:10:00.000Z'))).toBe(true);
 
-    const operation = prepareCashierOrder([{ productId: '10', quantity: 1 }]);
+    const operation = prepareCashierOrder(
+      [{ productId: '10', quantity: 1 }],
+      undefined,
+      'Invitado',
+    );
     await expect(sendCashierOrder(operation)).rejects.toBeInstanceOf(UnverifiableCashierOrderResponseError);
+    expect(() => prepareCashierOrder([{ productId: '10', quantity: 1 }])).toThrow(
+      'Selecciona un cliente registrado',
+    );
   });
 
   test('unverifiable 201 responses cannot be treated as a created order', async () => {
     clearIdempotencyOperations();
     setCsrfToken('csrf-test');
     server.use(http.post('/api/v1/cashier/orders', () => HttpResponse.json({ data: { id: '7' } }, { status: 201 })));
-    const operation = prepareCashierOrder([{ productId: '10', quantity: 1 }]);
+    const operation = prepareCashierOrder(
+      [{ productId: '10', quantity: 1 }],
+      undefined,
+      'Invitado',
+    );
     await expect(sendCashierOrder(operation)).rejects.toBeInstanceOf(UnverifiableCashierOrderResponseError);
     expect(formatPosError(new UnverifiableCashierOrderResponseError())).toContain('confirma con la cafetería');
   });

@@ -3132,6 +3132,187 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Availability'
+  /api/v1/availability:
+    get:
+      tags:
+        - Admin
+      operationId: getAvailabilityCatalog
+      summary: CAJERO o ADMINISTRADOR. Catálogo operativo con productos, valores y categorías habilitados y deshabilitados.
+      description: CAJERO o ADMINISTRADOR. Catálogo operativo con productos, valores y categorías habilitados y deshabilitados. Excluye elementos retirados.
+      security: *a9
+      parameters: []
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AvailabilityCatalog'
+                required:
+                  - data
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store para auth y administración.
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/categories/{id}/availability:
+    patch:
+      tags:
+        - Admin
+      operationId: setCategoryAvailability
+      summary: CAJERO o ADMINISTRADOR. Exclusivamente isActive; deshabilitar oculta la categoría y sus productos del catálogo público.
+      description: CAJERO o ADMINISTRADOR. Exclusivamente isActive; deshabilitar oculta la categoría y sus productos del catálogo público.
+      security: *a9
+      parameters:
+        - *a11
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CategoryAvailabilityResult'
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryAvailability'
+  /api/v1/option-values/{id}/availability:
+    patch:
+      tags:
+        - Admin
+      operationId: setOptionValueAvailability
+      summary: CAJERO o ADMINISTRADOR. Exclusivamente isAvailable; el valor deja de ofrecerse en todos los productos que comparten su grupo.
+      description: CAJERO o ADMINISTRADOR. Exclusivamente isAvailable; el valor deja de ofrecerse en todos los productos que comparten su grupo.
+      security: *a9
+      parameters:
+        - *a11
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OptionValueAvailabilityResult'
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Availability'
   /api/v1/admin/products/{id}/configuration:
     get:
       tags:
@@ -3521,7 +3702,8 @@ paths:
       description:
         'Invitado o CLIENTE, nunca personal. Requiere Origin exacto y bootstrap CSRF incluso
         invitado. Si hay cookie de acceso se valida; no se permite omitir sesión inválida como
-        invitado. Cliente se asocia desde sesión, no desde body; guestName solo invitado. CASH o
+        invitado. Cliente se asocia desde sesión, no desde body; guestName es obligatorio y no
+        vacío para invitado (1–120 tras trim), y está prohibido para cliente autenticado. CASH o
         STRIPE fijo. Backend calcula catálogo bajo lock (2026,1), valida disponibilidad y selección;
         snapshots inmutables. 1–50 líneas, 1–99 unidades; total <=9999900. Folio A+identity
         (ADR0011), no permiso. PENDIENTE_PAGO con plazo 30 min; La creación no cobra: Checkout se
@@ -3591,7 +3773,8 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: null
-                  guestName: null
+                  customerName: null
+                  guestName: Invitado
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: null
                   readyAt: null
@@ -3683,8 +3866,11 @@ paths:
       description:
         CAJERO/ADMINISTRADOR. Crea CASH pendiente sin abrir ni cobrar caja, pero exige una caja
         abierta cuyo responsable sea el mismo empleado; sin ella responde 409 ORDER_CONFLICT.
-        Cliente opcional por identifier exacto y confirmedName; confirmar nombre vigente. customer
-        y guestName son excluyentes. No acepta precios, customerId, source ni estado.
+        Requiere exactamente una identidad, que puede ser un cliente por identifier exacto y
+        confirmedName con nombre vigente confirmado, o un guestName no vacío (1–120 tras trim).
+        customer y guestName
+        son excluyentes y no se permite orden sin ninguno. No acepta precios, customerId, source
+        ni estado.
         includeCashQr=true añade cashQr junto a data con plazo original; reintentos conservan
         original por 48h y no pagan ni renuevan QR.
       security: &a22
@@ -3722,7 +3908,8 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: null
-                  guestName: null
+                  customerName: null
+                  guestName: Invitado
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: null
                   readyAt: null
@@ -3977,10 +4164,12 @@ paths:
                     items:
                       type: object
                       additionalProperties: false
-                      required: [id, folio, readyAt, items]
+                      required: [id, folio, customerName, guestName, readyAt, items]
                       properties:
                         id: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
                         folio: { type: string }
+                        customerName: { type: string, nullable: true }
+                        guestName: { type: string, nullable: true }
                         readyAt: { type: string, format: date-time }
                         items:
                           type: array
@@ -4160,7 +4349,8 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: null
-                  guestName: null
+                  customerName: null
+                  guestName: Invitado
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: 2026-10-26T12:05:00.000Z
                   readyAt: 2026-10-26T12:10:00.000Z
@@ -4240,8 +4430,9 @@ paths:
       summary: searchOrderCustomer
       description:
         CAJERO/ADMINISTRADOR con CSRF. Búsqueda exacta de cliente activo por teléfono MX o
-        customer_number; sin búsqueda parcial/listado general. POST evita PII en URL. Devuelve solo
-        id, name, customerNumber; nunca correo, NIP, teléfono ni historial. Sin coincidencia 404.
+        customer_number. Para listar o filtrar por nombre usa POST
+        /api/v1/cashier/customers/list. POST evita PII en URL. Devuelve id, name,
+        customerNumber y phone normalizado; nunca correo, NIP ni historial. Sin coincidencia 404.
       security: *a22
       parameters: []
       responses:
@@ -4266,6 +4457,7 @@ paths:
                   id: '10'
                   name: Cliente ficticio
                   customerNumber: C000010
+                  phone: '+526641110010'
         '400':
           description: 'VALIDATION_ERROR: entrada, query, ID o clave inválidos; campos extra rechazados.'
           content:
@@ -4330,6 +4522,107 @@ paths:
               $ref: '#/components/schemas/OrderCustomerSearch'
             example:
               identifier: C000010
+  /api/v1/cashier/customers/list:
+    post:
+      tags:
+        - Orders
+      operationId: listOrderCustomers
+      summary: listOrderCustomers
+      description: >-
+        CAJERO/ADMINISTRADOR con CSRF. Lista los clientes activos registrados para
+        búsqueda por nombre en el POS. Devuelve id, name, customerNumber y phone;
+        nunca correo, NIP ni historial. `query` es opcional y filtra por nombre
+        sin distinguir mayúsculas; la interfaz filtra además por teléfono. Sin
+        query devuelve el conjunto activo ordenado por nombre. POST evita PII en
+        la URL y en logs de acceso.
+      security: *a22
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                query:
+                  type: string
+                  maxLength: 120
+            example: {}
+      responses:
+        '200':
+          description: Clientes activos visibles para caja; Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Referrer-Policy:
+              schema:
+                type: string
+                enum:
+                  - no-referrer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderCustomerMinimum'
+                required:
+                  - data
+              example:
+                data:
+                  - id: '10'
+                    name: Cliente ficticio
+                    customerNumber: C000010
+                    phone: '+526641110010'
+        '400':
+          description: 'VALIDATION_ERROR: body o query inválidos; campos extra rechazados.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED / CSRF_INVALID / ORIGIN_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/cashier/orders/{id}/customer:
     patch:
       tags:
@@ -4369,6 +4662,7 @@ paths:
                   paymentMethod: CASH
                   totalCents: '2000'
                   customerId: '10'
+                  customerName: Cliente Demo
                   guestName: null
                   paymentExpiresAt: 2026-10-26T12:30:00.000Z
                   paidAt: null
@@ -5109,8 +5403,9 @@ paths:
         cobra, no cancela, no marca LISTO ni modifica estados o importes. Filtra por
         creación en UTC semiabierto [from,to) (máximo 366 días), estado, origen y método
         de pago; ordena por creación descendente e id descendente con cursor, sin OFFSET.
-        Devuelve un resumen mínimo sin datos personales ni líneas; el detalle autorizado
-        se consulta con GET /orders/{id}. Importes en centavos MXN como cadenas.
+        Devuelve un resumen operativo con customerId, customerName y guestName para
+        identificar al cliente de cada pedido, sin líneas; el detalle autorizado se
+        consulta con GET /orders/{id}. Importes en centavos MXN como cadenas.
         Respuesta privada no-store/no-referrer.
       security:
         - accessCookie: []
@@ -5222,6 +5517,9 @@ paths:
                     status: PENDIENTE_PAGO
                     paymentMethod: CASH
                     totalCents: '6500'
+                    customerId: '10'
+                    customerName: Cliente Demo
+                    guestName: null
                     paymentExpiresAt: '2026-11-27T12:30:00.000Z'
                     paidAt: null
                     readyAt: null
@@ -8211,10 +8509,10 @@ paths:
       tags:
         - FIN-01
       summary: correctCustomer
-      description:
-        Solo ADMINISTRADOR; al menos name o phone. Auditoría y unicidad, no modifica compras.
-        Cambio de teléfono revoca sesiones. Entradas estrictas; rechaza campos y query extra.
-        Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
+      description: Solo ADMINISTRADOR; al menos name, phone o email. El correo queda verificado al
+        registrarlo presencialmente y habilita la recuperación de NIP. Auditoría y unicidad, no
+        modifica compras. Cambio de teléfono revoca sesiones. Entradas estrictas; rechaza campos y
+        query extra. Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
       operationId: correctCustomer
       security:
         - accessCookie: []
@@ -8236,6 +8534,12 @@ paths:
               properties:
                 name: *a32
                 phone: *a33
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                  nullable: true
+                  description: Correo de recuperación; al registrarlo queda verificado.
                 reason: *a68
               required:
                 - reason
@@ -8248,7 +8552,8 @@ paths:
                 type: object
                 additionalProperties: false
                 properties:
-                  data: *a69
+                  data:
+                    $ref: '#/components/schemas/AdminCustomerSummary'
                 required:
                   - data
         '400':
@@ -8305,10 +8610,10 @@ paths:
         - FIN-01
       summary: resetCustomerPin
       description:
-        Solo ADMINISTRADOR. Verificar identidad presencialmente y proporcionar una venta pagada
-        reciente asociada. NIP temporal introducido por administrador, no devuelto ni auditado.
-        Revoca sesiones, activa must_change_pin. Entradas estrictas; rechaza campos y query extra.
-        Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
+        Solo ADMINISTRADOR. Asigna presencialmente un nuevo NIP confirmado por el administrador;
+        no usa NIP temporal. Revoca sesiones, activa must_change_pin y audita sin guardar el NIP.
+        Entradas estrictas; rechaza campos y query extra. Respuestas privadas no-store. Origin
+        exacto y X-CSRF-Token obligatorios.
       operationId: resetCustomerPin
       security:
         - accessCookie: []
@@ -8328,15 +8633,11 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                temporaryPin: *a70
-                reason: *a68
-                verificationSummary: *a68
-                recentSaleId: *a59
+                newPin: *a70
+                confirmPin: *a70
               required:
-                - temporaryPin
-                - reason
-                - verificationSummary
-                - recentSaleId
+                - newPin
+                - confirmPin
       responses:
         '204':
           description: Operación completada sin cuerpo
@@ -8568,6 +8869,7 @@ paths:
       summary: requestPinRecovery
       description:
         Respuesta genérica incluso si no existe, está inactivo o no tiene correo verificado.
+        Si el correo está verificado, envía un enlace de un uso que vence en 15 minutos.
         Rate limit persistente por IP/cuenta. No devuelve token. Entradas estrictas; rechaza campos
         y query extra. Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
       operationId: requestPinRecovery
@@ -8660,7 +8962,7 @@ paths:
         - FIN-01
       summary: confirmPinRecovery
       description:
-        Token de uso único 30 minutos; Argon2id, revoca sesiones y tokens anteriores. No inicia
+        Token de uso único 15 minutos; Argon2id, revoca sesiones y tokens anteriores. No inicia
         sesión. Entradas estrictas; rechaza campos y query extra. Respuestas privadas no-store.
         Origin exacto y X-CSRF-Token obligatorios.
       operationId: confirmPinRecovery
@@ -10720,6 +11022,127 @@ components:
         isAvailable: *a73
       required:
         - isAvailable
+    CategoryAvailability:
+      type: object
+      additionalProperties: false
+      properties:
+        isActive: *a73
+      required:
+        - isActive
+    AvailabilityCatalog:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogCategory'
+        optionGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogGroup'
+      required:
+        - categories
+        - optionGroups
+    AvailabilityCatalogCategory:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive: *a73
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogProduct'
+      required:
+        - id
+        - name
+        - isActive
+        - products
+    AvailabilityCatalogProduct:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        basePriceCents:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,6})$
+          description: Centavos enteros, máximo 9999900.
+        isAvailable: *a73
+      required:
+        - id
+        - name
+        - basePriceCents
+        - isAvailable
+    AvailabilityCatalogGroup:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogValue'
+      required:
+        - id
+        - name
+        - values
+    AvailabilityCatalogValue:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isAvailable: *a73
+      required:
+        - id
+        - name
+        - isAvailable
+    CategoryAvailabilityResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive: *a73
+      required:
+        - id
+        - name
+        - isActive
+    OptionValueAvailabilityResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        optionGroupId: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isAvailable: *a73
+      required:
+        - id
+        - optionGroupId
+        - name
+        - isAvailable
     ProductConfiguration:
       type: object
       additionalProperties: false
@@ -10945,10 +11368,14 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+        phone:
+          type: string
+          pattern: ^\+52[0-9]{10}$
       required:
         - id
         - name
         - customerNumber
+        - phone
     OrderLineInput:
       type: object
       additionalProperties: false
@@ -11114,6 +11541,12 @@ components:
           pattern: ^[1-9][0-9]{0,18}$
           description: BIGINT positivo <=9223372036854775807; nunca Number.
           nullable: true
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
+          description: Nombre del cliente conservado como snapshot al crear o asociar la orden.
         guestName:
           type: string
           minLength: 1
@@ -11150,6 +11583,7 @@ components:
         - paymentMethod
         - totalCents
         - customerId
+        - customerName
         - guestName
         - paymentExpiresAt
         - paidAt
@@ -11165,6 +11599,15 @@ components:
         folio:
           type: string
           pattern: ^A[0-9]{6,}$
+        customerId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          nullable: true
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
         guestName:
           type: string
           minLength: 1
@@ -11178,6 +11621,8 @@ components:
       required:
         - id
         - folio
+        - customerId
+        - customerName
         - guestName
         - status
         - createdAt
@@ -11249,6 +11694,20 @@ components:
             - CASH
             - STRIPE
         totalCents: *a27
+        customerId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          nullable: true
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
         paymentExpiresAt: *a87
         paidAt:
           type: string
@@ -11266,6 +11725,9 @@ components:
         - status
         - paymentMethod
         - totalCents
+        - customerId
+        - customerName
+        - guestName
         - paymentExpiresAt
         - paidAt
         - readyAt
@@ -11610,6 +12072,36 @@ components:
                 type: string
                 pattern: ^[1-9][0-9]{0,18}$
                 nullable: true
+    AdminCustomerSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a26
+        customerNumber:
+          type: string
+          pattern: ^C[0-9]{1,19}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^\+52[0-9]{10}$
+        recoveryEmail:
+          type: string
+          format: email
+          nullable: true
+        recoveryEmailVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - customerNumber
+        - name
+        - phone
+        - recoveryEmail
+        - recoveryEmailVerifiedAt
     AdminCustomerDetail:
       type: object
       additionalProperties: false
@@ -11625,6 +12117,14 @@ components:
         phone:
           type: string
           pattern: ^\+52[0-9]{10}$
+        recoveryEmail:
+          type: string
+          format: email
+          nullable: true
+        recoveryEmailVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
         recentSale:
           type: object
           nullable: true
@@ -11644,6 +12144,8 @@ components:
         - customerNumber
         - name
         - phone
+        - recoveryEmail
+        - recoveryEmailVerifiedAt
         - recentSale
     CustomerProfile:
       type: object
@@ -11686,6 +12188,7 @@ components:
         - status
         - paymentMethod
         - totalCents
+        - customerName
         - createdAt
         - paymentExpiresAt
         - paidAt
@@ -11697,6 +12200,11 @@ components:
         folio:
           type: string
           pattern: ^A[0-9]{6,}$
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          nullable: true
         status:
           type: string
           enum:

@@ -3,7 +3,14 @@ import { Link } from 'react-router-dom';
 import type { IdempotentOperation } from '../../../shared/api/idempotency';
 import { formatMxnCents } from '../../../shared/utils/money';
 import { useSession } from '../../../shared/auth/SessionProvider';
-import { clearPosDraft, getPosDraft, savePosDraft } from '../../../shared/storage';
+import {
+  clearPosCustomerDraft,
+  clearPosDraft,
+  getPosCustomerDraft,
+  getPosDraft,
+  savePosCustomerDraft,
+  savePosDraft,
+} from '../../../shared/storage';
 import {
   fetchCatalogCategories,
   fetchCatalogProducts,
@@ -18,9 +25,11 @@ import {
 import {
   UnverifiableCashierOrderResponseError,
   associateOrderCustomer,
+  buildCashierOrderBody,
   formatPosError,
   isOrderAssociable,
   prepareCashierOrder,
+  searchOrderCustomer,
   sendCashierOrder,
   shouldKeepCashierOrderOperation,
   type PosOrder,
@@ -90,13 +99,20 @@ export function PosPage() {
   const [catalogRevision, setCatalogRevision] = useState(0);
   const [customizing, setCustomizing] = useState<CatalogProduct | null>(null);
   const [lines, setLines] = useState<DraftLine[]>(() => hydrateDraftLines(getPosDraft().lines));
+  const [restoredCustomerDraft] = useState(() => getPosCustomerDraft());
   const [cashGate, setCashGate] = useState<CashSession | null | undefined>(undefined);
   const handleCashSession = useCallback((next: CashSession | null) => { setCashGate(next); }, []);
 
   const [candidate, setCandidate] = useState<FoundCustomer | null>(null);
   const [confirmedName, setConfirmedName] = useState('');
   const [customerConfirmed, setCustomerConfirmed] = useState(false);
-  const [guestName, setGuestName] = useState('');
+  const [guestName, setGuestName] = useState(restoredCustomerDraft.guestName ?? '');
+  const [restoringCustomer, setRestoringCustomer] = useState(
+    restoredCustomerDraft.customerNumber !== null,
+  );
+  const [customerRestoreDone, setCustomerRestoreDone] = useState(
+    restoredCustomerDraft.customerNumber === null,
+  );
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [guestDialogOpen, setGuestDialogOpen] = useState(false);
 
@@ -138,6 +154,41 @@ export function PosPage() {
     if (order !== null || lines.length === 0) clearPosDraft();
     else savePosDraft({ version: 1, lines: toPosDraftLines(lines) });
   }, [lines, order]);
+
+  useEffect(() => {
+    const customerNumber = restoredCustomerDraft.customerNumber;
+    if (customerNumber === null) return;
+    const controller = new AbortController();
+    void searchOrderCustomer(customerNumber, controller.signal)
+      .then((found) => {
+        if (controller.signal.aborted) return;
+        setCandidate({ ...found, identifier: found.phone });
+        setConfirmedName(found.name);
+        setCustomerConfirmed(true);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) clearPosCustomerDraft();
+      })
+      .finally(() => {
+        if (controller.signal.aborted) return;
+        setRestoringCustomer(false);
+        setCustomerRestoreDone(true);
+      });
+    return () => controller.abort();
+  }, [restoredCustomerDraft.customerNumber]);
+
+  useEffect(() => {
+    if (!customerRestoreDone) return;
+    if (order !== null) {
+      clearPosCustomerDraft();
+      return;
+    }
+    savePosCustomerDraft({
+      version: 1,
+      customerNumber: candidate?.customerNumber ?? null,
+      guestName: candidate === null ? guestName : null,
+    });
+  }, [candidate, customerRestoreDone, guestName, order]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -212,8 +263,23 @@ export function PosPage() {
     }
   }
 
+  function currentOrderBody() {
+    return buildCashierOrderBody(
+      lines.map(toPosLineInput),
+      candidate === null ? undefined : { identifier: candidate.identifier, confirmedName },
+      candidate === null ? guestName : undefined,
+    );
+  }
+
+  function pendingOperationMatchesDraft(operation: IdempotentOperation): boolean {
+    return operation.snapshot === JSON.stringify(currentOrderBody());
+  }
+
   async function ensureCashierOrder(): Promise<{ kind: 'created'; order: PosOrder } | { kind: 'failed'; message: string; blocked: boolean }> {
     if (order !== null) return { kind: 'created', order };
+    if (restoringCustomer) {
+      return { kind: 'failed', message: 'Restaurando el cliente seleccionado; espera un momento.', blocked: false };
+    }
     if (!cashReady) {
       return { kind: 'failed', message: 'Abre tu caja del turno antes de tomar órdenes.', blocked: false };
     }
@@ -222,6 +288,9 @@ export function PosPage() {
     }
     if (candidate !== null && !customerConfirmed) {
       return { kind: 'failed', message: 'Confirma el nombre del cliente antes de crear la orden.', blocked: false };
+    }
+    if (!customerIdentityReady) {
+      return { kind: 'failed', message: 'Selecciona un cliente registrado o escribe el nombre del invitado antes de crear la orden.', blocked: false };
     }
     let operation = pendingOrder;
     if (operation === null) {
@@ -235,18 +304,48 @@ export function PosPage() {
         return { kind: 'failed', message: formatPosError(error), blocked: false };
       }
       setPendingOrder(operation);
+    } else {
+      try {
+        if (!pendingOperationMatchesDraft(operation)) {
+          return {
+            kind: 'failed',
+            message: 'Cambiaste el cliente o los productos después de un intento con resultado incierto. Reintenta la orden original o inicia una nueva operación.',
+            blocked: false,
+          };
+        }
+      } catch (error) {
+        return { kind: 'failed', message: formatPosError(error), blocked: false };
+      }
     }
     return createOrder(operation);
   }
 
+  function retryPendingOrder(): void {
+    if (pendingOrder === null) return;
+    try {
+      if (!pendingOperationMatchesDraft(pendingOrder)) {
+        setOrderError('Cambiaste el cliente o los productos después de un intento con resultado incierto. Reintenta la orden original o inicia una nueva operación.');
+        return;
+      }
+    } catch (error) {
+      setOrderError(formatPosError(error));
+      return;
+    }
+    void createOrder(pendingOrder);
+  }
+
   function openCheckout(): void {
-    if (creating || blocked || lines.length === 0 || order !== null || scanned !== null) return;
+    if (creating || blocked || restoringCustomer || lines.length === 0 || order !== null || scanned !== null) return;
     if (!cashReady) {
       setOrderError('Abre tu caja del turno antes de tomar órdenes.');
       return;
     }
     if (candidate !== null && !customerConfirmed) {
       setOrderError('Confirma el nombre del cliente antes de crear la orden.');
+      return;
+    }
+    if (!customerIdentityReady) {
+      setOrderError('Selecciona un cliente registrado o escribe el nombre del invitado antes de crear la orden.');
       return;
     }
     setCheckoutTotalCents(totalEstimate);
@@ -430,10 +529,15 @@ export function PosPage() {
   );
   const qrTarget = scanned === null ? null : targetFromScannedOrder(scanned);
   const orderTarget = order === null ? null : targetFromPosOrder(order);
-  const draftFrozen = order !== null || blocked || creating || scanned !== null || !cashReady;
-  const customerSummary = candidate !== null
-    ? `Cliente: ${candidate.name} (${candidate.customerNumber})`
-    : guestName.trim().length > 0 ? `Invitado: ${guestName.trim()}` : 'Sin cliente asignado (opcional).';
+  const draftFrozen = order !== null || blocked || creating || restoringCustomer || scanned !== null || !cashReady;
+  const customerIdentityReady = candidate !== null
+    ? customerConfirmed && confirmedName.trim().length > 0
+    : guestName.trim().length > 0;
+  const customerSummary = restoringCustomer
+    ? 'Restaurando el cliente seleccionado…'
+    : candidate !== null
+      ? `Cliente: ${candidate.name} (${candidate.phone})`
+      : guestName.trim().length > 0 ? `Invitado: ${guestName.trim()}` : 'Sin cliente asignado (obligatorio).';
 
   return (
     <section className="terminal-pos" aria-labelledby="pos-title">
@@ -455,14 +559,14 @@ export function PosPage() {
       <div className="pos-top-grid">
         <section className="pos-customer-bar" aria-labelledby="pos-customer-title">
           <div className="pos-customer-summary">
-            <h2 id="pos-customer-title">Cliente de la orden (opcional)</h2>
+            <h2 id="pos-customer-title">Cliente de la orden (obligatorio)</h2>
             <p>{customerSummary}</p>
           </div>
           <div className="pos-customer-actions">
-            <button type="button" disabled={blocked || customerDialogOpen || guestDialogOpen} onClick={() => setCustomerDialogOpen(true)}>
+            <button type="button" disabled={blocked || restoringCustomer || customerDialogOpen || guestDialogOpen} onClick={() => setCustomerDialogOpen(true)}>
               Buscar cliente
             </button>
-            <button type="button" className="secondary-button" disabled={blocked || customerDialogOpen || guestDialogOpen} onClick={() => setGuestDialogOpen(true)}>
+            <button type="button" className="secondary-button" disabled={blocked || restoringCustomer || customerDialogOpen || guestDialogOpen} onClick={() => setGuestDialogOpen(true)}>
               Invitado
             </button>
           </div>
@@ -642,13 +746,13 @@ export function PosPage() {
               <h2 id="pos-order-title">Orden pendiente</h2>
               <button
                 type="button"
-                disabled={creating || blocked || !cashReady || lines.length === 0 || order !== null}
+                disabled={creating || blocked || restoringCustomer || !customerIdentityReady || !cashReady || lines.length === 0 || order !== null}
                 onClick={openCheckout}
               >
                 Crear orden pendiente
               </button>
               {pendingOrder !== null && !creating && !blocked && (
-                <button type="button" className="secondary-button" onClick={() => { void createOrder(pendingOrder); }}>
+                <button type="button" className="secondary-button" onClick={retryPendingOrder}>
                   Reintentar la misma orden
                 </button>
               )}
@@ -657,6 +761,7 @@ export function PosPage() {
               {order !== null && (
                 <div className="auth-confirm-box">
                   <p role="status">Orden {order.folio} creada. Estado: {order.status === 'PENDIENTE_PAGO' ? 'pendiente de pago' : order.status}.</p>
+                  <p>Cliente: {order.customerName ?? (order.guestName !== null ? `Invitado: ${order.guestName}` : 'Sin cliente')}.</p>
                   <p>Total confirmado por el servidor: {formatMxnCents(order.totalCents)}.</p>
                   <p>Crear la orden no confirma el pago ni genera un QR.</p>
                   <PosTotals totalCents={order.totalCents} source="server" />

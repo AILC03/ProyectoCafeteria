@@ -78,4 +78,63 @@ export class AdminRepository {
     if (!rows[0]) throw notFound();
     return camel(rows[0]);
   }
+
+  /**
+   * Operational snapshot for the availability screen: categories, products,
+   * option groups and option values, including disabled rows so they can be
+   * re-enabled. Retired rows stay out.
+   */
+  async availabilityCatalog() {
+    const [categories, products, groups, values] = await Promise.all([
+      this.db.category.findMany({
+        where: { deletedAt: null },
+        orderBy: { id: 'asc' },
+        select: { id: true, name: true, isActive: true },
+      }),
+      this.db.product.findMany({
+        where: { deletedAt: null },
+        orderBy: { id: 'asc' },
+        select: {
+          id: true,
+          categoryId: true,
+          name: true,
+          basePriceCents: true,
+          isAvailable: true,
+        },
+      }),
+      this.db.optionGroup.findMany({
+        where: { deletedAt: null },
+        orderBy: { id: 'asc' },
+        select: { id: true, name: true },
+      }),
+      this.db.optionValue.findMany({
+        where: { deletedAt: null },
+        orderBy: { id: 'asc' },
+        select: { id: true, optionGroupId: true, name: true, isAvailable: true },
+      }),
+    ]);
+    return {
+      categories: categories.map((category) => ({
+        ...category,
+        products: products
+          .filter((product) => product.categoryId === category.id)
+          .map((product) => ({
+            id: product.id,
+            name: product.name,
+            basePriceCents: product.basePriceCents,
+            isAvailable: product.isAvailable,
+          })),
+      })),
+      optionGroups: groups.map((group) => ({
+        ...group,
+        values: values
+          .filter((value) => value.optionGroupId === group.id)
+          .map((value) => ({
+            id: value.id,
+            name: value.name,
+            isAvailable: value.isAvailable,
+          })),
+      })),
+    };
+  }
 }

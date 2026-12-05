@@ -10,9 +10,9 @@ const STATUSES = new Set(['PENDIENTE_PAGO', 'EN_PREPARACION', 'LISTO', 'EXPIRADA
 const METHODS = new Set(['CASH', 'STRIPE']);
 const ROOT_KEYS = new Set(['data', 'page']);
 const PAGE_KEYS = new Set(['limit', 'nextCursor']);
-const SUMMARY_KEYS = new Set(['id', 'folio', 'guestName', 'status', 'createdAt']);
+const SUMMARY_KEYS = new Set(['id', 'folio', 'customerId', 'customerName', 'guestName', 'status', 'createdAt']);
 const ORDER_KEYS = new Set([
-  'id', 'folio', 'source', 'status', 'paymentMethod', 'totalCents', 'customerId',
+  'id', 'folio', 'source', 'status', 'paymentMethod', 'totalCents', 'customerId', 'customerName',
   'guestName', 'paymentExpiresAt', 'paidAt', 'readyAt', 'readyByEmployeeId',
   'createdAt', 'items',
 ]);
@@ -26,6 +26,8 @@ const READY_ROOT_KEYS = new Set(['data']);
 export type KitchenOrderSummary = {
   id: string;
   folio: string;
+  customerId: string | null;
+  customerName: string | null;
   guestName: string | null;
   status: 'EN_PREPARACION';
   createdAt: string;
@@ -59,6 +61,7 @@ export type KitchenOrder = {
   paymentMethod: string;
   totalCents: string;
   customerId: string | null;
+  customerName: string | null;
   guestName: string | null;
   paymentExpiresAt: string;
   paidAt: string | null;
@@ -144,6 +147,7 @@ function parseOrder(value: unknown, expectedStatus: string): KitchenOrder {
     || typeof value.paymentMethod !== 'string' || !METHODS.has(value.paymentMethod)
     || typeof value.totalCents !== 'string' || !CENTS.test(value.totalCents)
     || (value.customerId !== null && !id(value.customerId))
+    || (value.customerName !== null && !text(value.customerName, 120))
     || (value.guestName !== null && !text(value.guestName, 120))
     || !dateTime(value.paymentExpiresAt)
     || (value.paidAt !== null && !dateTime(value.paidAt))
@@ -161,6 +165,7 @@ function parseOrder(value: unknown, expectedStatus: string): KitchenOrder {
     paymentMethod: value.paymentMethod,
     totalCents: value.totalCents,
     customerId: value.customerId as string | null,
+    customerName: value.customerName as string | null,
     guestName: value.guestName as string | null,
     paymentExpiresAt: value.paymentExpiresAt,
     paidAt: value.paidAt as string | null,
@@ -174,6 +179,8 @@ function parseOrder(value: unknown, expectedStatus: string): KitchenOrder {
 function parseSummary(value: unknown): KitchenOrderSummary {
   if (!isRecord(value) || !hasOnlyKeys(value, SUMMARY_KEYS)
     || !id(value.id) || typeof value.folio !== 'string' || !FOLIO.test(value.folio)
+    || (value.customerId !== null && !id(value.customerId))
+    || (value.customerName !== null && !text(value.customerName, 120))
     || (value.guestName !== null && !text(value.guestName, 120))
     || value.status !== 'EN_PREPARACION' || !dateTime(value.createdAt)) {
     throw new UnverifiableKitchenResponseError();
@@ -181,6 +188,8 @@ function parseSummary(value: unknown): KitchenOrderSummary {
   return {
     id: value.id,
     folio: value.folio,
+    customerId: value.customerId as string | null,
+    customerName: value.customerName as string | null,
     guestName: value.guestName as string | null,
     status: 'EN_PREPARACION',
     createdAt: value.createdAt,

@@ -166,9 +166,14 @@ describe('Client authentication and entry (TASK-09)', () => {
     saveCartDraft({ version: 1, items: [{ productId: 'coffee-1', quantity: 1, optionValueIds: [] }] });
 
     renderAt('/cliente/iniciar-sesion');
-    const guestNameInput = await screen.findByLabelText('Nombre para tu pedido (opcional)');
+    const guestNameInput = await screen.findByLabelText('Nombre para tu pedido (obligatorio)');
+    const continueGuest = screen.getByRole('button', { name: 'Continuar como invitado' });
+    expect(continueGuest).toBeDisabled();
+    fireEvent.change(guestNameInput, { target: { value: '   ' } });
+    expect(continueGuest).toBeDisabled();
     fireEvent.change(guestNameInput, { target: { value: '  Ana  ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
+    expect(continueGuest).toBeEnabled();
+    fireEvent.click(continueGuest);
 
     expect(await screen.findByRole('heading', { name: 'Menú' })).toBeInTheDocument();
     expect(screen.getByText('Invitado: Ana')).toBeInTheDocument();
@@ -250,6 +255,9 @@ describe('Client authentication and entry (TASK-09)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
     expect(await screen.findByRole('heading', { name: 'Confirmar salida de sesión' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitado Cambio' },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar cierre y continuar como invitado' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible cerrar la sesión actual');
@@ -258,7 +266,7 @@ describe('Client authentication and entry (TASK-09)', () => {
     allowLogout = true;
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar cierre y continuar como invitado' }));
     expect(await screen.findByRole('heading', { name: 'Menú' })).toBeInTheDocument();
-    expect(screen.getByText('Invitado: Invitado')).toBeInTheDocument();
+    expect(screen.getByText('Invitado: Invitado Cambio')).toBeInTheDocument();
   });
 
   test('ignores manipulated legacy localStorage keys and denies private client routes', async () => {

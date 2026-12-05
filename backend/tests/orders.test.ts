@@ -49,7 +49,18 @@ const body = () => ({
 describe('orders: cálculo y validación', () => {
   it('QR opt-in solo CASH y entrada de escaneo estricta, sin precio ni prefijo', () => {
     expect(mobileOrder.safeParse({ ...body(), includeCashQr: true }).success).toBe(true);
-    expect(cashierOrder.safeParse({ ...body(), includeCashQr: true }).success).toBe(true);
+    expect(
+      cashierOrder.safeParse({ ...body(), guestName: 'Invitado', includeCashQr: true }).success,
+    ).toBe(true);
+    expect(cashierOrder.safeParse({ ...body(), includeCashQr: true }).success).toBe(false);
+    expect(cashierOrder.safeParse({ ...body(), guestName: '   ' }).success).toBe(false);
+    expect(
+      cashierOrder.safeParse({
+        ...body(),
+        guestName: 'Invitado',
+        customer: { identifier: 'C000501', confirmedName: 'Cliente' },
+      }).success,
+    ).toBe(false);
     expect(
       mobileOrder.safeParse({ ...body(), paymentMethod: 'STRIPE', includeCashQr: true }).success,
     ).toBe(false);

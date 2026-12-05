@@ -10,12 +10,13 @@ type PosGuestDialogProps = {
 export function PosGuestDialog({ initialName, onAccept, onClose }: PosGuestDialogProps) {
   const [name, setName] = useState(initialName);
   const trimmed = name.trim();
+  const valid = trimmed.length >= 1 && trimmed.length <= 120;
 
   return (
     <PosDialog
       titleId="pos-guest-dialog-title"
       title="Nombre de invitado"
-      description="Opcional. El nombre se registra en la orden sin crear una cuenta de cliente."
+      description="Obligatorio. El nombre se registra en la orden para identificar al cliente que recogerá el pedido."
       onClose={onClose}
       className="pos-guest-dialog"
     >
@@ -23,7 +24,7 @@ export function PosGuestDialog({ initialName, onAccept, onClose }: PosGuestDialo
         className="pos-dialog-search"
         onSubmit={(event) => {
           event.preventDefault();
-          if (trimmed.length > 0) onAccept(trimmed);
+          if (valid) onAccept(trimmed);
         }}
       >
         <div className="form-field">
@@ -32,17 +33,19 @@ export function PosGuestDialog({ initialName, onAccept, onClose }: PosGuestDialo
             id="pos-guest-name"
             type="text"
             maxLength={120}
+            required
             value={name}
             autoFocus
             onChange={(event) => { setName(event.target.value); }}
           />
         </div>
-        <p className="field-hint">Máximo 120 caracteres. Si no escribes un nombre, el invitado queda como anónimo.</p>
+        <p className="field-hint">Obligatorio, máximo 120 caracteres. No se permiten órdenes sin nombre.</p>
       </form>
       <div className="auth-dialog-actions">
         <button type="button" className="secondary-button" onClick={onClose}>Cancelar</button>
         <button
           type="button"
+          disabled={!valid}
           onClick={() => onAccept(trimmed)}
         >
           Aceptar
