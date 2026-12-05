@@ -1,0 +1,340 @@
+/* SPEC-FE-REDESIGN-001 — RD-06A: shell y acceso de cliente. */
+.client-layout {
+  --client-surface: var(--ticket);
+  --client-ink: var(--ink);
+  --client-accent: var(--bar);
+  --client-cream: #fff8ec;
+  min-height: 100vh;
+  background: var(--client-surface);
+  color: var(--client-ink);
+}
+
+.client-layout .client-site-header {
+  min-height: 64px;
+  padding: 0.4rem max(1rem, calc((100vw - 80rem) / 2));
+  border-bottom: 1px solid #2b332d;
+  background: var(--bar);
+  box-shadow: none;
+  color: var(--surface);
+}
+
+.client-layout .client-brand {
+  min-height: 44px;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.client-layout .client-brand img {
+  height: 34px;
+}
+
+.client-layout .client-site-header nav a {
+  color: #dbe6df;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.client-layout .client-site-header nav a:hover,
+.client-layout .client-site-header nav a[aria-current='page'] {
+  color: var(--surface);
+  text-decoration: underline;
+  text-decoration-color: var(--honey);
+}
+
+.client-layout .session-status {
+  color: #dbe6df;
+  font-size: 0.82rem;
+}
+
+.client-layout .client-site-header button.secondary-button {
+  border-color: #6b8c79;
+  background: transparent;
+  color: var(--surface);
+}
+
+.client-layout .client-menu-toggle {
+  border: 1px solid #6b8c79;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--surface);
+}
+
+.client-layout .client-menu-toggle:hover {
+  background: #1e513d;
+}
+
+.client-layout .client-cart-button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+}
+
+.client-layout .client-cart-count {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.client-layout > main {
+  min-height: calc(100vh - 64px);
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.client-layout .client-side-menu {
+  width: min(20rem, 88vw);
+  padding: 1rem;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.client-layout .client-side-menu nav {
+  gap: 0.2rem;
+}
+
+.client-layout .client-side-menu nav a,
+.client-layout .client-side-menu-cart {
+  min-height: 46px;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid transparent;
+  border-radius: 0 6px 6px 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.client-layout .client-side-menu nav a:hover,
+.client-layout .client-side-menu nav a[aria-current='page'],
+.client-layout .client-side-menu-cart:hover {
+  border-left-color: var(--signal);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.client-layout .client-side-menu-backdrop {
+  background: rgb(20 24 21 / 48%);
+}
+
+/* Acceso y superficies de cliente */
+.client-layout .client-auth {
+  max-width: 66rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+}
+
+.client-layout .client-auth > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.client-layout .client-auth-hero {
+  min-height: 12rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radius-lg);
+  background: var(--bar);
+  color: var(--surface);
+  align-content: end;
+  box-shadow: none;
+}
+
+.client-layout .client-auth-hero h2 {
+  max-width: 28ch;
+  margin: 0;
+  color: var(--surface);
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.client-layout .client-auth-hero p {
+  max-width: 42ch;
+  color: #d7e5dc;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.client-layout .client-auth-eyebrow,
+.client-layout .client-page-eyebrow {
+  color: var(--honey) !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.client-layout .client-auth-grid {
+  gap: 1rem;
+}
+
+.client-layout .client-auth .auth-card,
+.client-layout .client-dialog,
+.client-layout .client-order-card,
+.client-layout .client-favorite-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.client-layout .client-auth .auth-card {
+  padding: 1.15rem;
+}
+
+.client-layout .client-auth .auth-card h2,
+.client-layout .client-dialog-header h2 {
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.client-layout .client-auth .auth-card p,
+.client-layout .client-dialog p {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.client-layout .client-auth .auth-card a,
+.client-layout .client-order-actions a {
+  color: var(--bar);
+  font-weight: 700;
+}
+
+.client-layout .client-auth .form-field label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.client-layout .client-auth .form-field input:not(.pin-input-cell) {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.client-layout .client-auth .form-field input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.client-layout .client-auth .pin-input-grid {
+  grid-template-columns: repeat(4, minmax(0, 4rem));
+  gap: 0.5rem;
+}
+
+.client-layout .client-auth .pin-input-cell {
+  min-height: 3.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+}
+
+.client-layout .client-auth button:not(.secondary-button),
+.client-layout .client-auth .auth-actions a {
+  min-height: 44px;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.client-layout .client-auth button.secondary-button {
+  min-height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.client-layout .client-auth .auth-confirm-box {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.client-layout .client-auth .form-alert {
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.client-layout .client-verification-notice {
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.client-layout .client-verification-notice-success {
+  border: 1px solid #86b99a;
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+.client-layout .client-verification-notice-error {
+  border: 1px solid #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.client-layout .client-page-heading h1 {
+  color: var(--ink);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.client-layout .client-page-heading p {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.client-layout .client-recovery-account {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.client-layout .client-recovery-account dt {
+  color: var(--ink-soft);
+}
+
+.client-layout .client-recovery-account dd {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 680px) {
+  .client-layout .client-site-header {
+    gap: 0.25rem 0.6rem;
+  }
+
+  .client-layout .client-site-header nav {
+    width: 100%;
+    gap: 0.25rem 0.8rem;
+  }
+
+  .client-layout .client-auth-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .client-layout .client-auth-hero h2 {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+  }
+}

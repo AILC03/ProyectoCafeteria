@@ -12,6 +12,7 @@ import '../styles/client/cart-customization.css';
 import '../styles/client/cart-drawer.css';
 import '../styles/client/account.css';
 import '../styles/client/registration.css';
+import '../styles/client/client.css';
 
 export function ClientLayout() {
   const session = useSession();
