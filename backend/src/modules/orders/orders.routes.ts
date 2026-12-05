@@ -86,7 +86,7 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     noStore,
     protect,
     signedIn,
-    authorize('CAJERO'),
+    authorize('CAJERO', 'ADMINISTRADOR'),
     controller.searchCustomer,
   );
   router.post(

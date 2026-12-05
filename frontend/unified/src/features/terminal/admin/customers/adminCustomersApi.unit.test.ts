@@ -29,7 +29,7 @@ describe('API administrativa de clientes', () => {
     server.use(
       http.post('/api/v1/cashier/customers/search', async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json({ data: search });
+        return HttpResponse.json({ data: { ...search, phone: '+526641234567' } });
       }),
     );
     await expect(searchAdminCustomer(' C000010 ')).resolves.toEqual(search);

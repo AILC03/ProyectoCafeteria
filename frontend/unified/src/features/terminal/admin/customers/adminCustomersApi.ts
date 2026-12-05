@@ -40,19 +40,27 @@ function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): 
 }
 
 function parseSearch(value: unknown): AdminCustomerSearch {
+  if (!isRecord(value) || !('id' in value) || !('name' in value) || !('customerNumber' in value)) {
+    throw new UnverifiableAdminCustomerError();
+  }
+  const allowed = ['id', 'name', 'customerNumber', 'phone'];
   if (
-    !isRecord(value) ||
-    !exactKeys(value, ['id', 'name', 'customerNumber']) ||
+    !Object.keys(value).every((key) => allowed.includes(key)) ||
     typeof value.id !== 'string' ||
     !ID_PATTERN.test(value.id) ||
     typeof value.name !== 'string' ||
     value.name.length === 0 ||
     typeof value.customerNumber !== 'string' ||
-    !CUSTOMER_NUMBER_PATTERN.test(value.customerNumber)
+    !CUSTOMER_NUMBER_PATTERN.test(value.customerNumber) ||
+    ('phone' in value && (typeof value.phone !== 'string' || !PHONE_PATTERN.test(value.phone)))
   ) {
     throw new UnverifiableAdminCustomerError();
   }
-  return value as AdminCustomerSearch;
+  return {
+    id: value.id,
+    name: value.name,
+    customerNumber: value.customerNumber,
+  };
 }
 
 function parseDetail(value: unknown): AdminCustomerDetail {

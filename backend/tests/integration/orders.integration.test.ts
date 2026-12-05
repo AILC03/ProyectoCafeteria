@@ -461,6 +461,14 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       ]);
       expect(response.body.data.phone).toBe('+526641111501');
     }
+    const adminSearch = await mutation(
+      'post',
+      '/api/v1/cashier/customers/search',
+      who('admin'),
+      { identifier: 'C000501' },
+    );
+    expect(adminSearch.status).toBe(200);
+    expect(adminSearch.body.data.customerNumber).toBe('C000501');
     const listed = await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {});
     expect(listed.status).toBe(200);
     conform('/api/v1/cashier/customers/list', 'post', 200, listed.body);
