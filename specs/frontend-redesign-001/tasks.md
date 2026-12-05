@@ -1,7 +1,7 @@
 # Tasks — SPEC-FE-REDESIGN-001
 
 - **Fecha:** 2026-12-04.
-- **Estado:** **backlog redactado para aprobación del responsable**. La spec y el plan están aprobados; este documento no autoriza ejecución hasta que el responsable apruebe el backlog y seleccione expresamente una task.
+- **Estado:** **backlog aprobado y ejecución iniciada por RD-00A el 2026-12-04**, a solicitud del responsable («haz commit de estos cambios y empieza con las task»). La ejecución continúa una task a la vez y requiere selección expresa de la siguiente.
 - **Fuente:** [spec.md](spec.md) y [plan.md](plan.md), aprobados el 2026-12-04.
 - **Rama de trabajo obligatoria:** `feat/frontend-redesign-001`, creada desde `dev` en `0d88429`.
 - **Ubicación:** `specs/frontend-redesign-001/`.
@@ -421,6 +421,6 @@ Las dependencias no autorizan trabajo paralelo ni ejecución automática de la s
 
 ## 5. Aprobación
 
-- **Backlog:** redactado el 2026-12-04; pendiente de aprobación del responsable.
-- **Ejecución:** no autorizada hasta aprobar este backlog y seleccionar una task concreta.
+- **Backlog:** aprobado el 2026-12-04 al autorizar el inicio de las tasks.
+- **Ejecución:** iniciada por RD-00A; cada task siguiente requiere selección expresa.
 - **Rama:** `feat/frontend-redesign-001`; cualquier trabajo fuera de ella se detiene.
