@@ -282,6 +282,24 @@ describe('Client authentication and entry (TASK-09)', () => {
     expect(screen.queryByText('Sesión: AdminFalso')).not.toBeInTheDocument();
   });
 
+  test('hides the side menu and cart until a customer or guest enters', async () => {
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 })));
+    renderAt('/cliente/iniciar-sesion');
+
+    expect(await screen.findByLabelText('Teléfono o número de cliente')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir menú lateral' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Abrir carrito/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Navegación de cliente' })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
+
+    expect(await screen.findByRole('button', { name: 'Abrir menú lateral' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Abrir carrito/ })).toBeInTheDocument();
+  });
+
   test('redirects to mandatory PIN change screen when customer login returns mustChangePin', async () => {
     server.use(
       http.get('/api/v1/auth/me', () => HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 })),
