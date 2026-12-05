@@ -39,7 +39,7 @@
 | RD-08A | Implementada; pendiente revisión | `evidence/RD-08A-client-account.md`; captura de pedidos | Pendiente revisión independiente y aceptación |
 | RD-08B | Implementada; pendiente revisión | `evidence/RD-08B-client-registration.md`; captura de formulario | Pendiente revisión independiente y aceptación |
 | RD-09A | Implementada; pendiente revisión | `evidence/RD-09A-landing-status.md`; capturas landing/404 | Pendiente revisión independiente y aceptación |
-| RD-09B | Pendiente | — | — |
+| RD-09B | Implementada; pendiente revisión | `evidence/RD-09B-electron-print.md`; captura Electron | Pendiente revisión independiente y aceptación |
 | RD-10A | Pendiente | — | — |
 
 ## 3. RD-00A — Referencia visual e inventario
