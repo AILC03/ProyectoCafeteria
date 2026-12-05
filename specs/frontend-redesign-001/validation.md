@@ -19,7 +19,7 @@
 | --- | --- | --- | --- |
 | RD-00A | Aprobada con observaciones; correcciones aplicadas; pendiente aceptación | `evidence/reference.md`, `evidence/inventory.md` | Revisión independiente `frontend-reviewer`: APROBADA CON OBSERVACIONES, sin bloqueantes; observaciones corregidas |
 | RD-00B | Implementada; pendiente revisión | `evidence/RD-00B-fonts.md`; pruebas de fuentes 2/2 | Pendiente revisión independiente y aceptación |
-| RD-00C | Pendiente | — | — |
+| RD-00C | Implementada; pendiente revisión | `evidence/RD-00C-primitives.md` | Pendiente revisión independiente y aceptación |
 | RD-01A | Pendiente | — | — |
 | RD-01B | Pendiente | — | — |
 | RD-02A | Pendiente | — | — |
@@ -143,6 +143,37 @@ La task se cerrará como terminada cuando el responsable acepte la referencia. H
 
 La task se cerrará como terminada cuando el responsable acepte la base tipográfica y visual.
 
-## 5. Próxima task
+## 5. RD-00C — Primitivas compartidas y limpieza controlada
 
-RD-00C — Primitivas compartidas y limpieza controlada de base, una vez revisada RD-00B.
+### Alcance ejecutado
+
+- Contrato `.ui-*` para botones, campos, chips, paneles, tablas, alertas, diálogos y utilidades.
+- Importación después de `base.css`.
+- Sin aplicación automática a componentes existentes.
+
+### Archivos
+
+- `frontend/unified/src/styles/primitives.css`
+- `frontend/unified/src/main.tsx`
+- [evidence/RD-00C-primitives.md](evidence/RD-00C-primitives.md)
+
+### Verificación ejecutada
+
+- `npm.cmd run typecheck` → 0.
+- `npm.cmd run lint` → 0.
+- `npm.cmd run build` → correcto.
+- `npm.cmd run test` → 954/954.
+- `git diff --check` → sin errores.
+
+### Revisión
+
+- Revisión independiente: pendiente.
+- Aceptación del responsable: pendiente.
+
+### Criterio de cierre
+
+La task se cerrará cuando la revisión no encuentre bloqueantes y el responsable acepte el contrato de primitivas.
+
+## 6. Próxima task
+
+RD-01A — Shell y navegación de terminal.

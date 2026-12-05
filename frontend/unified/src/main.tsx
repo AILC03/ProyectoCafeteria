@@ -6,6 +6,7 @@ import { SessionProvider } from './shared/auth/SessionProvider';
 import { startLegacyDatabaseCleanupLifecycle } from './shared/storage';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/primitives.css';
 import './styles/status-pages.css';
 
 startLegacyDatabaseCleanupLifecycle();
