@@ -1,0 +1,137 @@
+/* SPEC-FE-REDESIGN-001 — RD-08B: registro por ticket. */
+.client-layout .registration-page {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.client-layout .registration-page h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.client-layout .registration-page > p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.client-layout .registration-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.client-layout .registration-page form label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.client-layout .registration-page form input {
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.client-layout .registration-page form input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.client-layout .registration-page form input[disabled] {
+  background: var(--canvas);
+  color: var(--ink-soft);
+}
+
+.client-layout .registration-page form button,
+.client-layout .registration-page > button:not(.secondary-button) {
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.client-layout .registration-page form button:disabled,
+.client-layout .registration-page > button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: #7d857f;
+  opacity: 1;
+}
+
+.client-layout .registration-page button.secondary-button {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.client-layout .registration-page [role='alert'] {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+  font-size: 0.84rem;
+}
+
+.client-layout .registration-page [role='status'] {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+}
+
+.client-layout .registration-page section {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+}
+
+.client-layout .registration-page section h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.client-layout .registration-page a {
+  color: var(--bar);
+  font-weight: 700;
+}
+
+.client-layout .registration-access-error {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+}

@@ -37,7 +37,7 @@
 | RD-07A | Implementada; pendiente revisión | `evidence/RD-07A-client-menu.md`; capturas 390/1280 | Pendiente revisión independiente y aceptación |
 | RD-07B | Implementada; pendiente revisión | `evidence/RD-07B-client-cart.md`; capturas personalización/carrito | Pendiente revisión independiente y aceptación |
 | RD-08A | Implementada; pendiente revisión | `evidence/RD-08A-client-account.md`; captura de pedidos | Pendiente revisión independiente y aceptación |
-| RD-08B | Pendiente | — | — |
+| RD-08B | Implementada; pendiente revisión | `evidence/RD-08B-client-registration.md`; captura de formulario | Pendiente revisión independiente y aceptación |
 | RD-09A | Pendiente | — | — |
 | RD-09B | Pendiente | — | — |
 | RD-10A | Pendiente | — | — |
