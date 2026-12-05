@@ -10,7 +10,12 @@ import { digest, opaque, forbidden, unauthorized } from '../auth/auth.tokens.js'
 import type { AuthService } from '../auth/auth.service.js';
 import type { Principal } from '../auth/auth.types.js';
 import { PayloadCipher } from '../../worker/payload-cipher.js';
-import { AccountsRepository, adminCustomerFields, customerFields, staffFields } from './accounts.repository.js';
+import {
+  AccountsRepository,
+  adminCustomerFields,
+  customerFields,
+  staffFields,
+} from './accounts.repository.js';
 import type * as input from './accounts.validation.js';
 
 const conflict = (detail?: string) =>

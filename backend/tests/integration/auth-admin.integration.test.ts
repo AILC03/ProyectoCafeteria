@@ -401,7 +401,9 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
     expect(product.status).toBe(201);
     const id = product.body.data.id;
     conform('/api/v1/admin/products', 'post', '201', product.body);
-    const operational = await request(app).get('/api/v1/availability').set('Cookie', cookies(cashier.jar));
+    const operational = await request(app)
+      .get('/api/v1/availability')
+      .set('Cookie', cookies(cashier.jar));
     expect(operational.status).toBe(200);
     expect(
       operational.body.data.categories.some(
@@ -416,15 +418,11 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
       ).status,
     ).toBe(200);
     expect(
-      (
-        await request(app)
-          .get('/api/v1/categories')
-          .then((response) =>
-            response.body.data.some(
-              (category: { id: string }) => category.id === String(categoryId),
-            ),
-          )
-      ),
+      await request(app)
+        .get('/api/v1/categories')
+        .then((response) =>
+          response.body.data.some((category: { id: string }) => category.id === String(categoryId)),
+        ),
     ).toBe(false);
     expect(
       (
@@ -462,24 +460,39 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
     expect(value.status).toBe(201);
     expect(
       (
-        await mutate('patch', `/api/v1/option-values/${value.body.data.id}/availability`, cashier.jar, {
-          isAvailable: false,
-        })
+        await mutate(
+          'patch',
+          `/api/v1/option-values/${value.body.data.id}/availability`,
+          cashier.jar,
+          {
+            isAvailable: false,
+          },
+        )
       ).status,
     ).toBe(200);
     expect(
       (
-        await mutate('patch', `/api/v1/option-values/${value.body.data.id}/availability`, cashier.jar, {
-          isAvailable: true,
-          name: 'No',
-        })
+        await mutate(
+          'patch',
+          `/api/v1/option-values/${value.body.data.id}/availability`,
+          cashier.jar,
+          {
+            isAvailable: true,
+            name: 'No',
+          },
+        )
       ).status,
     ).toBe(400);
     expect(
       (
-        await mutate('patch', `/api/v1/option-values/${value.body.data.id}/availability`, prep.jar, {
-          isAvailable: true,
-        })
+        await mutate(
+          'patch',
+          `/api/v1/option-values/${value.body.data.id}/availability`,
+          prep.jar,
+          {
+            isAvailable: true,
+          },
+        )
       ).status,
     ).toBe(403);
     expect(
