@@ -31,7 +31,7 @@
 | RD-04B | Implementada; pendiente revisión | `evidence/RD-04B-availability.md`; captura de disponibilidad | Pendiente revisión independiente y aceptación |
 | RD-05A | Implementada; pendiente revisión | `evidence/RD-05A-admin-shell.md`; captura de dashboard | Pendiente revisión independiente y aceptación |
 | RD-05B | Implementada; pendiente revisión | `evidence/RD-05B-admin-modules.md`; captura de catálogo | Pendiente revisión independiente y aceptación |
-| RD-05C | Pendiente | — | — |
+| RD-05C | Implementada; pendiente revisión | `evidence/RD-05C-admin-operations.md`; captura de Pedidos | Pendiente revisión independiente y aceptación |
 | RD-06A | Pendiente | — | — |
 | RD-06B | Pendiente | — | — |
 | RD-07A | Pendiente | — | — |

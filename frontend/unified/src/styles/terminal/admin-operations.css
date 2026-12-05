@@ -1,0 +1,299 @@
+/* SPEC-FE-REDESIGN-001 — RD-05C: operaciones y analítica administrativa. */
+.terminal-layout :is(.admin-orders, .admin-customers, .admin-sales, .admin-cash) {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout :is(.admin-orders, .admin-customers, .admin-sales) :is(.admin-orders-eyebrow, .admin-customers-eyebrow, .admin-sales-eyebrow) {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout :is(.admin-orders, .admin-customers, .admin-sales) :is(.admin-orders-header, .admin-customers-header, .admin-sales-header) h2 {
+  margin: 0.15rem 0 0;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout :is(.admin-orders-help, .admin-customers-help, .admin-sales-help) {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.terminal-layout :is(.admin-orders-filters, .admin-customers-search, .admin-sales-toolbar, .admin-cash-filters) {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.terminal-layout :is(.admin-orders-filters, .admin-customers-search, .admin-sales-toolbar, .admin-cash-filters) label {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.terminal-layout :is(.admin-orders-filters, .admin-customers-search, .admin-sales-toolbar, .admin-cash-filters) input,
+.terminal-layout :is(.admin-orders-filters, .admin-customers-search, .admin-sales-toolbar, .admin-cash-filters) select {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.terminal-layout :is(.admin-orders-presets, .admin-cash-presets) button {
+  min-height: 38px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.terminal-layout :is(.admin-orders-presets, .admin-cash-presets) button.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout :is(.admin-orders-table-wrap, .admin-cash-table-wrap, .history-table-wrap) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout :is(.admin-orders-table, .admin-sales-table, .admin-cash-table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.terminal-layout :is(.admin-orders-table, .admin-sales-table, .admin-cash-table) th {
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.terminal-layout :is(.admin-orders-table, .admin-sales-table, .admin-cash-table) td {
+  padding: 0.65rem 0.8rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: top;
+}
+
+.terminal-layout :is(.admin-orders-table, .admin-sales-table, .admin-cash-table) td button {
+  min-height: 36px;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.terminal-layout :is(.admin-orders-table, .admin-sales-table, .admin-cash-table) td button:hover {
+  border-color: var(--ink);
+  background: var(--canvas);
+}
+
+.terminal-layout .admin-orders-detail,
+.terminal-layout .admin-cash-detail {
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--ticket);
+}
+
+.terminal-layout .admin-orders-detail h3,
+.terminal-layout .admin-cash-detail h3 {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-cash-metrics,
+.terminal-layout .dashboard-series-metrics,
+.terminal-layout .dashboard-ranking-metrics,
+.terminal-layout .dashboard-categories-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-layout .admin-cash-metrics > div,
+.terminal-layout .dashboard-series-metrics > div,
+.terminal-layout .dashboard-ranking-metrics > div,
+.terminal-layout .dashboard-categories-metrics > div {
+  padding: 0.7rem 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.terminal-layout .admin-cash-metrics > div:last-child,
+.terminal-layout .dashboard-series-metrics > div:last-child,
+.terminal-layout .dashboard-ranking-metrics > div:last-child,
+.terminal-layout .dashboard-categories-metrics > div:last-child {
+  border-right: 0;
+}
+
+.terminal-layout .admin-cash-metrics dt,
+.terminal-layout .dashboard-series-metrics dt,
+.terminal-layout .dashboard-ranking-metrics dt,
+.terminal-layout .dashboard-categories-metrics dt {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.terminal-layout .admin-cash-metrics dd,
+.terminal-layout .dashboard-series-metrics dd,
+.terminal-layout .dashboard-ranking-metrics dd,
+.terminal-layout .dashboard-categories-metrics dd {
+  margin: 0.2rem 0 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.terminal-layout .admin-chart-frame,
+.terminal-layout .dashboard-series,
+.terminal-layout .dashboard-ranking,
+.terminal-layout .dashboard-no-movement,
+.terminal-layout .dashboard-categories,
+.terminal-layout .admin-sales-series {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .admin-chart-title,
+.terminal-layout .dashboard-series-heading h3,
+.terminal-layout .dashboard-ranking-heading h3,
+.terminal-layout .dashboard-no-movement-heading h3,
+.terminal-layout .dashboard-categories-heading h3 {
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-chart-description,
+.terminal-layout .dashboard-series-chart-note,
+.terminal-layout .dashboard-ranking-note,
+.terminal-layout .dashboard-no-movement-note,
+.terminal-layout .dashboard-categories-note {
+  color: var(--ink-soft);
+}
+
+.terminal-layout .admin-sales-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.terminal-layout .admin-sales-section h3,
+.terminal-layout .admin-sales-analytics-heading h3 {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-sales-hint {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .admin-customers-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--ticket);
+}
+
+.terminal-layout .admin-customers-form {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.terminal-layout .admin-customers-card-header h3,
+.terminal-layout .admin-customers-form h3 {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-customers-muted,
+.terminal-layout .admin-customers-email {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .admin-customers-notice {
+  border: 1px solid #86b99a;
+  border-radius: var(--radius-sm);
+  background: #e4f3e7;
+  color: #14532d;
+  font-size: 0.8rem;
+}
+
+.terminal-layout .admin-orders-ticket-actions button,
+.terminal-layout .admin-cash-presets button,
+.terminal-layout .admin-sales-toolbar button {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-orders-ticket-actions button:hover,
+.terminal-layout .admin-sales-toolbar button:hover {
+  border-color: var(--ink);
+  background: var(--canvas);
+}
+
+/* La paginación reutiliza clases de cocina; en administración vuelve a superficie clara. */
+.terminal-layout .terminal-admin .kitchen-pagination span {
+  color: var(--ink-soft);
+}
+
+.terminal-layout .terminal-admin .kitchen-pagination button {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.terminal-layout .terminal-admin .kitchen-pagination button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: #7d857f;
+  opacity: 1;
+}
