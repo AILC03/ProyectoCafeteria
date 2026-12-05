@@ -14,6 +14,7 @@ import '../styles/client/account.css';
 import '../styles/client/registration.css';
 import '../styles/client/client.css';
 import '../styles/client/client-menu.css';
+import '../styles/client/client-cart.css';
 
 export function ClientLayout() {
   const session = useSession();
