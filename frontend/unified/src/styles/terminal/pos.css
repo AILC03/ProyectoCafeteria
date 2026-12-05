@@ -349,6 +349,277 @@
   font-size: 0.82rem;
 }
 
+/* Comanda: las dos tarjetas de la columna derecha forman el ticket. */
+.terminal-layout .terminal-pos .pos-layout > .auth-card:not(.pos-catalog-panel) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--ticket);
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-lines-title'] h2,
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] h2 {
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-lines-title'] {
+  padding-bottom: 0.75rem;
+}
+
+.terminal-layout .terminal-pos .pos-lines {
+  gap: 0;
+}
+
+.terminal-layout .terminal-pos .pos-lines .pos-order-line {
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed #c9c6ba;
+}
+
+.terminal-layout .terminal-pos .pos-lines .pos-order-line:last-child {
+  border-bottom: 0;
+}
+
+.terminal-layout .terminal-pos .pos-line-copy strong {
+  color: var(--ink);
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
+.terminal-layout .terminal-pos .pos-line-price {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-layout .terminal-pos .pos-quantity-control {
+  gap: 0.1rem;
+  padding: 0.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-quantity-control button {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.terminal-layout .terminal-pos .pos-quantity-value {
+  min-width: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.terminal-layout .terminal-pos .pos-line-remove {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .terminal-pos .pos-totals {
+  gap: 0.3rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--ink);
+}
+
+.terminal-layout .terminal-pos .pos-totals-row {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .terminal-pos .pos-totals-total {
+  padding-top: 0.4rem;
+  border-top: 1px dashed #c9c6ba;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] h2 {
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] > p {
+  color: #b7c0b9;
+  font-size: 0.8rem;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] > button:not(.secondary-button) {
+  min-height: 48px;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] > button:not(.secondary-button):disabled {
+  border-color: #59615b;
+  background: #59615b;
+  color: #cfd6d0;
+  opacity: 1;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .secondary-button,
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .payment-link {
+  border-color: #6b746e;
+  background: transparent;
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .secondary-button:hover,
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .payment-link:hover {
+  border-color: var(--surface);
+  background: #1d241f;
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .auth-confirm-box {
+  border: 1px solid #3b423c;
+  border-radius: var(--radius-sm);
+  background: #1d241f;
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .auth-confirm-box p {
+  margin: 0;
+  color: #d7ded8;
+  font-size: 0.82rem;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] .form-field label {
+  color: #d7ded8;
+}
+
+.terminal-layout .terminal-pos .pos-layout > .auth-card[aria-labelledby='pos-order-title'] input {
+  border-color: #59615b;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.terminal-layout .terminal-pos .pos-association {
+  border-top-color: #3b423c;
+}
+
+.terminal-layout .terminal-pos .pos-association h3 {
+  color: var(--surface);
+  font-size: 0.9rem;
+}
+
+/* Personalización POS: modal de superficie, no tarjeta SaaS. */
+.pos-customization-backdrop {
+  background: rgb(20 24 21 / 60%);
+}
+
+.pos-customization-backdrop .catalog-dialog {
+  width: min(100%, 38rem);
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.pos-customization-backdrop .catalog-dialog-header h2 {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pos-customization-backdrop .catalog-dialog-header p,
+.pos-customization-backdrop .field-hint {
+  color: var(--ink-soft);
+}
+
+.pos-customization-backdrop .catalog-dialog-header button {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.pos-customization-backdrop .option-group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.pos-customization-backdrop .option-group legend {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.pos-customization-backdrop .option-button {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.pos-customization-backdrop .option-button-selected {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.pos-customization-backdrop .option-button-selected .field-hint {
+  color: #d7ded8;
+}
+
+.pos-customization-backdrop .catalog-dialog-footer,
+.pos-customization-backdrop .auth-dialog-actions {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.pos-customization-backdrop .quantity-control {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.pos-customization-backdrop .catalog-estimate strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.pos-customization-backdrop .auth-dialog-actions button:not(.secondary-button) {
+  border-color: var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+}
+
+.pos-customization-backdrop .auth-dialog-actions button.secondary-button {
+  border-color: var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
 @media (max-width: 1100px) {
   .terminal-layout .terminal-pos .pos-top-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
