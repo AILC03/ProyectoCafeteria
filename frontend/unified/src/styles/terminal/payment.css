@@ -1,0 +1,319 @@
+/* SPEC-FE-REDESIGN-001 — RD-03B: cobro en efectivo y ticket. */
+.terminal-layout .terminal-payment {
+  width: 100%;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.terminal-layout .payment-header h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.terminal-layout .payment-header p {
+  margin: 0.35rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.terminal-layout .payment-checkout-card {
+  width: min(100%, 36rem);
+  gap: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.terminal-layout .payment-total {
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--signal);
+  border-radius: var(--radius-sm);
+  background: var(--ticket);
+  text-align: left;
+}
+
+.terminal-layout .payment-total span {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout .payment-total strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: clamp(2.2rem, 4vw, 3rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.terminal-layout .payment-cash-form {
+  gap: 0.6rem;
+}
+
+.terminal-layout .payment-method {
+  width: fit-content;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.terminal-layout .payment-cash-form label {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.terminal-layout .payment-cash-form input {
+  min-height: 48px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.terminal-layout .payment-cash-form input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.terminal-layout .payment-cash-form button:not(.secondary-button) {
+  min-height: 48px;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.terminal-layout .payment-cash-form button:not(.secondary-button):hover:not(:disabled) {
+  border-color: #9c3012;
+  background: #9c3012;
+}
+
+.terminal-layout .payment-notice {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.terminal-layout .payment-notice-error {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .payment-notice-success {
+  border-color: #86b99a;
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+.terminal-layout .payment-items {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.terminal-layout .payment-items li {
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.terminal-layout .cash-qr-scanner {
+  width: min(100%, 36rem);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .cash-qr-scanner h2 {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.terminal-layout .cash-qr-camera video {
+  border-radius: var(--radius-md);
+  background: var(--ink);
+}
+
+.terminal-layout .cash-qr-manual input {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.terminal-layout .cash-qr-manual button:not(.secondary-button) {
+  border-color: var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+/* Ticket térmico: papel, mono, sello y total. */
+.terminal-layout .protected-ticket {
+  width: min(100%, 27rem);
+  padding: 1.25rem;
+  border: 1px dashed #a9a69b;
+  border-radius: var(--radius-sm);
+  background: var(--ticket);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  box-shadow: none;
+}
+
+.terminal-layout .ticket-heading h2 {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .ticket-heading p {
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+}
+
+.terminal-layout .ticket-meta,
+.terminal-layout .ticket-totals,
+.terminal-layout .ticket-registration {
+  border-top: 1px dashed #a9a69b;
+  border-bottom: 1px dashed #a9a69b;
+}
+
+.terminal-layout .protected-ticket th,
+.terminal-layout .protected-ticket td {
+  border-bottom: 1px dashed #c9c6ba;
+}
+
+.terminal-layout .ticket-grand-total {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.terminal-layout .protected-ticket > button {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-ui);
+  font-weight: 700;
+}
+
+.terminal-layout .ticket-registration h3 {
+  font-family: var(--font-ui);
+  font-weight: 800;
+}
+
+/* Confirmación breve después del cobro. */
+.sale-completed-dialog {
+  width: min(100%, 30rem);
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.sale-completed-summary {
+  border: 1px solid #86b99a;
+  border-radius: var(--radius-md);
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+.sale-completed-check {
+  background: var(--success);
+  color: var(--surface);
+}
+
+.sale-completed-message {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.sale-completed-summary dl div {
+  border-top-color: #86b99a;
+}
+
+.sale-completed-summary dt {
+  color: #14532d;
+}
+
+.sale-completed-summary dd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sale-completed-actions button:not(.secondary-button) {
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.sale-completed-actions button.secondary-button {
+  border-color: var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.terminal-layout .cash-payment-panel .payment-checkout-card {
+  box-shadow: none;
+}
+
+@media print {
+  .terminal-layout .protected-ticket {
+    box-shadow: none;
+    background: #fff;
+  }
+}
