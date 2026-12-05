@@ -40,7 +40,7 @@
 | RD-08B | Implementada; pendiente revisión | `evidence/RD-08B-client-registration.md`; captura de formulario | Pendiente revisión independiente y aceptación |
 | RD-09A | Implementada; pendiente revisión | `evidence/RD-09A-landing-status.md`; capturas landing/404 | Pendiente revisión independiente y aceptación |
 | RD-09B | Implementada; pendiente revisión | `evidence/RD-09B-electron-print.md`; captura Electron | Pendiente revisión independiente y aceptación |
-| RD-10A | Pendiente | — | — |
+| RD-10A | Validación técnica completada; aceptación pendiente | `evidence/RD-10A-final.md`; suite visual 38/38 | Pendiente aceptación humana y revisión visual final |
 
 ## 3. RD-00A — Referencia visual e inventario
 
@@ -174,6 +174,39 @@ La task se cerrará como terminada cuando el responsable acepte la base tipográ
 
 La task se cerrará cuando la revisión no encuentre bloqueantes y el responsable acepte el contrato de primitivas.
 
-## 6. Próxima task
+## 10. RD-10A — Validación integral
 
-RD-01A — Shell y navegación de terminal.
+### Alcance ejecutado
+
+- Suite unitaria/componentes completa.
+- Suite visual vigente (foundation, harness y RD-01…RD-09).
+- Electron e impresión.
+- Separación de la suite histórica `hyb*` de `SPEC-FE-VIS-001`.
+
+### Verificación ejecutada
+
+- `npm.cmd run typecheck` → 0.
+- `npm.cmd run lint` → 0.
+- `npm.cmd run test` → 954/954.
+- `npm.cmd run build` → correcto.
+- `npm.cmd run test:e2e` → 105/124; 19 fallos heredados documentados.
+- `npx.cmd playwright test -c playwright.visual.config.ts` → **38/38**.
+- `npx.cmd playwright test e2e/electron.spec.ts e2e/history.spec.ts` → 11/11.
+
+### Evidencia
+
+- [evidence/RD-10A-final.md](evidence/RD-10A-final.md)
+
+### Límites
+
+- La aceptación humana y la revisión visual final siguen pendientes.
+- Los 19 fallos funcionales heredados no se declaran resueltos.
+- La suite HYB histórica se conserva con `VISUAL_INCLUDE_LEGACY=1` y no forma parte de la aceptación actual.
+
+### Decisión de suite
+
+La suite `hyb*` se excluye por defecto de `playwright.visual.config.ts` porque documenta la fidelidad de `SPEC-FE-VIS-001`, sustituida por `SPEC-FE-REDESIGN-001`. Se conserva ejecutable de forma explícita para consulta histórica.
+
+### Criterio de cierre
+
+RD-10A se cerrará cuando el responsable acepte las capturas por bloque, se decida el tratamiento de los 19 fallos funcionales heredados y la revisión visual independiente no encuentre bloqueantes.

@@ -1,7 +1,7 @@
 # Tasks — SPEC-FE-REDESIGN-001
 
 - **Fecha:** 2026-12-04.
-- **Estado:** **backlog aprobado y ejecución iniciada por RD-00A el 2026-12-04**, a solicitud del responsable («haz commit de estos cambios y empieza con las task»). La ejecución continúa una task a la vez y requiere selección expresa de la siguiente.
+- **Estado:** **ejecución completada hasta RD-10A el 2026-12-04**; aceptación humana y revisión visual final pendientes. La suite visual vigente pasa 38/38 y la histórica `hyb*` queda separada de la ejecución por defecto.
 - **Fuente:** [spec.md](spec.md) y [plan.md](plan.md), aprobados el 2026-12-04.
 - **Rama de trabajo obligatoria:** `feat/frontend-redesign-001`, creada desde `dev` en `0d88429`.
 - **Ubicación:** `specs/frontend-redesign-001/`.
