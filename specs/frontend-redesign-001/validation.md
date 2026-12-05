@@ -21,7 +21,7 @@
 | RD-00B | Implementada; pendiente revisión | `evidence/RD-00B-fonts.md`; pruebas de fuentes 2/2 | Pendiente revisión independiente y aceptación |
 | RD-00C | Implementada; pendiente revisión | `evidence/RD-00C-primitives.md` | Pendiente revisión independiente y aceptación |
 | RD-01A | Implementada; pendiente revisión | `evidence/RD-01A-shell.md`; capturas 1024/1280 | Pendiente revisión independiente y aceptación |
-| RD-01B | Pendiente | — | — |
+| RD-01B | Implementada; pendiente revisión | `evidence/RD-01B-auth.md`; capturas 1024/1280 | Pendiente revisión independiente y aceptación |
 | RD-02A | Pendiente | — | — |
 | RD-02B | Pendiente | — | — |
 | RD-03A | Pendiente | — | — |
