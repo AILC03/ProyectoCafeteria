@@ -42,14 +42,17 @@ export const pinReset = z
   .object({ newPin: pinSchema, confirmPin: pinSchema })
   .strict()
   .refine((v) => v.newPin === v.confirmPin);
+export const recoveryLookup = z
+  .object({ email: z.string().trim().toLowerCase().email().max(254) })
+  .strict();
 export const recoveryRequest = z
   .object({
     identifier: z
       .string()
       .trim()
       .min(1)
-      .max(32)
-      .transform((v) => normalizeMxPhone(v.toUpperCase())),
+      .max(254)
+      .transform((v) => (v.includes('@') ? v.toLowerCase() : normalizeMxPhone(v.toUpperCase()))),
   })
   .strict();
 export const secretToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

@@ -449,6 +449,22 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     ).toBe('new@example.test');
   });
   it('recuperación genérica, solo correo verificado, NIP Argon2id, token único y revocación', async () => {
+    const lookup = await mutate(
+      '/api/v1/auth/pin-recovery/lookup',
+      { email: 'new@example.test' },
+      guest(),
+    );
+    expect(lookup.status).toBe(200);
+    expect(lookup.body.data.customerNumber).toBe('C110001');
+    expect(lookup.body.data.name).toBe('Alice nueva');
+    conform('/api/v1/auth/pin-recovery/lookup', 'post', '200', lookup.body);
+    expect(
+      (await mutate('/api/v1/auth/pin-recovery/lookup', { email: 'nadie@example.test' }, guest()))
+        .status,
+    ).toBe(404);
+    expect(
+      (await mutate('/api/v1/auth/pin-recovery/lookup', { email: 'no-es-correo' }, guest())).status,
+    ).toBe(400);
     const noAccount = await mutate(
       '/api/v1/auth/pin-recovery',
       { identifier: '+526649999999' },
@@ -459,12 +475,19 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
       { identifier: '+526641110002' },
       guest(),
     );
+    const byEmail = await mutate(
+      '/api/v1/auth/pin-recovery',
+      { identifier: 'new@example.test' },
+      guest(),
+    );
     const valid = await mutate(
       '/api/v1/auth/pin-recovery',
       { identifier: '+526641110003' },
       guest(),
     );
-    expect([noAccount.status, noEmail.status, valid.status]).toEqual([202, 202, 202]);
+    expect([noAccount.status, noEmail.status, byEmail.status, valid.status]).toEqual([
+      202, 202, 202, 202,
+    ]);
     expect(noAccount.body).toEqual(valid.body);
     expect(noEmail.body).toEqual(valid.body);
     const { token } = await mailToken(alice.principal.userId);

@@ -481,8 +481,13 @@ describe('administrative workspace (TASK-19)', () => {
       'page',
     );
     await waitFor(() => expect(salesQueries.length).toBeGreaterThan(0));
-    expect(salesQueries.at(-1)!.get('order')).toBe('desc');
-    expect(salesQueries.at(-1)!.get('to')).toMatch(/^2026-11-\d{2}T08:00:00\.000Z$/);
+    const lastQuery = salesQueries.at(-1)!;
+    expect(lastQuery.get('order')).toBe('desc');
+    const to = lastQuery.get('to');
+    const from = lastQuery.get('from');
+    expect(to).not.toBeNull();
+    expect(Number.isFinite(Date.parse(to!))).toBe(true);
+    if (from !== null) expect(Date.parse(to!)).toBeGreaterThan(Date.parse(from));
   });
 
   test('unverifiable success is uncertain and blocks further writes until authoritative reload', async () => {

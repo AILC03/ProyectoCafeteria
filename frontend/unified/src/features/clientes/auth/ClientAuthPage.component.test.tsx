@@ -223,11 +223,11 @@ describe('Client authentication and entry (TASK-09)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible cerrar la sesión actual.');
     expect(screen.queryByRole('heading', { name: 'Menú' })).not.toBeInTheDocument();
 
-    // Successful logout allows public menu access again.
+    // Successful logout keeps the menu protected; the access screen is required again.
     allowLogout = true;
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión y continuar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByRole('heading', { name: 'Menú' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
   test('requires confirmed logout before an authenticated CUSTOMER switches to guest mode', async () => {

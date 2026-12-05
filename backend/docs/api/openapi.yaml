@@ -8862,6 +8862,80 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/auth/pin-recovery/lookup:
+    post:
+      tags:
+        - FIN-01
+      summary: lookupPinRecoveryAccount
+      description: Sin sesión, con CSRF. Busca una cuenta activa cuyo correo de recuperación esté
+        verificado. Devuelve nombre completo y número de cliente para que la persona
+        confirme antes de solicitar el enlace. Rate limit por IP y correo. 404 genérico
+        si no existe. Respuestas privadas no-store.
+      operationId: lookupPinRecoveryAccount
+      security:
+        - csrfHeader: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+              required:
+                - email
+      responses:
+        '200':
+          description: Cuenta asociada al correo de recuperación verificado.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                      customerNumber:
+                        type: string
+                        pattern: ^C[0-9]{1,19}$
+                    required:
+                      - name
+                      - customerNumber
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Cuenta no disponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/auth/pin-recovery:
     post:
       tags:
@@ -8869,9 +8943,10 @@ paths:
       summary: requestPinRecovery
       description:
         Respuesta genérica incluso si no existe, está inactivo o no tiene correo verificado.
-        Si el correo está verificado, envía un enlace de un uso que vence en 15 minutos.
-        Rate limit persistente por IP/cuenta. No devuelve token. Entradas estrictas; rechaza campos
-        y query extra. Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
+        Acepta correo de recuperación, teléfono o número de cliente. Si el correo está
+        verificado, envía un enlace de un uso que vence en 15 minutos. Rate limit persistente
+        por IP/cuenta. No devuelve token. Entradas estrictas; rechaza campos y query extra.
+        Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
       operationId: requestPinRecovery
       security:
         - csrfHeader: []
@@ -8886,7 +8961,7 @@ paths:
               properties:
                 identifier:
                   type: string
-                  maxLength: 32
+                  maxLength: 254
               required:
                 - identifier
       responses:

@@ -87,6 +87,13 @@ export function accountsRoutes(auth: AuthService, service: AccountsService) {
     await service.confirm('email', body(req, v.emailConfirm).token);
     res.status(204).end();
   });
+  router.post('/auth/pin-recovery/lookup', privateCashResponse, protect, async (req, res) => {
+    res.json(
+      jsonValue(
+        await service.lookupRecovery(body(req, v.recoveryLookup).email, req.ip ?? 'unknown'),
+      ),
+    );
+  });
   router.post('/auth/pin-recovery', privateCashResponse, protect, async (req, res) => {
     res
       .status(202)

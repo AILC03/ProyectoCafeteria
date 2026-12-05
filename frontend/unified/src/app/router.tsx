@@ -7,7 +7,7 @@ import {
   useLocation,
   type RouteObject,
 } from 'react-router-dom';
-import { ClientAccessGuard, ClientPublicGuard, TerminalAccessGuard } from './guards';
+import { ClientAccessGuard, ClientEntryGuard, TerminalAccessGuard } from './guards';
 import { isDesktopTerminalOnly } from './desktop';
 import { ClientAuthPage } from '../features/clientes/auth/ClientAuthPage';
 import { TicketRegistrationPage } from '../features/clientes/registration/TicketRegistrationPage';
@@ -18,6 +18,7 @@ import { ClientOrdersPage } from '../features/clientes/orders/ClientOrdersPage';
 import { ClientFavoritesPage } from '../features/clientes/orders/ClientFavoritesPage';
 import { EmailVerificationPage } from '../features/clientes/account/EmailVerificationPage';
 import { PinRecoveryPage } from '../features/clientes/account/PinRecoveryPage';
+import { PinRecoveryRequestPage } from '../features/clientes/account/PinRecoveryRequestPage';
 import { ClientLayout } from '../layouts/ClientLayout';
 import { TerminalLayout } from '../layouts/TerminalLayout';
 import { TerminalAuthPage } from '../features/terminal/auth/TerminalAuthPage';
@@ -126,12 +127,13 @@ export const appRoutes: RouteObject[] = [
     {
       path: '/cliente',
       element: <ClientAreaRoute />, children: [
-      { index: true, element: <Navigate to="menu" replace /> },
+      { index: true, element: <ClientAuthPage /> },
        { path: 'iniciar-sesion', element: <ClientAuthPage /> },
        { path: 'registro-ticket', element: <TicketRegistrationPage /> },
        { path: 'verificar-correo', element: <EmailVerificationPage /> },
+       { path: 'recuperar-nip/solicitar', element: <PinRecoveryRequestPage /> },
        { path: 'recuperar-nip', element: <PinRecoveryPage /> },
-      { element: <ClientPublicGuard />, children: [{ path: 'menu', element: <ClientCatalogPage /> }] },
+      { element: <ClientEntryGuard />, children: [{ path: 'menu', element: <ClientCatalogPage /> }] },
        { element: <ClientAccessGuard />, children: [
          { path: 'cuenta', element: <ClientAccountPage /> },
          { path: 'pedidos', element: <ClientOrdersPage /> },

@@ -332,6 +332,24 @@ export class AccountsService {
       return accepted;
     });
   }
+  async lookupRecovery(email: string, ip: string) {
+    await this.rate(`recovery-lookup-ip:${ip}`, 20, 60000);
+    await this.rate(`recovery-lookup:${email}`, 5, 60000);
+    return this.repository.transaction(async (tx) => {
+      const user = await tx.user.findFirst({
+        where: {
+          accountType: 'CUSTOMER',
+          isActive: true,
+          role: { name: 'CLIENTE' },
+          recoveryEmail: email,
+          recoveryEmailVerifiedAt: { not: null },
+        },
+        select: { name: true, customerNumber: true },
+      });
+      if (!user) throw notFound();
+      return { data: user };
+    });
+  }
   async requestRecovery(identifier: string, ip: string) {
     if (!this.mail) throw unavailable();
     await this.rate(`recovery-ip:${ip}`, 20, 60000);
@@ -342,7 +360,11 @@ export class AccountsService {
           accountType: 'CUSTOMER',
           isActive: true,
           role: { name: 'CLIENTE' },
-          ...(identifier.startsWith('C') ? { customerNumber: identifier } : { phone: identifier }),
+          ...(identifier.includes('@')
+            ? { recoveryEmail: identifier }
+            : identifier.startsWith('C')
+              ? { customerNumber: identifier }
+              : { phone: identifier }),
         },
         select: { id: true },
       });
