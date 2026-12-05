@@ -15,7 +15,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await expect(session.page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
       await expect(session.page.getByRole('heading', { name: 'Americano Clásico' })).toBeVisible();
       await expect(session.page.getByRole('button', { name: 'Personalizar Americano Clásico' })).toBeVisible();
-      await expect(session.page.getByText('Sin imagen').first()).toBeHidden();
+      await expect(session.page.getByText('Sin imagen').first()).toBeVisible();
       await waitForVisualStability(session.page);
       await assertHealthyPage(session.page, session.monitor, session.apiMock);
 

@@ -9,7 +9,7 @@
 
 - Nuevo `src/styles/client/client-menu.css`.
 - Menú como lista de barra: una fila por producto, categoría, descripción breve, precio mono y acción.
-- Placeholder «Sin imagen» oculto; el producto se lee por tipografía.
+- **Espacio de imagen reservado** (64 px en móvil, 84 px en escritorio) para futuras imágenes de un servicio externo; si no hay imagen se muestra un marcador discreto «Sin imagen».
 - Categorías con subrayado de señal y desplazamiento horizontal en móvil.
 - Damero de disponibilidad y favorito conservados.
 
