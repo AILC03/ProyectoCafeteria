@@ -599,13 +599,7 @@ export class SalesService {
   /** CSV-01 series: mismos buckets/agregados y tres métricas que el endpoint. */
   async salesSeriesCsv(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
     const { period, items } = await this.loadSeriesExportItems(actor, input);
-    return buildSeriesCsv(
-      period,
-      input.method,
-      this.now().toISOString(),
-      input.granularity,
-      items,
-    );
+    return buildSeriesCsv(period, input.method, this.now().toISOString(), input.granularity, items);
   }
 
   /** Reporte legible en Excel (.xlsx) con tablas en español y gráficas nativas. */

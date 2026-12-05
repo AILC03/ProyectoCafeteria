@@ -178,7 +178,10 @@ function renderStylesXml(): string {
 
 function renderWorksheetXml(sheet: XlsxSheet, drawingRelId?: string): string {
   const colsXml = sheet.colWidths
-    .map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`)
+    .map(
+      (width, index) =>
+        `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`,
+    )
     .join('');
 
   const rowsXml = sheet.rows
@@ -308,7 +311,9 @@ function renderChartXml(chart: XlsxChartSpec): string {
 </c:chartSpace>`;
 }
 
-function renderDrawingXml(charts: readonly { spec: XlsxChartSpec; relId: string; id: number }[]): string {
+function renderDrawingXml(
+  charts: readonly { spec: XlsxChartSpec; relId: string; id: number }[],
+): string {
   const anchors = charts
     .map(
       ({ spec, relId, id }) => `<xdr:twoCellAnchor>

@@ -27,10 +27,7 @@ function sendCsv(response: Response, file: CsvExport) {
 
 /** Envía un archivo Excel (.xlsx) ya serializado por completo. */
 function sendXlsx(response: Response, file: CsvExport) {
-  response.set(
-    'Content-Type',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  );
+  response.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   response.set('Content-Disposition', `attachment; filename="${file.filename}"`);
   response.send(file.body);
 }

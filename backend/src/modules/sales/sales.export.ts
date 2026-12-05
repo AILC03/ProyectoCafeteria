@@ -290,7 +290,12 @@ export function buildSeriesXlsx(
 
   const summaryRows: XlsxRow[] = [
     [sCell('Reporte de Serie de Ventas', 1)],
-    [sCell('Periodo:', 2), sCell(`${formatLocalDateTime(period.from)} al ${formatLocalDateTime(period.to)} (${TIME_ZONE})`)],
+    [
+      sCell('Periodo:', 2),
+      sCell(
+        `${formatLocalDateTime(period.from)} al ${formatLocalDateTime(period.to)} (${TIME_ZONE})`,
+      ),
+    ],
     [sCell('Método de pago:', 2), sCell(methodLabelEs(method))],
     [sCell('Granularidad:', 2), sCell(granularity === 'hour' ? 'Por hora' : 'Por día')],
     [sCell('Generado:', 2), sCell(formatLocalDateTime(generatedAt))],
