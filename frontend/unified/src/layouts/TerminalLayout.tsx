@@ -30,6 +30,7 @@ import '../styles/terminal/terminal-shell.css';
 import '../styles/terminal/terminal-auth.css';
 import '../styles/terminal/cash.css';
 import '../styles/terminal/payment.css';
+import '../styles/terminal/history-redesign.css';
 import '../styles/terminal/pos.css';
 
 function navTabClass({ isActive }: { isActive: boolean }): string {
