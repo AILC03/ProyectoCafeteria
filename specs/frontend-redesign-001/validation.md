@@ -20,7 +20,7 @@
 | RD-00A | Aprobada con observaciones; correcciones aplicadas; pendiente aceptación | `evidence/reference.md`, `evidence/inventory.md` | Revisión independiente `frontend-reviewer`: APROBADA CON OBSERVACIONES, sin bloqueantes; observaciones corregidas |
 | RD-00B | Implementada; pendiente revisión | `evidence/RD-00B-fonts.md`; pruebas de fuentes 2/2 | Pendiente revisión independiente y aceptación |
 | RD-00C | Implementada; pendiente revisión | `evidence/RD-00C-primitives.md` | Pendiente revisión independiente y aceptación |
-| RD-01A | Pendiente | — | — |
+| RD-01A | Implementada; pendiente revisión | `evidence/RD-01A-shell.md`; capturas 1024/1280 | Pendiente revisión independiente y aceptación |
 | RD-01B | Pendiente | — | — |
 | RD-02A | Pendiente | — | — |
 | RD-02B | Pendiente | — | — |
