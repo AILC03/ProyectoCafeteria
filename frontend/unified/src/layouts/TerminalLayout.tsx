@@ -28,6 +28,7 @@ import '../styles/terminal/admin-orders.css';
 import '../styles/terminal/admin-customers.css';
 import '../styles/terminal/terminal-shell.css';
 import '../styles/terminal/terminal-auth.css';
+import '../styles/terminal/cash.css';
 import '../styles/terminal/pos.css';
 
 function navTabClass({ isActive }: { isActive: boolean }): string {

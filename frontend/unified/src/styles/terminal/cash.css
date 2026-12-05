@@ -1,0 +1,277 @@
+/* SPEC-FE-REDESIGN-001 — RD-03A: caja como libro de turno. */
+.terminal-layout .terminal-cash {
+  width: 100%;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.terminal-layout .cash-page-header {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.terminal-layout .cash-page-header h1 {
+  color: var(--ink);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.terminal-layout .cash-page-header .field-hint {
+  color: var(--ink-soft);
+}
+
+.terminal-layout .terminal-cash .auth-card,
+.terminal-layout .admin-cash .auth-card {
+  gap: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-eyebrow {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .auth-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-summary > div {
+  min-width: 0;
+  padding: 0.8rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-summary dt {
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-summary dd {
+  margin-top: 0.3rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-metric-primary {
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--signal);
+  background: var(--ticket);
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-metric-primary dd {
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-close {
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--ticket);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: end;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-close h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-close-warning {
+  color: #8b2a17;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .form-field label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .form-field input,
+.terminal-layout :is(.terminal-cash, .admin-cash) .form-field textarea {
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .form-field input:focus-visible,
+.terminal-layout :is(.terminal-cash, .admin-cash) .form-field textarea:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .auth-card button:not(.secondary-button) {
+  width: fit-content;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-close button:not(.secondary-button) {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-notice {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-notice-error {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout :is(.terminal-cash, .admin-cash) .cash-notice-success {
+  border-color: #86b99a;
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+/* Panel de caja dentro del POS: acciones y feedback coherentes. */
+.terminal-layout .pos-cash-card .cash-eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout .pos-cash-card .auth-card > button:not(.secondary-button) {
+  border-color: var(--signal-strong);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid .pos-cash-card .pos-close-cash-button,
+.terminal-layout .terminal-pos .pos-top-grid .pos-cash-card .cash-close .pos-close-cash-button {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid .pos-cash-card .pos-close-cash-button:hover:not(:disabled),
+.terminal-layout .terminal-pos .pos-top-grid .pos-cash-card .cash-close .pos-close-cash-button:hover:not(:disabled) {
+  border-color: #981b12;
+  background: #981b12;
+}
+
+.terminal-layout .terminal-pos .pos-top-grid .pos-cash-card .cash-close .pos-close-cash-button {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+}
+
+.terminal-layout .pos-cash-card .cash-close {
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--ticket);
+}
+
+.terminal-layout .pos-cash-card .cash-close h3 {
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.terminal-layout .pos-cash-card .cash-close-warning {
+  color: #8b2a17;
+  font-size: 0.76rem;
+}
+
+.terminal-layout .pos-cash-card .cash-close-actions {
+  gap: 0.45rem;
+}
+
+/* Caja administrativa */
+.terminal-layout .admin-cash {
+  gap: 1rem;
+}
+
+.terminal-layout .admin-cash-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.terminal-layout .admin-cash-eyebrow {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout .admin-cash-header h2 {
+  margin: 0.15rem 0 0;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .admin-cash-help {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
