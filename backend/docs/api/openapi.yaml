@@ -4249,8 +4249,9 @@ paths:
       summary: searchOrderCustomer
       description:
         CAJERO/ADMINISTRADOR con CSRF. Búsqueda exacta de cliente activo por teléfono MX o
-        customer_number; sin búsqueda parcial/listado general. POST evita PII en URL. Devuelve solo
-        id, name, customerNumber; nunca correo, NIP, teléfono ni historial. Sin coincidencia 404.
+        customer_number. Para listar o filtrar por nombre usa POST
+        /api/v1/cashier/customers/list. POST evita PII en URL. Devuelve id, name,
+        customerNumber y phone normalizado; nunca correo, NIP ni historial. Sin coincidencia 404.
       security: *a22
       parameters: []
       responses:
@@ -4275,6 +4276,7 @@ paths:
                   id: '10'
                   name: Cliente ficticio
                   customerNumber: C000010
+                  phone: '+526641110010'
         '400':
           description: 'VALIDATION_ERROR: entrada, query, ID o clave inválidos; campos extra rechazados.'
           content:
@@ -4339,6 +4341,107 @@ paths:
               $ref: '#/components/schemas/OrderCustomerSearch'
             example:
               identifier: C000010
+  /api/v1/cashier/customers/list:
+    post:
+      tags:
+        - Orders
+      operationId: listOrderCustomers
+      summary: listOrderCustomers
+      description: >-
+        CAJERO/ADMINISTRADOR con CSRF. Lista los clientes activos registrados para
+        búsqueda por nombre en el POS. Devuelve id, name, customerNumber y phone;
+        nunca correo, NIP ni historial. `query` es opcional y filtra por nombre
+        sin distinguir mayúsculas; la interfaz filtra además por teléfono. Sin
+        query devuelve el conjunto activo ordenado por nombre. POST evita PII en
+        la URL y en logs de acceso.
+      security: *a22
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                query:
+                  type: string
+                  maxLength: 120
+            example: {}
+      responses:
+        '200':
+          description: Clientes activos visibles para caja; Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                  - no-store
+            Referrer-Policy:
+              schema:
+                type: string
+                enum:
+                  - no-referrer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderCustomerMinimum'
+                required:
+                  - data
+              example:
+                data:
+                  - id: '10'
+                    name: Cliente ficticio
+                    customerNumber: C000010
+                    phone: '+526641110010'
+        '400':
+          description: 'VALIDATION_ERROR: body o query inválidos; campos extra rechazados.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED / CSRF_INVALID / ORIGIN_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/cashier/orders/{id}/customer:
     patch:
       tags:
@@ -10959,10 +11062,14 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+        phone:
+          type: string
+          pattern: ^\+52[0-9]{10}$
       required:
         - id
         - name
         - customerNumber
+        - phone
     OrderLineInput:
       type: object
       additionalProperties: false

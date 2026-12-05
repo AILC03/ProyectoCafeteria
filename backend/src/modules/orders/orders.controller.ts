@@ -72,6 +72,11 @@ export function ordersController(service: OrdersService) {
       ),
     );
   };
+  const listCustomers: RequestHandler = async (request, response) => {
+    input.emptyInput.parse(request.query);
+    const body = input.customerList.parse(request.body);
+    response.json(jsonValue(await service.listCustomers(principal(response), body.query)));
+  };
   const associate: RequestHandler = async (request, response) => {
     input.emptyInput.parse(request.query);
     response.json(
@@ -118,6 +123,7 @@ export function ordersController(service: OrdersService) {
     preparation,
     kitchenHistory,
     searchCustomer,
+    listCustomers,
     associate,
     ready,
     issueCashQr,

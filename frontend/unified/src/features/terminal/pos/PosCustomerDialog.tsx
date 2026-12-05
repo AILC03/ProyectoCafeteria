@@ -1,9 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   formatPosError,
-  isValidCustomerIdentifier,
-  normalizeCustomerIdentifier,
-  searchOrderCustomer,
+  listOrderCustomers,
   type OrderCustomerMinimum,
 } from './posApi';
 import { PosDialog } from './PosDialog';
@@ -17,44 +15,65 @@ type PosCustomerDialogProps = {
   onClose: () => void;
 };
 
+function fold(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es-MX');
+}
+
 export function PosCustomerDialog({
   initialCustomer,
   initialConfirmedName,
   onAccept,
   onClose,
 }: PosCustomerDialogProps) {
-  const [identifier, setIdentifier] = useState(initialCustomer?.identifier ?? '');
+  const [search, setSearch] = useState(initialCustomer?.name ?? '');
+  const [customers, setCustomers] = useState<FoundCustomer[]>([]);
   const [candidate, setCandidate] = useState<FoundCustomer | null>(initialCustomer);
   const [confirmedName, setConfirmedName] = useState(initialConfirmedName);
-  const [searching, setSearching] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
-  async function handleSearch(): Promise<void> {
-    if (!isValidCustomerIdentifier(identifier)) {
-      setError('Introduce un teléfono MX de 10 dígitos o un número de cliente válido.');
-      setCandidate(null);
-      return;
-    }
-    setSearching(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
     setError(null);
-    setMessage(null);
-    setCandidate(null);
-    try {
-      const found = await searchOrderCustomer(identifier);
-      setCandidate({ ...found, identifier: normalizeCustomerIdentifier(identifier) });
-      setConfirmedName(found.name);
-      setMessage(`Cliente encontrado: ${found.name} (${found.customerNumber}). Confirma el nombre antes de usarlo.`);
-    } catch (searchError) {
-      setError(formatPosError(searchError));
-    } finally {
-      setSearching(false);
-    }
+    void listOrderCustomers(undefined, controller.signal)
+      .then((found) => {
+        if (controller.signal.aborted) return;
+        setCustomers(found.map((customer) => ({ ...customer, identifier: customer.phone })));
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setError(formatPosError(reason));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [retry]);
+
+  const filtered = useMemo(() => {
+    const query = fold(search.trim());
+    if (query.length === 0) return customers;
+    const digits = query.replace(/\D/g, '');
+    return customers.filter(
+      (customer) =>
+        fold(customer.name).includes(query) ||
+        (digits.length > 0 && customer.phone.replace(/\D/g, '').includes(digits)),
+    );
+  }, [customers, search]);
+
+  function choose(customer: FoundCustomer): void {
+    setCandidate(customer);
+    setConfirmedName(customer.name);
+    setError(null);
   }
 
   function handleAccept(): void {
     if (candidate === null || confirmedName.trim().length < 1) {
-      setError('Confirma el nombre del cliente antes de continuar.');
+      setError('Selecciona un cliente y confirma su nombre antes de continuar.');
       return;
     }
     onAccept(candidate, confirmedName.trim());
@@ -64,7 +83,7 @@ export function PosCustomerDialog({
     <PosDialog
       titleId="pos-customer-dialog-title"
       title="Buscar cliente"
-      description="Búsqueda exacta por teléfono MX de 10 dígitos o número de cliente."
+      description="Escribe para filtrar por nombre o número de cliente. Se cargan los clientes registrados activos."
       onClose={onClose}
       className="pos-customer-dialog"
     >
@@ -72,34 +91,57 @@ export function PosCustomerDialog({
         className="pos-dialog-search"
         onSubmit={(event) => {
           event.preventDefault();
-          void handleSearch();
+          if (filtered.length === 1 && filtered[0] !== undefined) choose(filtered[0]);
         }}
       >
         <div className="form-field">
-          <label htmlFor="pos-customer-identifier">Teléfono o número de cliente</label>
+          <label htmlFor="pos-customer-identifier">Nombre o número de cliente</label>
           <input
             id="pos-customer-identifier"
-            type="text"
-            inputMode="text"
+            type="search"
+            inputMode="search"
             autoComplete="off"
-            maxLength={20}
-            value={identifier}
-            disabled={searching}
+            maxLength={120}
+            value={search}
             autoFocus
-            onChange={(event) => { setIdentifier(event.target.value); }}
+            onChange={(event) => { setSearch(event.target.value); }}
           />
         </div>
-        <button type="submit" disabled={searching}>
-          {searching ? 'Buscando…' : 'Buscar'}
-        </button>
       </form>
 
-      {error !== null && <p role="alert" className="form-alert">{error}</p>}
-      {message !== null && <p role="status" className="field-hint">{message}</p>}
+      {loading && <p role="status">Cargando clientes registrados…</p>}
+      {error !== null && (
+        <div role="alert" className="form-alert">
+          <p>{error}</p>
+          <button type="button" className="secondary-button" onClick={() => setRetry((value) => value + 1)}>
+            Reintentar
+          </button>
+        </div>
+      )}
+      {!loading && error === null && filtered.length === 0 && (
+        <p role="status" className="field-hint">No hay clientes que coincidan.</p>
+      )}
+      {!loading && error === null && filtered.length > 0 && (
+        <ul className="pos-customer-results" aria-label="Clientes encontrados">
+          {filtered.map((customer) => (
+            <li key={customer.id}>
+              <button
+                type="button"
+                className={candidate?.id === customer.id ? 'active' : ''}
+                aria-pressed={candidate?.id === customer.id}
+                onClick={() => choose(customer)}
+              >
+                <strong>{customer.name}</strong>
+                <span>{customer.phone}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {candidate !== null && (
         <div className="auth-confirm-box pos-dialog-result">
-          <p><strong>{candidate.name}</strong> — {candidate.customerNumber}</p>
+          <p><strong>{candidate.name}</strong> — {candidate.phone}</p>
           <div className="form-field">
             <label htmlFor="pos-confirmed-name">Nombre confirmado por el cliente</label>
             <input

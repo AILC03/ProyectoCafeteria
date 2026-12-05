@@ -18,6 +18,7 @@ export type OrderCustomerMinimum = {
   id: string;
   name: string;
   customerNumber: string;
+  phone: string;
 };
 
 export type OrderCustomerSelection = {
@@ -96,9 +97,11 @@ function isVerifiableOrder(
 
 function isVerifiableCustomer(value: unknown): value is OrderCustomerMinimum {
   return isRecord(value)
+    && Object.keys(value).sort().join(',') === 'customerNumber,id,name,phone'
     && typeof value.id === 'string' && ID_PATTERN.test(value.id)
     && typeof value.name === 'string' && value.name.trim().length > 0 && value.name.length <= 120
-    && typeof value.customerNumber === 'string' && value.customerNumber.trim().length > 0 && value.customerNumber.length <= 20;
+    && typeof value.customerNumber === 'string' && value.customerNumber.trim().length > 0 && value.customerNumber.length <= 20
+    && typeof value.phone === 'string' && /^\+52[0-9]{10}$/.test(value.phone);
 }
 
 /** Normalization is limited to trim/uppercase; the API owns exact matching rules. */
@@ -210,6 +213,22 @@ export async function searchOrderCustomer(
     signal,
   });
   if (!isVerifiableCustomer(response?.data)) throw new UnverifiableCashierOrderResponseError();
+  return response.data;
+}
+
+export async function listOrderCustomers(
+  query?: string,
+  signal?: AbortSignal,
+): Promise<OrderCustomerMinimum[]> {
+  const normalized = query?.trim();
+  const response = await apiFetch<{ data?: unknown }>('/cashier/customers/list', {
+    method: 'POST',
+    body: normalized ? { query: normalized } : {},
+    signal,
+  });
+  if (!Array.isArray(response?.data) || !response.data.every(isVerifiableCustomer)) {
+    throw new UnverifiableCashierOrderResponseError();
+  }
   return response.data;
 }
 

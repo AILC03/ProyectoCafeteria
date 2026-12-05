@@ -316,6 +316,12 @@ export class OrdersService {
       return { data: customer };
     });
   }
+  listCustomers(actor: Principal, query?: string) {
+    return this.repository.transaction(async (tx) => {
+      if (!staff(await tx.actor(actor, this.now()))) throw forbidden();
+      return { data: await tx.customerList(query) };
+    });
+  }
   associate(actor: Principal, id: bigint, input: CustomerSelection) {
     return this.repository.transaction(async (tx) => {
       if (!staff(await tx.actor(actor, this.now()))) throw forbidden();

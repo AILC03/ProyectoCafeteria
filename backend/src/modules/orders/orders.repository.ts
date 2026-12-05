@@ -167,8 +167,26 @@ export class OrdersTransaction {
     await this.tx.$queryRaw`SELECT id FROM users WHERE id=${found.id} FOR SHARE`;
     return this.tx.user.findFirst({
       where: { ...where, id: found.id },
-      select: { id: true, name: true, customerNumber: true },
+      select: { id: true, name: true, customerNumber: true, phone: true },
     });
+  }
+  async customerList(query?: string) {
+    const customers = await this.tx.user.findMany({
+      where: {
+        isActive: true,
+        accountType: 'CUSTOMER',
+        role: { name: 'CLIENTE' },
+        customerNumber: { not: null },
+        phone: { not: null },
+        ...(query ? { name: { contains: query, mode: 'insensitive' as const } } : {}),
+      },
+      select: { id: true, name: true, customerNumber: true, phone: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+    return customers.filter(
+      (customer): customer is typeof customer & { customerNumber: string; phone: string } =>
+        typeof customer.customerNumber === 'string' && typeof customer.phone === 'string',
+    );
   }
   async customerName(id: bigint) {
     const user = await this.tx.user.findUnique({ where: { id }, select: { name: true } });

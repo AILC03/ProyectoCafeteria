@@ -162,7 +162,7 @@ export function PosPage() {
     void searchOrderCustomer(customerNumber, controller.signal)
       .then((found) => {
         if (controller.signal.aborted) return;
-        setCandidate({ ...found, identifier: found.customerNumber });
+        setCandidate({ ...found, identifier: found.phone });
         setConfirmedName(found.name);
         setCustomerConfirmed(true);
       })
@@ -536,7 +536,7 @@ export function PosPage() {
   const customerSummary = restoringCustomer
     ? 'Restaurando el cliente seleccionado…'
     : candidate !== null
-      ? `Cliente: ${candidate.name} (${candidate.customerNumber})`
+      ? `Cliente: ${candidate.name} (${candidate.phone})`
       : guestName.trim().length > 0 ? `Invitado: ${guestName.trim()}` : 'Sin cliente asignado (obligatorio).';
 
   return (

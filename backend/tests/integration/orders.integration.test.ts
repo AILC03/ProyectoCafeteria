@@ -453,8 +453,44 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       });
       expect(response.status).toBe(200);
       conform('/api/v1/cashier/customers/search', 'post', 200, response.body);
-      expect(Object.keys(response.body.data).sort()).toEqual(['customerNumber', 'id', 'name']);
+      expect(Object.keys(response.body.data).sort()).toEqual([
+        'customerNumber',
+        'id',
+        'name',
+        'phone',
+      ]);
+      expect(response.body.data.phone).toBe('+526641111501');
     }
+    const listed = await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {});
+    expect(listed.status).toBe(200);
+    conform('/api/v1/cashier/customers/list', 'post', 200, listed.body);
+    expect(listed.body.data.map((customer: { name: string }) => customer.name)).toEqual(
+      expect.arrayContaining(['client-one', 'client-two']),
+    );
+    expect(Object.keys(listed.body.data[0]).sort()).toEqual([
+      'customerNumber',
+      'id',
+      'name',
+      'phone',
+    ]);
+    expect(listed.body.data[0].phone).toBe('+526641111501');
+    const filtered = await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {
+      query: 'one',
+    });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.data.map((customer: { name: string }) => customer.name)).toEqual([
+      'client-one',
+    ]);
+    expect(
+      (await mutation('post', '/api/v1/cashier/customers/list', who('client-one'), {})).status,
+    ).toBe(403);
+    expect(
+      (
+        await mutation('post', '/api/v1/cashier/customers/list', who('cashier'), {
+          extra: true,
+        })
+      ).status,
+    ).toBe(400);
     expect(
       (
         await mutation('post', '/api/v1/cashier/customers/search', who('cashier'), {

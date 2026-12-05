@@ -137,6 +137,11 @@
 .pos-dialog { max-width: 32rem; }
 .pos-dialog-search { display: grid; gap: .75rem; }
 .pos-dialog-result { gap: .75rem; }
+.pos-customer-results { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; max-height: 16rem; overflow-y: auto; }
+.pos-customer-results button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .75rem; text-align: left; background: #f8fafc; border: 1px solid #dbe3ee; border-radius: 10px; color: #0f172a; cursor: pointer; }
+.pos-customer-results button:hover, .pos-customer-results button:focus-visible { background: #eef2f7; border-color: #94a3b8; }
+.pos-customer-results button.active, .pos-customer-results button[aria-pressed='true'] { background: #e2e8f0; border-color: #64748b; }
+.pos-customer-results button span { color: #475569; font-variant-numeric: tabular-nums; }
 
 /* Cash checkout modal is portaled outside the terminal layout. */
 .pos-checkout-dialog { max-width: 30rem; }

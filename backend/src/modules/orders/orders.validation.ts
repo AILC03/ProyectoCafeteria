@@ -17,6 +17,7 @@ export const customerIdentifier = z
   })
   .pipe(z.string().regex(/^(C\d{1,19}|\+52\d{10})$/));
 export const customerSearch = z.object({ identifier: customerIdentifier }).strict();
+export const customerList = z.object({ query: z.string().trim().max(120).optional() }).strict();
 export const customerSelection = customerSearch.extend({
   confirmedName: z.string().trim().min(1).max(120),
 });
