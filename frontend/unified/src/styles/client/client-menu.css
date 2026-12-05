@@ -1,0 +1,243 @@
+/* SPEC-FE-REDESIGN-001 — RD-07A: menú de barra del cliente. */
+.client-layout .catalog-page {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  align-content: start;
+  gap: 0.85rem;
+}
+
+.client-layout .catalog-header {
+  gap: 0.3rem;
+}
+
+.client-layout .catalog-header h1 {
+  color: var(--ink);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.client-layout .catalog-header p {
+  max-width: 46ch;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.client-layout .catalog-categories {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+  padding: 0 0 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+}
+
+.client-layout .catalog-categories button {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.client-layout .catalog-categories button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.client-layout .catalog-categories button[aria-pressed='true'] {
+  border-bottom-color: var(--signal);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.client-layout .catalog-categories button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.client-layout .catalog-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+
+.client-layout .catalog-grid .product-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
+  min-width: 0;
+  padding: 0.9rem 4.2rem 0.9rem 0.9rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.client-layout .catalog-grid .product-card:last-child {
+  border-bottom: 0;
+}
+
+.client-layout .catalog-grid .product-card:hover {
+  border-color: var(--line);
+  background: #fbfaf4;
+  box-shadow: none;
+}
+
+.client-layout .catalog-grid .product-image,
+.client-layout .catalog-grid .client-product-placeholder {
+  display: none;
+}
+
+.client-layout .catalog-grid .product-favorite {
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--bar);
+}
+
+.client-layout .catalog-grid .product-favorite[aria-pressed='true'] {
+  border-color: #e7c27a;
+  background: #fff4dc;
+  color: #92400e;
+}
+
+.client-layout .catalog-grid .product-card-header {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0;
+}
+
+.client-layout .catalog-grid .product-card-header h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.client-layout .catalog-grid .product-card > .field-hint {
+  grid-column: 1;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.client-layout .catalog-grid .product-card .product-price {
+  grid-column: 1;
+  margin: 0.15rem 0 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.client-layout .catalog-grid .product-card > .auth-actions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: end;
+  justify-self: end;
+  padding: 0;
+}
+
+.client-layout .catalog-grid .product-card > .auth-actions button {
+  min-height: 40px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.client-layout .catalog-grid .product-card > .auth-actions button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: #7d857f;
+  opacity: 1;
+}
+
+.client-layout .catalog-grid .availability-badge {
+  padding: 0.12rem 0.45rem;
+  border: 1px solid #86b99a;
+  border-radius: var(--radius-pill);
+  background: #e4f3e7;
+  color: #14532d;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.client-layout .catalog-grid .availability-badge-soldout {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.client-layout .catalog-grid .product-card-unavailable {
+  background: #f7f6f1;
+}
+
+.client-layout .catalog-page > [role='status'] {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.client-layout .catalog-page > .auth-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.client-layout .catalog-page > .auth-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.client-layout .catalog-page > .auth-card p {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+@media (min-width: 900px) {
+  .client-layout .catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .client-layout .catalog-grid .product-card {
+    padding-right: 5rem;
+  }
+}

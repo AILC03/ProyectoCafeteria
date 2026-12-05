@@ -34,7 +34,7 @@
 | RD-05C | Implementada; pendiente revisión | `evidence/RD-05C-admin-operations.md`; captura de Pedidos | Pendiente revisión independiente y aceptación |
 | RD-06A | Implementada; pendiente revisión | `evidence/RD-06A-client-shell.md`; capturas 390/1280 | Pendiente revisión independiente y aceptación |
 | RD-06B | Implementada; pendiente revisión | `evidence/RD-06B-client-recovery.md`; capturas 390/1280 | Pendiente revisión independiente y aceptación |
-| RD-07A | Pendiente | — | — |
+| RD-07A | Implementada; pendiente revisión | `evidence/RD-07A-client-menu.md`; capturas 390/1280 | Pendiente revisión independiente y aceptación |
 | RD-07B | Pendiente | — | — |
 | RD-08A | Pendiente | — | — |
 | RD-08B | Pendiente | — | — |
