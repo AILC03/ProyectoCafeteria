@@ -102,6 +102,9 @@ Todo /api/v1/admin exige administrador; mutaciones también Origin/CSRF.
 | /admin/option-values/{id}          | GET, PATCH y DELETE lógico                           |
 | /admin/products/{id}/configuration | GET y PUT atómico de grupos/asignaciones             |
 | /products/{id}/availability        | PATCH solo {isAvailable}, cajero o administrador     |
+| /availability                      | GET operativo con habilitados y deshabilitados       |
+| /categories/{id}/availability      | PATCH solo {isActive}, cajero o administrador        |
+| /option-values/{id}/availability   | PATCH solo {isAvailable}, cajero o administrador     |
 | /admin/products/{id}/image-upload  | POST de autorización firmada                         |
 | /admin/products/{id}/image         | PUT {intentId} para asociar asset verificado         |
 

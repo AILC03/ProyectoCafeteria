@@ -62,6 +62,14 @@ export class AdminService {
     if (!row) throw notFound();
     return row;
   }
+  private async value(tx: Tx, id: bigint) {
+    const row = await tx.optionValue.findFirst({ where: { id, deletedAt: null } });
+    if (!row) throw notFound();
+    return row;
+  }
+  availabilityCatalog() {
+    return this.repository.availabilityCatalog();
+  }
   createCategory(actor: Principal, data: z.infer<typeof input.categoryCreate>) {
     return this.write(actor, 'CATEGORY_CREATED', (tx) => tx.category.create({ data }));
   }
@@ -115,6 +123,36 @@ export class AdminService {
       async (tx) => {
         await this.product(tx, id);
         return tx.product.update({ where: { id }, data: { isAvailable } });
+      },
+      true,
+    );
+  }
+  categoryAvailability(actor: Principal, id: bigint, isActive: boolean) {
+    return this.write(
+      actor,
+      'CATEGORY_AVAILABILITY',
+      async (tx) => {
+        await this.category(tx, id);
+        return tx.category.update({
+          where: { id },
+          data: { isActive },
+          select: { id: true, name: true, isActive: true },
+        });
+      },
+      true,
+    );
+  }
+  valueAvailability(actor: Principal, id: bigint, isAvailable: boolean) {
+    return this.write(
+      actor,
+      'OPTION_VALUE_AVAILABILITY',
+      async (tx) => {
+        await this.value(tx, id);
+        return tx.optionValue.update({
+          where: { id },
+          data: { isAvailable },
+          select: { id: true, optionGroupId: true, name: true, isAvailable: true },
+        });
       },
       true,
     );

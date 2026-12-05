@@ -3132,6 +3132,187 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Availability'
+  /api/v1/availability:
+    get:
+      tags:
+        - Admin
+      operationId: getAvailabilityCatalog
+      summary: CAJERO o ADMINISTRADOR. Catálogo operativo con productos, valores y categorías habilitados y deshabilitados.
+      description: CAJERO o ADMINISTRADOR. Catálogo operativo con productos, valores y categorías habilitados y deshabilitados. Excluye elementos retirados.
+      security: *a9
+      parameters: []
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AvailabilityCatalog'
+                required:
+                  - data
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store para auth y administración.
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/categories/{id}/availability:
+    patch:
+      tags:
+        - Admin
+      operationId: setCategoryAvailability
+      summary: CAJERO o ADMINISTRADOR. Exclusivamente isActive; deshabilitar oculta la categoría y sus productos del catálogo público.
+      description: CAJERO o ADMINISTRADOR. Exclusivamente isActive; deshabilitar oculta la categoría y sus productos del catálogo público.
+      security: *a9
+      parameters:
+        - *a11
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CategoryAvailabilityResult'
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryAvailability'
+  /api/v1/option-values/{id}/availability:
+    patch:
+      tags:
+        - Admin
+      operationId: setOptionValueAvailability
+      summary: CAJERO o ADMINISTRADOR. Exclusivamente isAvailable; el valor deja de ofrecerse en todos los productos que comparten su grupo.
+      description: CAJERO o ADMINISTRADOR. Exclusivamente isAvailable; el valor deja de ofrecerse en todos los productos que comparten su grupo.
+      security: *a9
+      parameters:
+        - *a11
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OptionValueAvailabilityResult'
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Availability'
   /api/v1/admin/products/{id}/configuration:
     get:
       tags:
@@ -10836,6 +11017,127 @@ components:
       properties:
         isAvailable: *a73
       required:
+        - isAvailable
+    CategoryAvailability:
+      type: object
+      additionalProperties: false
+      properties:
+        isActive: *a73
+      required:
+        - isActive
+    AvailabilityCatalog:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogCategory'
+        optionGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogGroup'
+      required:
+        - categories
+        - optionGroups
+    AvailabilityCatalogCategory:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive: *a73
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogProduct'
+      required:
+        - id
+        - name
+        - isActive
+        - products
+    AvailabilityCatalogProduct:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        basePriceCents:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,6})$
+          description: Centavos enteros, máximo 9999900.
+        isAvailable: *a73
+      required:
+        - id
+        - name
+        - basePriceCents
+        - isAvailable
+    AvailabilityCatalogGroup:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityCatalogValue'
+      required:
+        - id
+        - name
+        - values
+    AvailabilityCatalogValue:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isAvailable: *a73
+      required:
+        - id
+        - name
+        - isAvailable
+    CategoryAvailabilityResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive: *a73
+      required:
+        - id
+        - name
+        - isActive
+    OptionValueAvailabilityResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        optionGroupId: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isAvailable: *a73
+      required:
+        - id
+        - optionGroupId
+        - name
         - isAvailable
     ProductConfiguration:
       type: object

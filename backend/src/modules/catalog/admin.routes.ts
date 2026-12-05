@@ -157,6 +157,15 @@ export function adminRoutes(auth: AuthService, service: AdminService, images?: I
 }
 export function availabilityRoutes(auth: AuthService, service: AdminService) {
   const router = Router();
+  router.get(
+    '/availability',
+    authenticate(auth),
+    authorize('CAJERO', 'ADMINISTRADOR'),
+    async (_request, response) => {
+      response.set('Cache-Control', 'no-store');
+      response.json(jsonValue({ data: await service.availabilityCatalog() }));
+    },
+  );
   router.patch(
     '/products/:id/availability',
     csrf(auth),
@@ -167,6 +176,42 @@ export function availabilityRoutes(auth: AuthService, service: AdminService) {
       response.json(
         jsonValue({
           data: await service.availability(
+            principal(response),
+            schema.dbId.parse(request.params.id),
+            body.isAvailable,
+          ),
+        }),
+      );
+    },
+  );
+  router.patch(
+    '/categories/:id/availability',
+    csrf(auth),
+    authenticate(auth),
+    authorize('CAJERO', 'ADMINISTRADOR'),
+    async (request, response) => {
+      const body = z.object({ isActive: z.boolean() }).strict().parse(request.body);
+      response.json(
+        jsonValue({
+          data: await service.categoryAvailability(
+            principal(response),
+            schema.dbId.parse(request.params.id),
+            body.isActive,
+          ),
+        }),
+      );
+    },
+  );
+  router.patch(
+    '/option-values/:id/availability',
+    csrf(auth),
+    authenticate(auth),
+    authorize('CAJERO', 'ADMINISTRADOR'),
+    async (request, response) => {
+      const body = z.object({ isAvailable: z.boolean() }).strict().parse(request.body);
+      response.json(
+        jsonValue({
+          data: await service.valueAvailability(
             principal(response),
             schema.dbId.parse(request.params.id),
             body.isAvailable,

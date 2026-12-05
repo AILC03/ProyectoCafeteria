@@ -139,7 +139,9 @@ export function HistoryPage() {
     setTimeout(() => { if (trigger?.isConnected) trigger.focus(); }, 0);
   }
 
-  const rows: Sale[] = page?.items ?? [];
+  const rows: Sale[] = [...(page?.items ?? [])].sort(
+    (first, second) => Date.parse(second.soldAt) - Date.parse(first.soldAt),
+  );
 
   return (
     <section className="terminal-history" aria-labelledby="history-title">

@@ -15,6 +15,7 @@ beforeEach(() => {
     http.get('/api/v1/sales/summary', () => HttpResponse.json({ data: { count: '0', totalCents: '0', cashCents: '0', stripeCents: '0' } })),
     http.get('/api/v1/preparation/orders', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
     http.get('/api/v1/admin/products', () => HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } })),
+    http.get('/api/v1/availability', () => HttpResponse.json({ data: { categories: [], optionGroups: [] } })),
   );
 });
 
@@ -38,7 +39,7 @@ describe('application routes', () => {
     ['/terminal', 'Terminal'],
     ['/terminal/pos', 'Punto de venta'],
     ['/terminal/cocina', 'Cola de cocina'],
-    ['/terminal/disponibilidad', 'Disponibilidad de productos'],
+    ['/terminal/disponibilidad', 'Disponibilidad'],
     ['/terminal/caja', 'Punto de venta'],
     ['/terminal/historial', 'Historial y ventas'],
     ['/terminal/administracion/catalogo', 'Administración'],

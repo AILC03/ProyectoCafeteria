@@ -239,13 +239,17 @@ export function ProductCustomizationDialog({
               const selectedIds = selections[group.id] ?? [];
               const groupError = validation.errorsByGroup[group.id];
               const requirementLabel = group.minSelections > 0 ? 'Obligatorio' : 'Opcional';
+              const visibleValues = group.values.filter((value) => value.isAvailable);
               return (
                 <fieldset key={group.id} className="option-group">
                   <legend>
                     {group.name} — {requirementLabel} (mín. {group.minSelections}, máx. {group.maxSelections})
                   </legend>
                   <div className="option-grid">
-                    {group.values.map((value) => {
+                    {visibleValues.length === 0 && (
+                      <p className="field-hint">Las opciones de este grupo están deshabilitadas.</p>
+                    )}
+                    {visibleValues.map((value) => {
                       const isSelected = selectedIds.includes(value.id);
                       const hasSurcharge = parseCentsBigInt(value.surchargeCents) > 0n;
                       return (
