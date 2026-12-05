@@ -3,6 +3,7 @@ import { ApiError, apiFetch } from '../../../../shared/api/client';
 const ID_PATTERN = /^[1-9][0-9]{0,18}$/;
 const CUSTOMER_NUMBER_PATTERN = /^C[0-9]{1,19}$/;
 const PHONE_PATTERN = /^\+52[0-9]{10}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SALE_NUMBER_PATTERN = /^V[0-9]{6,}$/;
 const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;
 
@@ -20,6 +21,8 @@ export type AdminCustomerRecentSale = {
 
 export type AdminCustomerDetail = AdminCustomerSearch & {
   phone: string;
+  recoveryEmail: string | null;
+  recoveryEmailVerifiedAt: string | null;
   recentSale: AdminCustomerRecentSale | null;
 };
 
@@ -37,6 +40,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
   const keys = Object.keys(value);
   return keys.length === allowed.length && keys.every((key) => allowed.includes(key));
+}
+
+function dateTime(value: string): boolean {
+  return UTC_INSTANT.test(value) && Number.isFinite(Date.parse(value));
 }
 
 function parseSearch(value: unknown): AdminCustomerSearch {
@@ -66,7 +73,15 @@ function parseSearch(value: unknown): AdminCustomerSearch {
 function parseDetail(value: unknown): AdminCustomerDetail {
   if (
     !isRecord(value) ||
-    !exactKeys(value, ['id', 'name', 'customerNumber', 'phone', 'recentSale']) ||
+    !exactKeys(value, [
+      'id',
+      'name',
+      'customerNumber',
+      'phone',
+      'recoveryEmail',
+      'recoveryEmailVerifiedAt',
+      'recentSale',
+    ]) ||
     typeof value.id !== 'string' ||
     !ID_PATTERN.test(value.id) ||
     typeof value.name !== 'string' ||
@@ -74,7 +89,14 @@ function parseDetail(value: unknown): AdminCustomerDetail {
     typeof value.customerNumber !== 'string' ||
     !CUSTOMER_NUMBER_PATTERN.test(value.customerNumber) ||
     typeof value.phone !== 'string' ||
-    !PHONE_PATTERN.test(value.phone)
+    !PHONE_PATTERN.test(value.phone) ||
+    (value.recoveryEmail !== null &&
+      (typeof value.recoveryEmail !== 'string' ||
+        value.recoveryEmail.length > 254 ||
+        !EMAIL_PATTERN.test(value.recoveryEmail))) ||
+    (value.recoveryEmailVerifiedAt !== null &&
+      (typeof value.recoveryEmailVerifiedAt !== 'string' ||
+        !dateTime(value.recoveryEmailVerifiedAt)))
   ) {
     throw new UnverifiableAdminCustomerError();
   }
@@ -131,65 +153,77 @@ function normalizePhone(value: string): string {
 
 export async function correctAdminCustomer(
   id: string,
-  input: { name?: string; phone?: string; reason: string },
-): Promise<{ id: string; name: string; customerNumber: string; phone: string }> {
+  input: { name?: string; phone?: string; email?: string | null; reason: string },
+): Promise<{
+  id: string;
+  name: string;
+  customerNumber: string;
+  phone: string;
+  recoveryEmail: string | null;
+  recoveryEmailVerifiedAt: string | null;
+}> {
   if (!ID_PATTERN.test(id)) throw new TypeError('Identificador inválido.');
   const name = input.name?.trim();
   const phone = input.phone?.trim() ? normalizePhone(input.phone) : undefined;
+  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : input.email;
   const reason = input.reason.trim();
   if (reason.length === 0 || reason.length > 500) throw new TypeError('Indica un motivo válido.');
-  if (!name && !phone) throw new TypeError('Indica al menos un nombre o teléfono.');
+  if (!name && !phone && email === undefined) throw new TypeError('Indica al menos un nombre, teléfono o correo.');
   if (name !== undefined && (name.length < 1 || name.length > 120))
     throw new TypeError('El nombre debe tener entre 1 y 120 caracteres.');
   if (phone !== undefined && !PHONE_PATTERN.test(phone))
     throw new TypeError('El teléfono debe incluir +52 y 10 dígitos.');
+  if (email !== undefined && email !== null && (email.length > 254 || !EMAIL_PATTERN.test(email)))
+    throw new TypeError('El correo no es válido.');
   const response = await apiFetch<{ data?: unknown }>(`/admin/customers/${id}`, {
     method: 'PATCH',
-    body: { ...(name ? { name } : {}), ...(phone ? { phone } : {}), reason },
+    body: {
+      ...(name ? { name } : {}),
+      ...(phone ? { phone } : {}),
+      ...(email !== undefined ? { email } : {}),
+      reason,
+    },
   });
   const value = response.data;
   if (
     !isRecord(value) ||
-    !exactKeys(value, ['id', 'customerNumber', 'name', 'phone']) ||
+    !exactKeys(value, ['id', 'customerNumber', 'name', 'phone', 'recoveryEmail', 'recoveryEmailVerifiedAt']) ||
     typeof value.id !== 'string' ||
     !ID_PATTERN.test(value.id) ||
     typeof value.customerNumber !== 'string' ||
     !CUSTOMER_NUMBER_PATTERN.test(value.customerNumber) ||
     typeof value.name !== 'string' ||
     typeof value.phone !== 'string' ||
-    !PHONE_PATTERN.test(value.phone)
+    !PHONE_PATTERN.test(value.phone) ||
+    (value.recoveryEmail !== null &&
+      (typeof value.recoveryEmail !== 'string' || !EMAIL_PATTERN.test(value.recoveryEmail))) ||
+    (value.recoveryEmailVerifiedAt !== null &&
+      (typeof value.recoveryEmailVerifiedAt !== 'string' || !dateTime(value.recoveryEmailVerifiedAt)))
   ) {
     throw new UnverifiableAdminCustomerError();
   }
-  return value as { id: string; name: string; customerNumber: string; phone: string };
+  return value as {
+    id: string;
+    name: string;
+    customerNumber: string;
+    phone: string;
+    recoveryEmail: string | null;
+    recoveryEmailVerifiedAt: string | null;
+  };
 }
 
 export async function resetAdminCustomerPin(
   id: string,
-  input: {
-    temporaryPin: string;
-    reason: string;
-    verificationSummary: string;
-    recentSaleId: string;
-  },
+  input: { newPin: string; confirmPin: string },
 ): Promise<void> {
   if (!ID_PATTERN.test(id)) throw new TypeError('Identificador inválido.');
-  if (!/^[0-9]{4}$/.test(input.temporaryPin))
-    throw new TypeError('El NIP temporal debe tener exactamente cuatro dígitos.');
-  if (input.reason.trim().length === 0 || input.reason.trim().length > 500)
-    throw new TypeError('Indica un motivo válido.');
-  if (input.verificationSummary.trim().length === 0 || input.verificationSummary.trim().length > 500)
-    throw new TypeError('Describe la verificación presencial.');
-  if (!ID_PATTERN.test(input.recentSaleId))
-    throw new TypeError('La venta reciente no es verificable.');
+  if (!/^[0-9]{4}$/.test(input.newPin))
+    throw new TypeError('El NIP debe tener exactamente cuatro dígitos.');
+  if (input.newPin !== input.confirmPin)
+    throw new TypeError('La confirmación del NIP no coincide.');
   await apiFetch(`/admin/customers/${id}/pin-reset`, {
     method: 'POST',
-    body: {
-      temporaryPin: input.temporaryPin,
-      reason: input.reason.trim(),
-      verificationSummary: input.verificationSummary.trim(),
-      recentSaleId: input.recentSaleId,
-    },
+    body: { newPin: input.newPin, confirmPin: input.confirmPin },
   });
 }
 

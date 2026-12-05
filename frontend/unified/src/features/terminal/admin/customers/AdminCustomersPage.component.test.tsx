@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HttpResponse, delay, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { invalidateCsrfToken, setCsrfToken } from '../../../../shared/api/client';
@@ -9,6 +9,8 @@ const search = { id: '10', name: 'Ana', customerNumber: 'C000010' };
 const detail = {
   ...search,
   phone: '+526641234567',
+  recoveryEmail: null,
+  recoveryEmailVerifiedAt: null,
   recentSale: { id: '9', saleNumber: 'V000009', soldAt: '2026-11-27T18:00:00.000Z' },
 };
 
@@ -40,6 +42,7 @@ describe('Administración → Clientes', () => {
     await findCustomer();
     expect(screen.getByText('Ana')).toBeInTheDocument();
     expect(screen.getByText('+526641234567')).toBeInTheDocument();
+    expect(screen.getByText('Sin correo registrado')).toBeInTheDocument();
     expect(screen.getByText(/V000009/)).toBeInTheDocument();
     expect(screen.queryByText('ana@example.com')).not.toBeInTheDocument();
   });
@@ -51,7 +54,13 @@ describe('Administración → Clientes', () => {
       http.patch('/api/v1/admin/customers/10', async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({
-          data: { ...search, name: 'Ana María', phone: '+526641234567' },
+          data: {
+            ...search,
+            name: 'Ana María',
+            phone: '+526641234567',
+            recoveryEmail: null,
+            recoveryEmailVerifiedAt: null,
+          },
         });
       }),
     );
@@ -69,7 +78,35 @@ describe('Administración → Clientes', () => {
     expect(screen.getByText('Ana María')).toBeInTheDocument();
   });
 
-  test('restablece el NIP con la última venta y limpia el secreto de la pantalla', async () => {
+  test('registra o modifica el correo de recuperación desde la ficha', async () => {
+    let body: unknown;
+    baseHandlers();
+    server.use(
+      http.patch('/api/v1/admin/customers/10', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          data: {
+            ...search,
+            phone: '+526641234567',
+            recoveryEmail: 'ana@example.com',
+            recoveryEmailVerifiedAt: '2026-11-27T18:00:00.000Z',
+          },
+        });
+      }),
+    );
+    await findCustomer();
+    fireEvent.change(screen.getByLabelText(/Correo de recuperación/), {
+      target: { value: 'Ana@Example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Motivo de la corrección'), {
+      target: { value: 'Alta de correo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar corrección' }));
+    expect(await screen.findByText('ana@example.com')).toBeInTheDocument();
+    expect(body).toEqual({ email: 'ana@example.com', reason: 'Alta de correo' });
+  });
+
+  test('abre el reset en ventana emergente y asigna solo el NIP nuevo con confirmación', async () => {
     let body: unknown;
     baseHandlers();
     server.use(
@@ -79,33 +116,27 @@ describe('Administración → Clientes', () => {
       }),
     );
     await findCustomer();
-    const pin = screen.getByLabelText('NIP temporal');
-    const confirmation = screen.getByLabelText('Confirmar NIP temporal');
-    fireEvent.change(pin, { target: { value: '0073' } });
-    fireEvent.change(confirmation, { target: { value: '0073' } });
-    fireEvent.change(screen.getByLabelText('Verificación presencial'), {
-      target: { value: 'Identidad y compra contrastadas' },
-    });
-    fireEvent.change(screen.getByLabelText('Motivo del reset'), {
-      target: { value: 'Olvido de NIP' },
-    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer NIP' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Restablecer NIP de Ana' });
+    expect(within(dialog).getAllByLabelText(/NIP/)).toHaveLength(2);
+    expect(within(dialog).getByLabelText('Nuevo NIP')).toHaveValue('');
+    expect(within(dialog).getByLabelText('Confirma el nuevo NIP')).toHaveValue('');
+    fireEvent.change(within(dialog).getByLabelText('Nuevo NIP'), { target: { value: '0073' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirma el nuevo NIP'), {
+      target: { value: '0073' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restablecer NIP' }));
 
     expect(
       await screen.findByText('NIP restablecido. El cliente deberá cambiarlo al iniciar sesión.'),
     ).toBeInTheDocument();
-    expect(body).toEqual({
-      temporaryPin: '0073',
-      reason: 'Olvido de NIP',
-      verificationSummary: 'Identidad y compra contrastadas',
-      recentSaleId: '9',
-    });
-    expect(pin).toHaveValue('');
-    expect(confirmation).toHaveValue('');
+    expect(body).toEqual({ newPin: '0073', confirmPin: '0073' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain('0073');
   });
 
-  test('sin venta pagada reciente no permite restablecer el NIP', async () => {
+  test('un cliente sin venta reciente también puede recibir un NIP nuevo', async () => {
     baseHandlers();
     server.use(
       http.get('/api/v1/admin/customers/10', () =>
@@ -113,10 +144,8 @@ describe('Administración → Clientes', () => {
       ),
     );
     await findCustomer();
-    expect(
-      screen.getByText('No hay una venta pagada reciente para verificar el reset.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Restablecer NIP' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer NIP' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   test('un cliente inexistente no deja datos parciales', async () => {
@@ -142,7 +171,13 @@ describe('Administración → Clientes', () => {
       http.patch('/api/v1/admin/customers/10', async () => {
         await delay(100);
         return HttpResponse.json({
-          data: { ...search, name: 'Ana María', phone: '+526641234567' },
+          data: {
+            ...search,
+            name: 'Ana María',
+            phone: '+526641234567',
+            recoveryEmail: null,
+            recoveryEmailVerifiedAt: null,
+          },
         });
       }),
     );
@@ -156,50 +191,43 @@ describe('Administración → Clientes', () => {
     expect(await screen.findByText('Datos del cliente corregidos y auditados.')).toBeInTheDocument();
   });
 
-  test('un 409 del reset reconsulta y limpia el NIP sin ocultar el conflicto', async () => {
+  test('un error del reset se muestra en el modal sin cerrarlo ni perder el NIP', async () => {
     baseHandlers();
     server.use(
       http.post('/api/v1/admin/customers/10/pin-reset', () =>
-        HttpResponse.json({ code: 'CASH_CONFLICT' }, { status: 409 }),
+        HttpResponse.json({ code: 'VALIDATION_ERROR' }, { status: 400 }),
       ),
     );
     await findCustomer();
-    fireEvent.change(screen.getByLabelText('NIP temporal'), { target: { value: '0073' } });
-    fireEvent.change(screen.getByLabelText('Confirmar NIP temporal'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer NIP' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nuevo NIP'), { target: { value: '0073' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirma el nuevo NIP'), {
       target: { value: '0073' },
     });
-    fireEvent.change(screen.getByLabelText('Verificación presencial'), {
-      target: { value: 'Identidad contrastada' },
-    });
-    fireEvent.change(screen.getByLabelText('Motivo del reset'), {
-      target: { value: 'Olvido' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Restablecer NIP' }));
-    expect(
-      await screen.findByText(
-        'La última venta pagada cambió o no coincide. Vuelve a consultar el cliente antes de reintentar.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('NIP temporal')).toHaveValue('');
-    expect(screen.getByLabelText('Confirmar NIP temporal')).toHaveValue('');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restablecer NIP' }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   test('la confirmación distinta del NIP no llama a la API', async () => {
+    let called = false;
     baseHandlers();
+    server.use(
+      http.post('/api/v1/admin/customers/10/pin-reset', () => {
+        called = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     await findCustomer();
-    fireEvent.change(screen.getByLabelText('NIP temporal'), { target: { value: '0073' } });
-    fireEvent.change(screen.getByLabelText('Confirmar NIP temporal'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer NIP' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nuevo NIP'), { target: { value: '0073' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirma el nuevo NIP'), {
       target: { value: '0074' },
     });
-    fireEvent.change(screen.getByLabelText('Verificación presencial'), {
-      target: { value: 'Identidad contrastada' },
-    });
-    fireEvent.change(screen.getByLabelText('Motivo del reset'), {
-      target: { value: 'Olvido' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Restablecer NIP' }));
-    await waitFor(() =>
-      expect(screen.getByText('La confirmación del NIP no coincide.')).toBeInTheDocument(),
-    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restablecer NIP' }));
+    expect(await within(dialog).findByText('La confirmación del NIP no coincide.')).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 });

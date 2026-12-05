@@ -67,7 +67,8 @@ instantes. Prisma 7 y migraciones aprobados en ADR 0002. IDs y dinero BIGINT en 
 Clientes requieren número, teléfono y hash NIP; personal requiere username y
 hash contraseña. Campos del otro tipo quedan NULL. Invitados no tienen user.
 Número visible como C000105, sin necesidad de coincidir con id. Recovery email
-solo clientes; NIP temporal nunca se guarda en auditoría. Hashes de tokens
+solo clientes; el NIP nunca se guarda en auditoría. El administrador puede registrar
+o modificar el correo de recuperación, que queda verificado. Hashes de tokens
 aleatorios SHA-256; NIP/contraseñas con Argon2id y sal individual (ADR 0005). Personal: 8–24 caracteres; NIP: cuatro dígitos como texto. Teléfono cliente México +52 único; correo verificado antes de recuperación.
 
 ## 2. Catálogo y personalizaciones

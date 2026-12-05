@@ -468,6 +468,10 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     expect(noAccount.body).toEqual(valid.body);
     expect(noEmail.body).toEqual(valid.body);
     const { token } = await mailToken(alice.principal.userId);
+    const recoveryToken = await db.pinRecoveryToken.findFirstOrThrow({
+      where: { customerId: alice.principal.userId },
+    });
+    expect(recoveryToken.expiresAt.getTime() - time).toBe(15 * 60000);
     const result = await mutate(
       '/api/v1/auth/pin-recovery/confirm',
       { token, newPin: '0012' },
@@ -925,25 +929,24 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     ).toBe(400);
     expect((await request(app).get(base).set('Cookie', admin.cookie).send({})).status).toBe(400);
   });
-  it('reset presencial exige última compra asociada, audita sin NIP y fuerza cambio', async () => {
-    const sale = await db.sale.findFirstOrThrow({
-      where: { order: { customerId: alice.principal.userId } },
-      orderBy: [{ soldAt: 'desc' }, { id: 'desc' }],
-    });
-    const body = {
-      temporaryPin: '0073',
-      reason: 'Identidad presencial',
-      verificationSummary: 'Número, teléfono y última compra contrastados',
-      recentSaleId: sale.id.toString(),
-    };
+  it('reset presencial asigna el NIP confirmado, audita sin NIP y fuerza cambio', async () => {
+    const body = { newPin: '0073', confirmPin: '0073' };
     expect(
       (
         await mutate(`/api/v1/admin/customers/${alice.principal.userId}/pin-reset`, {
           ...body,
-          recentSaleId: '999999',
+          confirmPin: '0074',
         })
       ).status,
-    ).toBe(409);
+    ).toBe(400);
+    expect(
+      (
+        await mutate(`/api/v1/admin/customers/${alice.principal.userId}/pin-reset`, {
+          ...body,
+          temporaryPin: '0073',
+        })
+      ).status,
+    ).toBe(400);
     expect(
       (await mutate(`/api/v1/admin/customers/${alice.principal.userId}/pin-reset`, body)).status,
     ).toBe(204);
@@ -974,10 +977,25 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
       'customerNumber',
       'name',
       'phone',
+      'recoveryEmail',
+      'recoveryEmailVerifiedAt',
       'recentSale',
     ]);
     expect(response.body.data.recentSale.id).toBe(sale.id.toString());
-    expect(JSON.stringify(response.body)).not.toMatch(/pin|email|favorite/i);
+    expect(JSON.stringify(response.body)).not.toMatch(/pin|favorite/i);
+    const corrected = await mutate(
+      `/api/v1/admin/customers/${alice.principal.userId}`,
+      { email: 'alice.nuevo@example.test', reason: 'Alta de correo de recuperación' },
+      admin,
+      'patch',
+    );
+    expect(corrected.status).toBe(200);
+    expect(corrected.body.data.recoveryEmail).toBe('alice.nuevo@example.test');
+    expect(corrected.body.data.recoveryEmailVerifiedAt).not.toBeNull();
+    const refreshed = await request(app)
+      .get(`/api/v1/admin/customers/${alice.principal.userId}`)
+      .set('Cookie', admin.cookie);
+    expect(refreshed.body.data.recoveryEmail).toBe('alice.nuevo@example.test');
     for (const actor of [cashier, prep, alice])
       expect(
         (

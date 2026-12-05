@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { ApiError } from '../../../../shared/api/client';
+import { PosDialog } from '../../pos/PosDialog';
 import {
   correctAdminCustomer,
   formatAdminCustomerError,
@@ -24,14 +24,14 @@ export function AdminCustomersPage() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const [correcting, setCorrecting] = useState(false);
   const [correctionError, setCorrectionError] = useState<string | null>(null);
   const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
-  const [temporaryPin, setTemporaryPin] = useState('');
+  const [resetOpen, setResetOpen] = useState(false);
+  const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
-  const [resetReason, setResetReason] = useState('');
-  const [verification, setVerification] = useState('');
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetNotice, setResetNotice] = useState<string | null>(null);
@@ -44,13 +44,13 @@ export function AdminCustomersPage() {
     setCustomer(null);
     setName('');
     setPhone('');
+    setEmail('');
     setCorrectionReason('');
     setCorrectionError(null);
     setCorrectionNotice(null);
-    setTemporaryPin('');
+    setResetOpen(false);
+    setNewPin('');
     setConfirmPin('');
-    setResetReason('');
-    setVerification('');
     setResetError(null);
     setResetNotice(null);
   }
@@ -73,6 +73,7 @@ export function AdminCustomersPage() {
       setCustomer(detail);
       setName(detail.name);
       setPhone(detail.phone);
+      setEmail(detail.recoveryEmail ?? '');
     } catch (reason) {
       if (searchRequest.current === request) setSearchError(formatAdminCustomerError(reason));
     } finally {
@@ -90,19 +91,28 @@ export function AdminCustomersPage() {
     setCorrectionError(null);
     setCorrectionNotice(null);
     try {
+      const nextEmail = email.trim() === '' ? null : email.trim();
       const updated = await correctAdminCustomer(targetId, {
         ...(name.trim() !== customer.name ? { name } : {}),
         ...(phone.trim() !== customer.phone ? { phone } : {}),
+        ...(nextEmail !== customer.recoveryEmail ? { email: nextEmail } : {}),
         reason: correctionReason,
       });
       if (mutationRequest.current !== request || currentCustomerId.current !== targetId) return;
       setCustomer((current) =>
         current !== null && current.id === targetId
-          ? { ...current, name: updated.name, phone: updated.phone }
+          ? {
+              ...current,
+              name: updated.name,
+              phone: updated.phone,
+              recoveryEmail: updated.recoveryEmail,
+              recoveryEmailVerifiedAt: updated.recoveryEmailVerifiedAt,
+            }
           : current,
       );
       setName(updated.name);
       setPhone(updated.phone);
+      setEmail(updated.recoveryEmail ?? '');
       setCorrectionReason('');
       setCorrectionNotice('Datos del cliente corregidos y auditados.');
     } catch (reason) {
@@ -115,10 +125,10 @@ export function AdminCustomersPage() {
 
   async function resetPin(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (customer === null || resetting || customer.recentSale === null) return;
+    if (customer === null || resetting) return;
     setResetError(null);
     setResetNotice(null);
-    if (temporaryPin !== confirmPin) {
+    if (newPin !== confirmPin) {
       setResetError('La confirmación del NIP no coincide.');
       return;
     }
@@ -127,44 +137,25 @@ export function AdminCustomersPage() {
     mutationRequest.current = request;
     setResetting(true);
     try {
-      await resetAdminCustomerPin(targetId, {
-        temporaryPin,
-        reason: resetReason,
-        verificationSummary: verification,
-        recentSaleId: customer.recentSale.id,
-      });
+      await resetAdminCustomerPin(targetId, { newPin, confirmPin });
       if (mutationRequest.current !== request || currentCustomerId.current !== targetId) return;
-      setResetReason('');
-      setVerification('');
+      setResetOpen(false);
+      setNewPin('');
+      setConfirmPin('');
       setResetNotice('NIP restablecido. El cliente deberá cambiarlo al iniciar sesión.');
     } catch (reason) {
       if (mutationRequest.current !== request || currentCustomerId.current !== targetId) return;
-      if (reason instanceof ApiError && reason.status === 409) {
-        setResetError(
-          'La última venta pagada cambió o no coincide. Vuelve a consultar el cliente antes de reintentar.',
-        );
-        try {
-          const fresh = await getAdminCustomer(targetId);
-          if (mutationRequest.current === request && currentCustomerId.current === targetId) {
-            setCustomer(fresh);
-            setName(fresh.name);
-            setPhone(fresh.phone);
-          }
-        } catch {
-          // El mensaje de conflicto ya indica que debe repetirse la consulta.
-        }
-      } else {
-        setResetError(formatAdminCustomerError(reason));
-      }
+      setResetError(formatAdminCustomerError(reason));
     } finally {
       setResetting(false);
-      setTemporaryPin('');
-      setConfirmPin('');
     }
   }
 
   const correctionUnchanged =
-    customer !== null && name.trim() === customer.name && phone.trim() === customer.phone;
+    customer !== null &&
+    name.trim() === customer.name &&
+    phone.trim() === customer.phone &&
+    (email.trim() === '' ? null : email.trim()) === customer.recoveryEmail;
 
   return (
     <section className="admin-panel admin-customers" aria-labelledby="admin-customers-title">
@@ -174,8 +165,8 @@ export function AdminCustomersPage() {
           <h2 id="admin-customers-title">Clientes</h2>
         </div>
         <p className="admin-customers-help">
-          Busca por teléfono o número de cliente para corregir datos o restablecer el NIP. No se
-          muestran correo, favoritos ni historial personal.
+          Busca por teléfono o número de cliente para corregir datos, registrar su correo de
+          recuperación o asignar un nuevo NIP. No se muestran favoritos ni historial personal.
         </p>
       </header>
 
@@ -199,10 +190,30 @@ export function AdminCustomersPage() {
       {customer !== null && (
         <>
           <section className="admin-customers-card" aria-labelledby="admin-customers-result-title">
-            <h3 id="admin-customers-result-title">Cliente {customer.customerNumber}</h3>
+            <div className="admin-customers-card-header">
+              <h3 id="admin-customers-result-title">Cliente {customer.customerNumber}</h3>
+              <button type="button" disabled={correcting || resetting} onClick={() => { setResetError(null); setResetNotice(null); setResetOpen(true); }}>
+                Restablecer NIP
+              </button>
+            </div>
             <dl>
               <div><dt>Nombre</dt><dd>{customer.name}</dd></div>
               <div><dt>Teléfono</dt><dd>{customer.phone}</dd></div>
+              <div>
+                <dt>Correo de recuperación</dt>
+                <dd>
+                  {customer.recoveryEmail === null ? (
+                    <span className="admin-customers-muted">Sin correo registrado</span>
+                  ) : (
+                    <span className="admin-customers-email">
+                      {customer.recoveryEmail}
+                      <span className={`admin-customers-badge${customer.recoveryEmailVerifiedAt === null ? ' admin-customers-badge-pending' : ''}`}>
+                        {customer.recoveryEmailVerifiedAt === null ? 'Sin verificar' : 'Verificado'}
+                      </span>
+                    </span>
+                  )}
+                </dd>
+              </div>
               <div>
                 <dt>Última venta pagada</dt>
                 <dd>
@@ -212,6 +223,7 @@ export function AdminCustomersPage() {
                 </dd>
               </div>
             </dl>
+            {resetNotice !== null && <p className="admin-customers-notice" role="status">{resetNotice}</p>}
           </section>
 
           <form className="admin-customers-form" onSubmit={correct} aria-labelledby="admin-customers-correct-title">
@@ -235,6 +247,20 @@ export function AdminCustomersPage() {
                 onChange={(event) => setPhone(event.target.value)}
               />
             </label>
+            <label htmlFor="admin-customer-email">Correo de recuperación</label>
+            <input
+              id="admin-customer-email"
+              type="email"
+              value={email}
+              maxLength={254}
+              autoComplete="off"
+              aria-describedby="admin-customer-email-hint"
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <span id="admin-customer-email-hint" className="field-hint admin-customers-hint">
+              Opcional. Al guardarlo queda verificado y el cliente podrá recibir el enlace de
+              recuperación de NIP.
+            </span>
             <label>
               Motivo de la corrección
               <textarea
@@ -251,33 +277,37 @@ export function AdminCustomersPage() {
             {correctionError !== null && <p role="alert">{correctionError}</p>}
             {correctionNotice !== null && <p role="status">{correctionNotice}</p>}
           </form>
+        </>
+      )}
 
-          <form className="admin-customers-form" onSubmit={resetPin} aria-labelledby="admin-customers-reset-title">
-            <h3 id="admin-customers-reset-title">Restablecer NIP presencial</h3>
-            <p className="admin-customers-note">
-              Confirma la identidad y la última venta mostrada. El NIP temporal no se muestra, no se
-              guarda y obliga al cliente a cambiarlo al iniciar sesión.
-            </p>
-            {customer.recentSale === null && (
-              <p role="status">No hay una venta pagada reciente para verificar el reset.</p>
-            )}
+      {customer !== null && resetOpen && (
+        <PosDialog
+          titleId="admin-customer-reset-title"
+          title={`Restablecer NIP de ${customer.name}`}
+          description={`Cliente ${customer.customerNumber}. Asigna el NIP nuevo que entregarás presencialmente; deberá cambiarlo al iniciar sesión.`}
+          className="admin-customer-reset-dialog"
+          onClose={() => { if (!resetting) setResetOpen(false); }}
+          hideClose={resetting}
+          dismissible={!resetting}
+        >
+          <form className="admin-customers-form" onSubmit={resetPin}>
             <label>
-              NIP temporal
+              Nuevo NIP
               <input
                 type="password"
-                value={temporaryPin}
+                value={newPin}
                 maxLength={4}
                 minLength={4}
                 pattern="[0-9]{4}"
                 inputMode="numeric"
                 autoComplete="new-password"
                 required
-                disabled={customer.recentSale === null}
-                onChange={(event) => setTemporaryPin(event.target.value)}
+                autoFocus
+                onChange={(event) => setNewPin(event.target.value)}
               />
             </label>
             <label>
-              Confirmar NIP temporal
+              Confirma el nuevo NIP
               <input
                 type="password"
                 value={confirmPin}
@@ -287,42 +317,23 @@ export function AdminCustomersPage() {
                 inputMode="numeric"
                 autoComplete="new-password"
                 required
-                disabled={customer.recentSale === null}
                 onChange={(event) => setConfirmPin(event.target.value)}
               />
             </label>
-            <label>
-              Verificación presencial
-              <textarea
-                value={verification}
-                maxLength={500}
-                required
-                rows={2}
-                disabled={customer.recentSale === null}
-                onChange={(event) => setVerification(event.target.value)}
-              />
-            </label>
-            <label>
-              Motivo del reset
-              <textarea
-                value={resetReason}
-                maxLength={500}
-                required
-                rows={2}
-                disabled={customer.recentSale === null}
-                onChange={(event) => setResetReason(event.target.value)}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={resetting || correcting || customer.recentSale === null}
-            >
-              {resetting ? 'Restableciendo…' : 'Restablecer NIP'}
-            </button>
+            <p className="field-hint admin-customers-hint">
+              Cuatro dígitos. No se muestra de nuevo después de cerrar esta ventana.
+            </p>
             {resetError !== null && <p role="alert">{resetError}</p>}
-            {resetNotice !== null && <p role="status">{resetNotice}</p>}
+            <div className="admin-customer-reset-actions">
+              <button type="button" className="secondary-button" disabled={resetting} onClick={() => setResetOpen(false)}>
+                Cancelar
+              </button>
+              <button type="submit" disabled={resetting}>
+                {resetting ? 'Restableciendo…' : 'Restablecer NIP'}
+              </button>
+            </div>
           </form>
-        </>
+        </PosDialog>
       )}
     </section>
   );

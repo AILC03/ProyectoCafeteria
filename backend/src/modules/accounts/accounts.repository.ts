@@ -2,6 +2,11 @@ import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import { withTransaction } from '../../shared/database/transaction.js';
 import type { Position } from '../../shared/http/pagination.js';
 export const customerFields = { id: true, customerNumber: true, name: true, phone: true } as const;
+export const adminCustomerFields = {
+  ...customerFields,
+  recoveryEmail: true,
+  recoveryEmailVerifiedAt: true,
+} as const;
 export const staffFields = {
   id: true,
   name: true,

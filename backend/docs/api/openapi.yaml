@@ -8509,10 +8509,10 @@ paths:
       tags:
         - FIN-01
       summary: correctCustomer
-      description:
-        Solo ADMINISTRADOR; al menos name o phone. Auditoría y unicidad, no modifica compras.
-        Cambio de teléfono revoca sesiones. Entradas estrictas; rechaza campos y query extra.
-        Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
+      description: Solo ADMINISTRADOR; al menos name, phone o email. El correo queda verificado al
+        registrarlo presencialmente y habilita la recuperación de NIP. Auditoría y unicidad, no
+        modifica compras. Cambio de teléfono revoca sesiones. Entradas estrictas; rechaza campos y
+        query extra. Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
       operationId: correctCustomer
       security:
         - accessCookie: []
@@ -8534,6 +8534,12 @@ paths:
               properties:
                 name: *a32
                 phone: *a33
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                  nullable: true
+                  description: Correo de recuperación; al registrarlo queda verificado.
                 reason: *a68
               required:
                 - reason
@@ -8546,7 +8552,8 @@ paths:
                 type: object
                 additionalProperties: false
                 properties:
-                  data: *a69
+                  data:
+                    $ref: '#/components/schemas/AdminCustomerSummary'
                 required:
                   - data
         '400':
@@ -8603,10 +8610,10 @@ paths:
         - FIN-01
       summary: resetCustomerPin
       description:
-        Solo ADMINISTRADOR. Verificar identidad presencialmente y proporcionar una venta pagada
-        reciente asociada. NIP temporal introducido por administrador, no devuelto ni auditado.
-        Revoca sesiones, activa must_change_pin. Entradas estrictas; rechaza campos y query extra.
-        Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
+        Solo ADMINISTRADOR. Asigna presencialmente un nuevo NIP confirmado por el administrador;
+        no usa NIP temporal. Revoca sesiones, activa must_change_pin y audita sin guardar el NIP.
+        Entradas estrictas; rechaza campos y query extra. Respuestas privadas no-store. Origin
+        exacto y X-CSRF-Token obligatorios.
       operationId: resetCustomerPin
       security:
         - accessCookie: []
@@ -8626,15 +8633,11 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                temporaryPin: *a70
-                reason: *a68
-                verificationSummary: *a68
-                recentSaleId: *a59
+                newPin: *a70
+                confirmPin: *a70
               required:
-                - temporaryPin
-                - reason
-                - verificationSummary
-                - recentSaleId
+                - newPin
+                - confirmPin
       responses:
         '204':
           description: Operación completada sin cuerpo
@@ -8866,6 +8869,7 @@ paths:
       summary: requestPinRecovery
       description:
         Respuesta genérica incluso si no existe, está inactivo o no tiene correo verificado.
+        Si el correo está verificado, envía un enlace de un uso que vence en 15 minutos.
         Rate limit persistente por IP/cuenta. No devuelve token. Entradas estrictas; rechaza campos
         y query extra. Respuestas privadas no-store. Origin exacto y X-CSRF-Token obligatorios.
       operationId: requestPinRecovery
@@ -8958,7 +8962,7 @@ paths:
         - FIN-01
       summary: confirmPinRecovery
       description:
-        Token de uso único 30 minutos; Argon2id, revoca sesiones y tokens anteriores. No inicia
+        Token de uso único 15 minutos; Argon2id, revoca sesiones y tokens anteriores. No inicia
         sesión. Entradas estrictas; rechaza campos y query extra. Respuestas privadas no-store.
         Origin exacto y X-CSRF-Token obligatorios.
       operationId: confirmPinRecovery
@@ -12068,6 +12072,36 @@ components:
                 type: string
                 pattern: ^[1-9][0-9]{0,18}$
                 nullable: true
+    AdminCustomerSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a26
+        customerNumber:
+          type: string
+          pattern: ^C[0-9]{1,19}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^\+52[0-9]{10}$
+        recoveryEmail:
+          type: string
+          format: email
+          nullable: true
+        recoveryEmailVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - customerNumber
+        - name
+        - phone
+        - recoveryEmail
+        - recoveryEmailVerifiedAt
     AdminCustomerDetail:
       type: object
       additionalProperties: false
@@ -12083,6 +12117,14 @@ components:
         phone:
           type: string
           pattern: ^\+52[0-9]{10}$
+        recoveryEmail:
+          type: string
+          format: email
+          nullable: true
+        recoveryEmailVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
         recentSale:
           type: object
           nullable: true
@@ -12102,6 +12144,8 @@ components:
         - customerNumber
         - name
         - phone
+        - recoveryEmail
+        - recoveryEmailVerifiedAt
         - recentSale
     CustomerProfile:
       type: object

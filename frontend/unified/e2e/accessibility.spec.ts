@@ -32,6 +32,8 @@ const adminCustomer = { id: '10', name: 'Ana', customerNumber: 'C000010' };
 const adminCustomerDetail = {
   ...adminCustomer,
   phone: '+526641234567',
+  recoveryEmail: null,
+  recoveryEmailVerifiedAt: null,
   recentSale: { id: '9', saleNumber: 'V000009', soldAt: '2026-11-27T18:00:00.000Z' },
 };
 const adminOrder = {
