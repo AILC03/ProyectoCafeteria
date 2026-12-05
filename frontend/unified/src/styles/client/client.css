@@ -188,6 +188,11 @@
   padding: 1.15rem;
 }
 
+.client-layout .client-auth > .auth-card {
+  width: min(100%, 34rem);
+  margin: 0 auto;
+}
+
 .client-layout .client-auth .auth-card h2,
 .client-layout .client-dialog-header h2 {
   color: var(--ink);
@@ -244,14 +249,23 @@
   font-size: 1.15rem;
 }
 
-.client-layout .client-auth button:not(.secondary-button),
-.client-layout .client-auth .auth-actions a {
+.client-layout .client-auth button:not(.secondary-button) {
   min-height: 44px;
   border: 1px solid var(--signal-strong);
   border-radius: var(--radius-sm);
   background: var(--signal-strong);
   color: var(--signal-ink);
   font-weight: 800;
+}
+
+.client-layout .client-auth .auth-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bar);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
 }
 
 .client-layout .client-auth button.secondary-button {
