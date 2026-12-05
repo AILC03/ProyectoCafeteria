@@ -13,7 +13,6 @@ export function AvailabilityPage() {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
-  const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const request = useRef(0);
@@ -44,13 +43,11 @@ export function AvailabilityPage() {
     pending.current.add(product.id);
     const next = !product.isAvailable;
     setBusy((previous) => ({ ...previous, [product.id]: true }));
-    setNotice(null);
     setActionError(null);
     try {
       // Local state changes only after the API's verified response, never optimistically.
       const updated = await setProductAvailability(product.id, next);
       setProducts((previous) => previous.map((item) => item.id === updated.id ? updated : item));
-      setNotice(`${updated.name}: ${updated.isAvailable ? 'disponible' : 'agotado'}.`);
     } catch (reason) {
       setActionError(formatAvailabilityError(reason));
     } finally {
@@ -64,10 +61,9 @@ export function AvailabilityPage() {
     <section className="terminal-availability" aria-labelledby="availability-title">
       <header className="availability-page-header"><div><h1 id="availability-title" tabIndex={-1}>Disponibilidad de productos</h1>
         <p>Cambios permitidos para caja y administración. El catálogo de la API es la fuente de verdad.</p></div>
-        <button type="button" className="secondary-button" disabled={loading || pending.current.size > 0} onClick={() => { setNotice(null); setActionError(null); setRefresh((value) => value + 1); }}>Actualizar productos</button>
+        <button type="button" className="secondary-button" disabled={loading || pending.current.size > 0} onClick={() => {setActionError(null); setRefresh((value) => value + 1); }}>Actualizar productos</button>
       </header>
       <div className="kitchen-feedback" ref={feedback} tabIndex={-1}>
-        {notice !== null && <p role="status">{notice}</p>}
         {actionError !== null && <p role="alert">{actionError}</p>}
       </div>
       {error !== null && <p role="alert">{error}</p>}
