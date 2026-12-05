@@ -1,0 +1,343 @@
+/* SPEC-FE-REDESIGN-001 — RD-05B: módulos administrativos de catálogo y equipo. */
+.terminal-layout .admin-products-space,
+.terminal-layout .admin-categories-space {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.terminal-layout .admin-products-space > h2,
+.terminal-layout .admin-categories-space > h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .admin-panel {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.terminal-layout .admin-panel > h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .admin-panel > p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.terminal-layout .admin-panel > [role='alert'],
+.terminal-layout .admin-panel > [role='status'] {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .admin-panel > [role='alert'] {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .admin-panel > button:not(.secondary-button),
+.terminal-layout .admin-add-product {
+  width: fit-content;
+  min-height: 42px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-add-product {
+  border-color: var(--signal-strong);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+}
+
+.terminal-layout .admin-inline {
+  gap: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.terminal-layout .admin-inline input[type='checkbox'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--ink);
+}
+
+.terminal-layout .admin-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.terminal-layout .admin-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+  padding: 0.65rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.terminal-layout .admin-list li strong {
+  flex: 1 1 10rem;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.terminal-layout .admin-list li > span {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-layout .admin-list li > button {
+  min-height: 34px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-list li > button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--canvas);
+}
+
+.terminal-layout .admin-list li > button:disabled {
+  color: #8c948e;
+  opacity: 1;
+}
+
+.terminal-layout .admin-no-image,
+.terminal-layout .admin-product-state,
+.terminal-layout .admin-employee-role,
+.terminal-layout .admin-employee-state,
+.terminal-layout .admin-option-group-label {
+  padding: 0.18rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.terminal-layout .admin-product-state:not(.admin-product-state-soldout),
+.terminal-layout .admin-employee-state:not(.admin-employee-state-inactive) {
+  border-color: #86b99a;
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+.terminal-layout .admin-product-state-soldout,
+.terminal-layout .admin-employee-state-inactive {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .admin-form {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 40rem;
+  margin-top: 0.4rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--line);
+}
+
+.terminal-layout .admin-form label,
+.terminal-layout .admin-panel form label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-form input,
+.terminal-layout .admin-form select,
+.terminal-layout .admin-form textarea,
+.terminal-layout .admin-panel form input,
+.terminal-layout .admin-panel form select,
+.terminal-layout .admin-panel form textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.terminal-layout .admin-form input:focus-visible,
+.terminal-layout .admin-form select:focus-visible,
+.terminal-layout .admin-form textarea:focus-visible,
+.terminal-layout .admin-panel form input:focus-visible,
+.terminal-layout .admin-panel form select:focus-visible,
+.terminal-layout .admin-panel form textarea:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.terminal-layout .admin-form button[type='submit'],
+.terminal-layout .admin-panel form button[type='submit'] {
+  width: fit-content;
+  min-height: 42px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.terminal-layout .admin-form button:not([type='submit']) {
+  width: fit-content;
+  min-height: 42px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.terminal-layout .admin-form label:has(> input[type='checkbox']) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.terminal-layout .admin-form input[type='checkbox'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  accent-color: var(--ink);
+}
+
+.terminal-layout .admin-collection .kitchen-pagination {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.terminal-layout .admin-collection .kitchen-pagination button {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-collection .kitchen-pagination button:disabled {
+  background: var(--canvas);
+  color: #8c948e;
+  opacity: 1;
+}
+
+.terminal-layout .admin-collection .kitchen-pagination span {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+/* Diálogos de opciones/configuración: portaled fuera del shell. */
+.admin-options-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(48rem, calc(100vw - 2rem));
+  max-width: 48rem;
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.admin-options-dialog-content {
+  display: grid;
+  gap: 0.8rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.admin-options-dialog h2 {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.admin-options-dialog .admin-options-group,
+.admin-options-dialog fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.admin-options-dialog .admin-options-group legend,
+.admin-options-dialog legend {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.admin-options-dialog button:not(.secondary-button) {
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.admin-options-dialog button.secondary-button {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
