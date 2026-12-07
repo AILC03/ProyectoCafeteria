@@ -9,6 +9,7 @@ import {
   buildRankingReportCsv,
   buildSalesCsv,
   buildSalesReportCsv,
+  buildSalesReportPdf,
   buildSeriesCsv,
   buildSeriesReportCsv,
 } from '../src/modules/sales/sales.export.js';
@@ -55,6 +56,7 @@ function sale(overrides: Partial<SalesExportRow> = {}): SalesExportRow {
     totalCents: '4000',
     unitsSold: '2',
     lineCount: '2',
+    ticketItems: '2 × Café Americano; 1 × Moka',
     ...overrides,
   };
 }
@@ -489,9 +491,39 @@ describe('CSV-REPORT-01: cabecera legible y reporte', () => {
     );
     expect(body).toContain('#summary,Ventas registradas,$85.00');
     expect(body).toContain('#data');
-    expect(body).toContain('#,Venta,Orden,Fecha local,Método,Estado,Importe (MXN),Unidades,Líneas');
+    expect(body).toContain('Venta,Orden,Fecha,Método,Importe,Ticket');
     expect(body.at(-1)).toContain('V000002');
     expect(body.at(-1)).toContain('$45.00');
+    expect(body.at(-1)).toContain('2 × Café Americano; 1 × Moka');
+  });
+
+  it('ventas: PDF con la misma tabla incluye artículos y es un documento verificable', () => {
+    const file = buildSalesReportPdf(period, undefined, generatedAt, {
+      rows: [sale(), sale({ saleId: '2', saleNumber: 'V000002', totalCents: '4500' })],
+      totals: { totalCents: 8500n, unitsSold: 3n, lineCount: 3n },
+    });
+    const body = file.body.toString('latin1');
+    expect(file.filename).toContain('reporte-ventas');
+    expect(file.filename).toMatch(/\.pdf$/);
+    expect(body.startsWith('%PDF-1.4')).toBe(true);
+    expect(body.endsWith('%%EOF\n')).toBe(true);
+    expect(body).toContain('Reporte de ventas');
+    expect(body).toContain('Venta');
+    expect(body).toContain('Ticket');
+    expect(body).toContain('V000002');
+    expect(body).toContain('Café Americano');
+    // La tabla de referencias debe apuntar a objetos existentes: Kids→Page,
+    // Page→Font y Page→Contents. Un desfase de IDs deja el PDF ilegible.
+    const kids = /\/Kids \[(\d+) 0 R\]/.exec(body);
+    expect(kids).not.toBeNull();
+    const pageObject = new RegExp(`(?:^|\\n)${kids![1]} 0 obj\\n([\\s\\S]*?)\\nendobj`).exec(body);
+    expect(pageObject?.[1]).toContain('/Type /Page');
+    const font = /\/F1 (\d+) 0 R/.exec(pageObject![1]!);
+    expect(font).not.toBeNull();
+    expect(body).toContain(
+      `${font![1]} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica`,
+    );
+    expect(pageObject![1]).toMatch(/\/Contents \d+ 0 R/);
   });
 
   it('serie, ranking, sin movimiento y categorías generan su reporte legible', () => {

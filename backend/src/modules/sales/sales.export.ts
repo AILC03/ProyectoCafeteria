@@ -10,6 +10,7 @@ import {
   type XlsxChartSpec,
   type XlsxRow,
 } from '../../shared/http/xlsx.js';
+import { serializePdfReport } from '../../shared/http/pdf.js';
 import {
   CATEGORY_EXPORT_MAX_ROWS,
   NO_MOVEMENT_EXPORT_MAX_ROWS,
@@ -254,14 +255,6 @@ function methodLabelEs(method?: Method): string {
   if (method === 'CASH') return 'Efectivo';
   if (method === 'STRIPE') return 'Tarjeta (Stripe)';
   return 'Todos';
-}
-
-function statusLabelEs(status: string): string {
-  if (status === 'PENDIENTE_PAGO') return 'Pendiente de pago';
-  if (status === 'EN_PREPARACION') return 'En preparación';
-  if (status === 'LISTO') return 'Listo';
-  if (status === 'EXPIRADA') return 'Expirada';
-  return status;
 }
 
 function nameSourceLabel(source: string): string {
@@ -627,20 +620,27 @@ export function buildCategoryCsv(
   };
 }
 
+function reportFilename(
+  name: string,
+  period: Period,
+  method: Method | undefined,
+  extension: 'csv' | 'pdf',
+): string {
+  return `${[
+    'reporte',
+    name,
+    compactInstant(period.from),
+    compactInstant(period.to),
+    filenameMethod(method),
+  ].join('-')}.${extension}`;
+}
+
 function reportRequest(
   name: string,
   period: Period,
   method: Method | undefined,
 ): Pick<CsvExport, 'filename'> {
-  return {
-    filename: filename([
-      'reporte',
-      name,
-      compactInstant(period.from),
-      compactInstant(period.to),
-      filenameMethod(method),
-    ]),
-  };
+  return { filename: reportFilename(name, period, method, 'csv') };
 }
 
 export function buildSalesReportCsv(
@@ -664,16 +664,13 @@ export function buildSalesReportCsv(
     ['Unidades vendidas', data.totals.unitsSold.toString()],
     ['Líneas de venta', data.totals.lineCount.toString()],
   ];
-  const rows = data.rows.map((row, index) => [
-    String(index + 1),
+  const rows = data.rows.map((row) => [
     text(row.saleNumber),
-    row.orderId,
+    text(`#${row.orderId}`),
     formatLocalDateTime(row.soldAtUtc),
     methodLabelEs(row.method === 'CASH' || row.method === 'STRIPE' ? row.method : undefined),
-    statusLabelEs(row.orderStatus),
     formatCentsReport(row.totalCents),
-    row.unitsSold,
-    row.lineCount,
+    text(row.ticketItems),
   ]);
   return {
     ...reportRequest('ventas', period, method),
@@ -681,19 +678,47 @@ export function buildSalesReportCsv(
       'Reporte de ventas',
       metadata,
       summary,
-      [
-        '#',
-        'Venta',
-        'Orden',
-        'Fecha local',
-        'Método',
-        'Estado',
-        'Importe (MXN)',
-        'Unidades',
-        'Líneas',
-      ],
+      ['Venta', 'Orden', 'Fecha', 'Método', 'Importe', 'Ticket'],
       rows,
     ),
+  };
+}
+
+/** Misma tabla que el reporte CSV, en PDF paginado y legible. */
+export function buildSalesReportPdf(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  data: SalesExportData,
+): CsvExport {
+  const metadata = [
+    `Periodo: ${formatLocalDateTime(period.from)} – ${formatLocalDateTime(period.to)} (${TIME_ZONE})`,
+    `Método de pago: ${methodLabelEs(method)}`,
+    `Generado: ${formatLocalDateTime(generatedAt)}`,
+  ];
+  const summary = [
+    `Ventas registradas: ${formatCentsReport(data.totals.totalCents.toString())}`,
+    `Tickets: ${data.rows.length}`,
+    `Unidades vendidas: ${data.totals.unitsSold.toString()}`,
+    `Líneas de venta: ${data.totals.lineCount.toString()}`,
+  ];
+  const rows = data.rows.map((row) => [
+    row.saleNumber,
+    `#${row.orderId}`,
+    formatLocalDateTime(row.soldAtUtc),
+    methodLabelEs(row.method === 'CASH' || row.method === 'STRIPE' ? row.method : undefined),
+    formatCentsReport(row.totalCents),
+    row.ticketItems.length > 0 ? row.ticketItems : 'Sin artículos',
+  ]);
+  return {
+    filename: reportFilename('ventas', period, method, 'pdf'),
+    body: serializePdfReport({
+      title: 'Reporte de ventas',
+      metadata,
+      summary,
+      headers: ['Venta', 'Orden', 'Fecha', 'Método', 'Importe', 'Ticket'],
+      rows,
+    }),
   };
 }
 

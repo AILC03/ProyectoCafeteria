@@ -10,6 +10,7 @@ import {
   buildRankingReportCsv,
   buildSalesCsv,
   buildSalesReportCsv,
+  buildSalesReportPdf,
   buildSeriesCsv,
   buildSeriesReportCsv,
   buildSeriesXlsx,
@@ -586,6 +587,17 @@ export class SalesService {
   async salesReportCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
     const data = await this.loadSalesExportData(actor, input);
     return buildSalesReportCsv(
+      { from: data.from, to: data.to },
+      input.method,
+      this.now().toISOString(),
+      { rows: data.rows, totals: data.totals },
+    );
+  }
+
+  /** Misma tabla del reporte legible, descargable como PDF paginado. */
+  async salesReportPdf(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+    const data = await this.loadSalesExportData(actor, input);
+    return buildSalesReportPdf(
       { from: data.from, to: data.to },
       input.method,
       this.now().toISOString(),

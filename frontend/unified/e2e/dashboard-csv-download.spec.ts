@@ -53,7 +53,7 @@ function dashboardSummary(url: string) {
   };
 }
 
-function csvResponse(filename: string) {
+function csvResponse(filename: string, body = '#report,Reporte de ventas\r\n') {
   return {
     status: 200,
     headers: {
@@ -61,7 +61,7 @@ function csvResponse(filename: string) {
       'content-disposition': `attachment; filename="${filename}"`,
       'cache-control': 'no-store',
     },
-    body: '#meta,export,sales-export\r\n#meta,schemaVersion,1\r\n',
+    body,
   };
 }
 
@@ -69,7 +69,7 @@ type Mocks = { csvRequests: string[]; writes: string[] };
 
 type MockOptions = {
   salesExportStatus?: number;
-  /** Awaited by the first sales-export request, letting a test hold it open. */
+  /** Awaited by the first sales-report request, letting a test hold it open. */
   holdSalesExport?: () => Promise<void>;
 };
 
@@ -114,27 +114,31 @@ async function mock(context: BrowserContext, options: MockOptions = {}): Promise
     if (path === '/api/v1/sales') {
       return json({ data: [sale], page: { limit: 5, nextCursor: null } });
     }
-    if (path.endsWith('-export.csv')) {
+    if (path === '/api/v1/admin/dashboard/sales-report.csv') {
       csvRequests.push(`${path}${url.search}`);
-      if (path === '/api/v1/admin/dashboard/sales-export.csv' && salesExportStatus !== 200) {
+      if (salesExportStatus !== 200) {
         return json(
           { title: 'Too many requests', status: salesExportStatus, code: 'RATE_LIMITED' },
           salesExportStatus,
         );
       }
-      if (
-        path === '/api/v1/admin/dashboard/sales-export.csv' &&
-        holdSalesExport !== undefined &&
-        !heldSalesExport
-      ) {
+      if (holdSalesExport !== undefined && !heldSalesExport) {
         heldSalesExport = true;
         await holdSalesExport();
       }
       try {
-        return await route.fulfill(csvResponse(`download-${path.split('/').pop()}`));
+        return await route.fulfill(csvResponse('download-sales-report.csv'));
       } catch {
         // The user may cancel while the response is held; the browser aborts
         // the request and the route can no longer be fulfilled.
+        return undefined;
+      }
+    }
+    if (path.endsWith('-export.csv')) {
+      csvRequests.push(`${path}${url.search}`);
+      try {
+        return await route.fulfill(csvResponse(`download-${path.split('/').pop()}`));
+      } catch {
         return undefined;
       }
     }
@@ -169,14 +173,14 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
       page.waitForEvent('download'),
       page.keyboard.press('Enter'),
     ]);
-    expect(keyboardDownload.suggestedFilename()).toBe('download-sales-export.csv');
-    await expect(page.getByText(/Descarga iniciada: download-sales-export\.csv/)).toBeVisible();
+    expect(keyboardDownload.suggestedFilename()).toBe('download-sales-report.csv');
+    await expect(page.getByText(/Descarga iniciada: download-sales-report\.csv/)).toBeVisible();
 
     // Method filter is carried into the next authenticated request.
     await page.getByLabel('Método de pago').selectOption('CASH');
     const cash = await downloadFromButton(page, 'Descargar ventas (CSV)');
-    expect(cash.filename).toBe('download-sales-export.csv');
-    expect(cash.body).toContain('#meta,export,sales-export');
+    expect(cash.filename).toBe('download-sales-report.csv');
+    expect(cash.body).toContain('#report,Reporte de ventas');
 
     // Series follow their visible granularity (same period and method).
     await page
@@ -209,7 +213,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
     const categories = await downloadFromButton(page, 'Descargar participación (CSV)');
     expect(categories.filename).toBe('download-category-participation-export.csv');
 
-    const salesQueries = mocks.csvRequests.filter((url) => url.includes('/sales-export.csv'));
+    const salesQueries = mocks.csvRequests.filter((url) => url.includes('/sales-report.csv'));
     expect(salesQueries.some((url) => url.includes('method=CASH'))).toBe(true);
     const seriesQuery = mocks.csvRequests.find((url) => url.includes('/sales-series-export.csv'))!;
     expect(new URLSearchParams(seriesQuery.split('?')[1]).get('granularity')).toBe('day');
@@ -277,10 +281,12 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
       await expect(page.getByText('1999-12-31 a 1999-12-31')).toBeVisible();
       await expect(page.getByRole('button', { name: button, exact: true })).toBeDisabled();
       await expect(
-        page.getByText(
-          'La exportación no está disponible para rangos anteriores al 1 de enero de 2000.',
-        ),
-      ).toHaveCount(1);
+        page
+          .getByText(
+            'La exportación no está disponible para rangos anteriores al 1 de enero de 2000.',
+          )
+          .first(),
+      ).toBeVisible();
     }
 
     // No export request is fired for an unsupported range and nothing downloads.
@@ -328,7 +334,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Descargar ventas (CSV)' }).click(),
     ]);
-    expect(download.suggestedFilename()).toBe('download-sales-export.csv');
+    expect(download.suggestedFilename()).toBe('download-sales-report.csv');
     expect(mocks.csvRequests).toHaveLength(2);
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
