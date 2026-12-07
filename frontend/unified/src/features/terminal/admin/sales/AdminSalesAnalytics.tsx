@@ -16,8 +16,8 @@ import {
 import { formatSeriesCount } from '../analytics/seriesCount';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
 import {
-  buildSeriesCsvRequest,
   buildSeriesReportCsvRequest,
+  buildSeriesReportPdfRequest,
   buildSeriesXlsxRequest,
   canExportRange,
 } from '../downloads/csvDownload';
@@ -129,11 +129,11 @@ export function AdminSalesAnalytics({
   const current = state.key === key ? state : { key, data: null, error: null, loading: true };
   const series = current.data;
   const config = METRICS[metric];
-  const csvRequest = canExportRange(from, to)
-    ? buildSeriesCsvRequest({ from, to, granularity: activeGranularity, method })
-    : null;
   const reportCsvRequest = canExportRange(from, to)
     ? buildSeriesReportCsvRequest({ from, to, granularity: activeGranularity, method })
+    : null;
+  const reportPdfRequest = canExportRange(from, to)
+    ? buildSeriesReportPdfRequest({ from, to, granularity: activeGranularity, method })
     : null;
   const xlsxRequest = canExportRange(from, to)
     ? buildSeriesXlsxRequest({ from, to, granularity: activeGranularity, method })
@@ -212,19 +212,17 @@ export function AdminSalesAnalytics({
           </button>
         </fieldset>
         <CsvDownloadButton
-          request={csvRequest}
-          buttonLabel="Descargar serie (CSV)"
-          panelLabel="la serie del periodo"
+          request={reportCsvRequest}
+          buttonLabel="Descargar reporte (CSV)"
+          panelLabel="el reporte de la serie"
           formatError={formatSalesSeriesError}
         />
-        {reportCsvRequest !== null && (
-          <CsvDownloadButton
-            request={reportCsvRequest}
-            buttonLabel="Reporte de serie (CSV)"
-            panelLabel="el reporte de la serie"
-            formatError={formatSalesSeriesError}
-          />
-        )}
+        <CsvDownloadButton
+          request={reportPdfRequest}
+          buttonLabel="Descargar reporte (PDF)"
+          panelLabel="el reporte de la serie en PDF"
+          formatError={formatSalesSeriesError}
+        />
         <CsvDownloadButton
           request={xlsxRequest}
           buttonLabel="Descargar reporte (Excel)"

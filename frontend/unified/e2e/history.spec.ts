@@ -155,8 +155,8 @@ test.describe('TASK-17 operational history', () => {
     await page.getByLabel('Por página').selectOption('10');
     await page.getByRole('button', { name: 'Aplicar filtros' }).click();
     await expect.poll(() => api.queries.some((query) => query.pathname.endsWith('/sales')
-      && query.searchParams.get('from') === '2026-01-01T00:00:00.000Z'
-      && query.searchParams.get('to') === '2026-01-03T00:00:00.000Z'
+      && query.searchParams.get('from') === '2026-01-01T08:00:00.000Z'
+      && query.searchParams.get('to') === '2026-01-03T08:00:00.000Z'
       && query.searchParams.get('method') === 'STRIPE'
       && query.searchParams.get('limit') === '10')).toBe(true);
     const summaryQuery = api.queries.filter((query) => query.pathname.endsWith('/summary')).at(-1);

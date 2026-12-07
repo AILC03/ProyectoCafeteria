@@ -10032,8 +10032,10 @@ paths:
       operationId: exportAdministrativeSalesReportCsv
       description: >-
         Reporte CSV legible de ventas. Mismos filtros, permisos, límites y datos que
-        sales-export.csv; añade título, metadatos legibles, resumen y detalle en español.
-        No sustituye el CSV técnico.
+        sales-export.csv; añade título, metadatos legibles, resumen y una tabla en español
+        con las columnas Venta, Orden, Fecha, Método, Importe y Ticket. La columna Ticket
+        enumera los artículos de la orden con cantidad, nombre y opciones. No sustituye el
+        CSV técnico.
       security:
         - accessCookie: []
         - productionAccessCookie: []
@@ -10078,8 +10080,74 @@ paths:
                 #meta,title,Reporte de ventas
                 #summary,Ventas registradas,$85.00
                 #data
-                #,Venta,Orden,Fecha local,Método,Estado,Importe (MXN),Unidades,Líneas
-                1,V000001,101,2026-11-24 08:00,Efectivo,Listo,$40.00,2,2
+                Venta,Orden,Fecha,Método,Importe,Ticket
+                V000001,#101,2026-11-24 08:00,Efectivo,$40.00,2 × Americano; 1 × Moka (Almendra)
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+        '503':
+          $ref: '#/components/responses/DashboardCsvUnavailable'
+  /api/v1/admin/dashboard/sales-report.pdf:
+    get:
+      x-contract-status: approved-2026-12-06
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeSalesReportPdf
+      operationId: exportAdministrativeSalesReportPdf
+      description: >-
+        Reporte PDF paginado de ventas. Solo ADMINISTRADOR con sesión vigente. Usa los
+        mismos filtros, permisos, límites y datos que sales-report.csv: tabla Venta, Orden,
+        Fecha, Método, Importe y Ticket, donde Ticket enumera los artículos de la orden.
+        Respuesta binaria completa: nunca se envían encabezados con un archivo parcial.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Documento PDF completo con título, resumen y tabla paginada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+            Referrer-Policy:
+              schema:
+                type: string
+                enum: [no-referrer]
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         '400':
           $ref: '#/components/responses/DashboardCsvBadRequest'
         '401':
@@ -10103,7 +10171,10 @@ paths:
       operationId: exportAdministrativeSalesSeriesReportCsv
       description: >-
         Reporte CSV legible de la serie de ventas. Mismos parámetros, límites y datos
-        que sales-series-export.csv; incluye resumen de totales y periodos con ventas.
+        que sales-series-export.csv; incluye resumen de totales, ticket promedio,
+        intervalos con ventas y solo los intervalos con actividad (o el primer intervalo
+        cuando no hubo ventas). Añade ticket promedio y participación del importe por
+        intervalo.
       security:
         - accessCookie: []
         - productionAccessCookie: []
@@ -10140,10 +10211,78 @@ paths:
               example: |
                 #report,Reporte de serie de ventas
                 #summary,Importe total,$5.00
-                #summary,Periodos con ventas,1 de 1
+                #summary,Intervalos con ventas,1 de 1
                 #data
-                #,Inicio local,Fin local,Importe (MXN),Tickets,Unidades,Parcial
-                1,2026-11-24 00:00,2026-11-24 01:00,$5.00,1,2,Sí
+                #,Inicio local,Fin local,Importe (MXN),Tickets,Unidades,Ticket promedio,Participación,Parcial
+                1,2026-11-24 00:00,2026-11-24 01:00,$5.00,1,2,$5.00,100.00%,Sí
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+  /api/v1/admin/dashboard/sales-series-report.pdf:
+    get:
+      x-contract-status: approved-2026-12-06
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeSalesSeriesReportPdf
+      operationId: exportAdministrativeSalesSeriesReportPdf
+      description: >-
+        Reporte PDF paginado de la serie de ventas. Solo ADMINISTRADOR con sesión vigente.
+        Usa los mismos parámetros, límites y datos que sales-series-report.csv: resumen de
+        totales, ticket promedio, intervalos con ventas y tabla con inicio, fin, importe,
+        tickets, unidades, ticket promedio, participación y cobertura parcial.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: granularity
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [hour, day]
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Documento PDF completo con título, resumen y tabla paginada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+            Referrer-Policy:
+              schema:
+                type: string
+                enum: [no-referrer]
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         '400':
           $ref: '#/components/responses/DashboardCsvBadRequest'
         '401':

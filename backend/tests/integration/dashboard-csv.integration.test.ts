@@ -289,8 +289,12 @@ describe.skipIf(!target)('DA-001 E2 CSV: exportaciones con HTTP y PostgreSQL ais
     `/api/v1/admin/dashboard/category-participation-export.csv?from=${from}&to=${to}${extra}`;
   const salesReportPath = (from: string, to: string, extra = '') =>
     `/api/v1/admin/dashboard/sales-report.csv?from=${from}&to=${to}${extra}`;
+  const salesReportPdfPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/sales-report.pdf?from=${from}&to=${to}${extra}`;
   const seriesReportPath = (from: string, to: string, extra = '') =>
     `/api/v1/admin/dashboard/sales-series-report.csv?from=${from}&to=${to}${extra}`;
+  const seriesReportPdfPath = (from: string, to: string, extra = '') =>
+    `/api/v1/admin/dashboard/sales-series-report.pdf?from=${from}&to=${to}${extra}`;
   const rankingReportPath = (from: string, to: string, extra = '') =>
     `/api/v1/admin/dashboard/product-ranking-report.csv?from=${from}&to=${to}${extra}`;
   const movementReportPath = (from: string, to: string, extra = '') =>
@@ -1299,5 +1303,51 @@ describe.skipIf(!target)('DA-001 E2 CSV: exportaciones con HTTP y PostgreSQL ais
       expect(response.text).toContain('#data\r\n');
       expect(response.text).not.toContain('saleId,saleNumber');
     }
+  });
+
+  it('reporte de ventas PDF: misma tabla, artículos y solo ADMINISTRADOR', async () => {
+    const response = await csv(salesReportPdfPath(coreFrom, coreTo));
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('application/pdf');
+    expect(response.headers['content-disposition']).toContain('attachment');
+    expect(response.headers['content-disposition']).toMatch(/\.pdf"/);
+    const body = Buffer.isBuffer(response.body)
+      ? response.body
+      : Buffer.from(response.text, 'latin1');
+    const text = body.toString('latin1');
+    expect(text.startsWith('%PDF-1.4')).toBe(true);
+    expect(text.endsWith('%%EOF\n')).toBe(true);
+    expect(text).toContain('Reporte de ventas');
+    expect(text).toContain('Venta');
+    expect(text).toContain('Ticket');
+    expect(text).toContain('Americano CSV');
+
+    const denied = await csv(salesReportPdfPath(coreFrom, coreTo), cashier);
+    expect(denied.status).toBe(403);
+    expect(denied.text).not.toContain('%PDF');
+    const managerDenied = await csv(salesReportPdfPath(coreFrom, coreTo), manager);
+    expect(managerDenied.status).toBe(403);
+  });
+
+  it('reporte de serie PDF: misma tabla enriquecida y solo ADMINISTRADOR', async () => {
+    const response = await csv(seriesReportPdfPath(coreFrom, coreTo, '&granularity=hour'));
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('application/pdf');
+    expect(response.headers['content-disposition']).toMatch(
+      /attachment; filename="reporte-serie-ventas-.*\.pdf"/,
+    );
+    const body = Buffer.isBuffer(response.body)
+      ? response.body
+      : Buffer.from(response.text, 'latin1');
+    const text = body.toString('latin1');
+    expect(text.startsWith('%PDF-1.4')).toBe(true);
+    expect(text.endsWith('%%EOF\n')).toBe(true);
+    expect(text).toContain('Reporte de serie de ventas');
+    expect(text).toContain('Ticket promedio');
+    expect(text).toContain('Participación');
+
+    const denied = await csv(seriesReportPdfPath(coreFrom, coreTo, '&granularity=hour'), cashier);
+    expect(denied.status).toBe(403);
+    expect(denied.text).not.toContain('%PDF');
   });
 });

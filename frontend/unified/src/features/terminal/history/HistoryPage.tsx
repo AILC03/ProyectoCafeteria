@@ -14,6 +14,11 @@ import {
   type SalesPage,
   type SalesSummary,
 } from '../sales/salesApi';
+import {
+  BUSINESS_TIME_ZONE,
+  createCustomPeriod,
+  createPresetPeriod,
+} from '../admin/dashboard/periods';
 
 type HistoryQuery = {
   filter: SalesFilter;
@@ -21,16 +26,34 @@ type HistoryQuery = {
   index: number;
 };
 
-const INITIAL_QUERY: HistoryQuery = { filter: { limit: 20 }, cursors: [null], index: 0 };
+const INITIAL_QUERY_LIMIT = 20;
 
-function toUtcDate(value: string, exclusiveEnd: boolean): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new TypeError('Introduce una fecha válida.');
-  const date = new Date(`${value}T00:00:00.000Z`);
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-    throw new TypeError('Introduce una fecha válida.');
-  }
-  if (exclusiveEnd) date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString();
+function localDateInput(iso: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(iso));
+}
+
+function initialHistoryState(): {
+  from: string;
+  to: string;
+  query: HistoryQuery;
+} {
+  const today = createPresetPeriod('today');
+  const localFrom = localDateInput(today.from);
+  const localTo = localDateInput(new Date(Date.parse(today.to) - 1).toISOString());
+  return {
+    from: localFrom,
+    to: localTo,
+    query: {
+      filter: { from: today.from, to: today.to, limit: INITIAL_QUERY_LIMIT },
+      cursors: [null],
+      index: 0,
+    },
+  };
 }
 
 function soldAtLabel(value: string): string {
@@ -39,11 +62,12 @@ function soldAtLabel(value: string): string {
 }
 
 export function HistoryPage() {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [initial] = useState(initialHistoryState);
+  const [from, setFrom] = useState(initial.from);
+  const [to, setTo] = useState(initial.to);
   const [method, setMethod] = useState<'' | SalesMethod>('');
-  const [limit, setLimit] = useState(20);
-  const [query, setQuery] = useState<HistoryQuery>(INITIAL_QUERY);
+  const [limit, setLimit] = useState(INITIAL_QUERY_LIMIT);
+  const [query, setQuery] = useState<HistoryQuery>(initial.query);
   const [page, setPage] = useState<SalesPage | null>(null);
   const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,13 +111,9 @@ export function HistoryPage() {
   function applyFilters(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     try {
-      const filter: SalesFilter = { limit };
-      if (from !== '') filter.from = toUtcDate(from, false);
-      if (to !== '') filter.to = toUtcDate(to, true);
+      const period = createCustomPeriod(from, to);
+      const filter: SalesFilter = { from: period.from, to: period.to, limit };
       if (method !== '') filter.method = method;
-      if (filter.from !== undefined && filter.to !== undefined && Date.parse(filter.from) >= Date.parse(filter.to)) {
-        throw new TypeError('El rango de fechas no es válido.');
-      }
       setQuery({ filter, cursors: [null], index: 0 });
     } catch (reason) {
       setError(reason instanceof TypeError ? reason.message : 'Los filtros de ventas no son válidos.');

@@ -29,13 +29,15 @@ const CANCELLED_MESSAGE = 'Descarga cancelada; no se guardó ningún archivo.';
 function formatDownloadError(
   error: unknown,
   fallback: (reason: unknown) => string,
-  format: 'csv' | 'xlsx' = 'csv',
+  format: 'csv' | 'xlsx' | 'pdf' = 'csv',
 ): string {
   if (error instanceof ApiError) {
     if (error.code === 'UNEXPECTED_CONTENT_TYPE') {
-      return format === 'xlsx'
-        ? 'La respuesta no es un archivo Excel (.xlsx) verificable; no se descargó ningún archivo.'
-        : 'La respuesta no es un CSV verificable; no se descargó ningún archivo.';
+      if (format === 'xlsx')
+        return 'La respuesta no es un archivo Excel (.xlsx) verificable; no se descargó ningún archivo.';
+      if (format === 'pdf')
+        return 'La respuesta no es un PDF verificable; no se descargó ningún archivo.';
+      return 'La respuesta no es un CSV verificable; no se descargó ningún archivo.';
     }
     if (error.code === 'EXPORT_LIMIT_EXCEEDED') {
       return 'El conjunto supera el límite de exportación; no se descargó ningún archivo.';

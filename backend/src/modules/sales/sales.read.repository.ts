@@ -105,6 +105,8 @@ export type SalesExportRow = {
   totalCents: string;
   unitsSold: string;
   lineCount: string;
+  /** Artículos de la orden, p. ej. `2 × Latte; 1 × Croissant`. */
+  ticketItems: string;
 };
 
 /** Tope contractual de filas de la exportación de ventas. */
@@ -202,13 +204,24 @@ export class SalesRepository {
                o.status::text AS "orderStatus",
                s.total_cents::text AS "totalCents",
                coalesce(u.units,0)::text AS "unitsSold",
-               coalesce(u.lines,0)::text AS "lineCount"
+               coalesce(u.lines,0)::text AS "lineCount",
+               coalesce(u.items,'') AS "ticketItems"
         FROM sales s
         JOIN payments p ON p.id=s.payment_id
         JOIN orders o ON o.id=s.order_id
         LEFT JOIN LATERAL (
-          SELECT sum(oi.quantity)::bigint AS units,count(*)::bigint AS lines
-          FROM order_items oi WHERE oi.order_id=s.order_id
+          SELECT sum(oi.quantity)::bigint AS units,count(*)::bigint AS lines,
+                 string_agg(
+                   oi.quantity::text || ' × ' || oi.product_name_snapshot ||
+                   coalesce(opt.names, ''),
+                   '; ' ORDER BY oi.id
+                 ) AS items
+          FROM order_items oi
+          LEFT JOIN LATERAL (
+            SELECT ' (' || string_agg(oio.option_name_snapshot, ', ' ORDER BY oio.id) || ')' AS names
+            FROM order_item_options oio WHERE oio.order_item_id=oi.id
+          ) opt ON TRUE
+          WHERE oi.order_id=s.order_id
         ) u ON TRUE
         WHERE s.sold_at >= ${input.from}::timestamptz
           AND s.sold_at < ${input.to}::timestamptz ${method}

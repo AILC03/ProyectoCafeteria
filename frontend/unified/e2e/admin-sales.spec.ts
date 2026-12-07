@@ -45,11 +45,18 @@ type State = {
   salesQueries: URLSearchParams[];
   seriesQueries: URLSearchParams[];
   exports: URLSearchParams[];
+  pdfExports: URLSearchParams[];
   writes: string[];
 };
 
 async function mock(context: BrowserContext, options: { empty?: boolean } = {}): Promise<State> {
-  const state: State = { salesQueries: [], seriesQueries: [], exports: [], writes: [] };
+  const state: State = {
+    salesQueries: [],
+    seriesQueries: [],
+    exports: [],
+    pdfExports: [],
+    writes: [],
+  };
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -76,13 +83,22 @@ async function mock(context: BrowserContext, options: { empty?: boolean } = {}):
       state.seriesQueries.push(url.searchParams);
       return json({ data: salesSeriesForUrl(request.url()) });
     }
-    if (pathname === '/api/v1/admin/dashboard/sales-export.csv') {
+    if (pathname === '/api/v1/admin/dashboard/sales-report.csv') {
       state.exports.push(url.searchParams);
       return route.fulfill({
         status: 200,
         contentType: 'text/csv; charset=utf-8',
-        headers: { 'content-disposition': 'attachment; filename="ventas.csv"' },
-        body: 'venta,total\nV000009,45.00\n',
+        headers: { 'content-disposition': 'attachment; filename="reporte-ventas.csv"' },
+        body: 'Venta,Orden,Fecha,Método,Importe,Ticket\nV000009,#8,2026-11-24 10:00,Efectivo,$45.00,1 × Americano\n',
+      });
+    }
+    if (pathname === '/api/v1/admin/dashboard/sales-report.pdf') {
+      state.pdfExports.push(url.searchParams);
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        headers: { 'content-disposition': 'attachment; filename="reporte-ventas.pdf"' },
+        body: '%PDF-1.4\n%%EOF\n',
       });
     }
     return json({ code: 'NOT_FOUND' }, 404);
@@ -147,6 +163,13 @@ test.describe('DA2-04 Ventas administrativas', () => {
     await expect.poll(() => state.exports.length).toBeGreaterThan(0);
     expect(state.exports[0]!.get('method')).toBe('CASH');
     expect(state.exports[0]!.get('from')).toBe(state.salesQueries.at(-1)!.get('from'));
+
+    const pdfDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Descargar ventas (PDF)' }).click();
+    await pdfDownload;
+    await expect.poll(() => state.pdfExports.length).toBeGreaterThan(0);
+    expect(state.pdfExports[0]!.get('method')).toBe('CASH');
+    expect(state.pdfExports[0]!.get('from')).toBe(state.salesQueries.at(-1)!.get('from'));
   });
 
   test('sin ventas muestra estado vacío y a 390 px no desborda', async ({ page, context }) => {
