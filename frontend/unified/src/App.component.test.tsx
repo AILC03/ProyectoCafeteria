@@ -33,7 +33,7 @@ describe('application routes', () => {
   test.each([
     ['/', 'Aplicación unificada de cafetería'],
     ['/cliente/iniciar-sesion', 'Iniciar sesión'],
-    ['/cliente', 'Menú'],
+    ['/cliente', 'Iniciar sesión'],
     ['/cliente/menu', 'Menú'],
     ['/cliente/cuenta', 'Cuenta'],
     ['/terminal', 'Terminal'],
@@ -160,7 +160,7 @@ describe('application routes', () => {
 
   test.each([
     ['/cliente/iniciar-sesion', 'Iniciar sesión'],
-    ['/cliente/menu', 'Menú'],
+    ['/cliente/menu', 'Iniciar sesión'],
     ['/terminal', 'Terminal'],
     ['/terminal/acceso', 'Acceso a terminal'],
   ])('keeps %s public while session bootstrap is anonymous', async (path, heading) => {

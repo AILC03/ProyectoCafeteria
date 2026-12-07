@@ -29,7 +29,10 @@ test('restores draft, revalidates catalog and creates a CASH order without check
     }
   });
 
-  await page.goto('/cliente/menu');
+  await page.goto('/cliente/iniciar-sesion');
+  await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Invitado');
+  await page.getByRole('button', { name: 'Continuar como invitado' }).click();
+  await expect(page).toHaveURL(/\/cliente\/menu$/);
   await page.getByRole('button', { name: /Abrir carrito, 2 productos/ }).click();
   const cart = page.getByRole('dialog', { name: 'Tu carrito' });
   await expect(cart.getByText('$109.20').first()).toBeVisible();
@@ -39,10 +42,13 @@ test('restores draft, revalidates catalog and creates a CASH order without check
   await expect(cart.getByText('Orden creada')).toBeVisible();
   await expect(cart.getByText('$109.20').first()).toBeVisible();
   await expect(cart.getByText('Muestra este QR en caja')).toBeVisible();
-  expect(requests).toEqual([{ paymentMethod: 'CASH', includeCashQr: true, items: [{ productId: '10', quantity: 2, optionValueIds: [] }] }]);
+  expect(requests).toEqual([{ paymentMethod: 'CASH', includeCashQr: true, guestName: 'Invitado', items: [{ productId: '10', quantity: 2, optionValueIds: [] }] }]);
   await page.setViewportSize({ width: 320, height: 700 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await cart.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Invitado');
+  await page.getByRole('button', { name: 'Continuar como invitado' }).click();
+  await expect(page).toHaveURL(/\/cliente\/menu$/);
   await page.getByRole('button', { name: 'Personalizar Latte' }).click();
   await expect(page.getByRole('dialog', { name: 'Latte' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -80,7 +86,10 @@ test('503 never claims payment and SPA navigation retains explicit retry with th
       await route.fulfill({ status: 404 });
     }
   });
-  await page.goto('/cliente/menu');
+  await page.goto('/cliente/iniciar-sesion');
+  await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Invitado');
+  await page.getByRole('button', { name: 'Continuar como invitado' }).click();
+  await expect(page).toHaveURL(/\/cliente\/menu$/);
   await page.getByRole('button', { name: /Abrir carrito, 1 producto/ }).click();
   const cart = page.getByRole('dialog', { name: 'Tu carrito' });
   await expect(cart.getByText(/Subtotal/)).toBeVisible();
@@ -92,7 +101,7 @@ test('503 never claims payment and SPA navigation retains explicit retry with th
   await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
   await page.getByRole('link', { name: 'Iniciar sesión' }).click();
   await page.getByRole('button', { name: 'Abrir menú lateral' }).click();
-  await page.getByRole('link', { name: 'Menú' }).click();
+  await page.getByRole('link', { name: 'Menú', exact: true }).click();
   await page.getByRole('button', { name: /Abrir carrito, 1 producto/ }).click();
   await expect(cart.getByRole('button', { name: 'Confirmar pedido y generar QR' })).toBeDisabled();
   await cart.getByRole('button', { name: 'Reintentar la misma orden' }).click();

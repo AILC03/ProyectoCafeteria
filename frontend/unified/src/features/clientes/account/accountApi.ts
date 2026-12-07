@@ -29,6 +29,11 @@ export const requestRecoveryEmail = (email: string) =>
   apiFetch<Envelope<{ accepted: true }>>('/customers/me/recovery-email', { method: 'POST', body: { email } });
 export const confirmEmail = (token: string) =>
   apiFetch<void>('/auth/email-verification', { method: 'POST', body: { token } });
+export type RecoveryAccount = { name: string; customerNumber: string };
+
+export const lookupPinRecovery = (email: string) =>
+  apiFetch<Envelope<RecoveryAccount>>('/auth/pin-recovery/lookup', { method: 'POST', body: { email } })
+    .then((response) => response.data);
 export const requestPinRecovery = (identifier: string) =>
   apiFetch<Envelope<{ accepted: true }>>('/auth/pin-recovery', { method: 'POST', body: { identifier } });
 export const confirmPinRecovery = (token: string, newPin: string) =>

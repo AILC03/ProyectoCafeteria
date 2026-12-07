@@ -118,7 +118,10 @@ test.describe('Client catalog and customization', () => {
       await route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'NOT_FOUND' }) });
     });
 
-    await page.goto('/cliente/menu');
+    await page.goto('/cliente/iniciar-sesion');
+    await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Invitado');
+    await page.getByRole('button', { name: 'Continuar como invitado' }).click();
+    await expect(page).toHaveURL(/\/cliente\/menu$/);
     await expect(page.getByRole('heading', { name: 'Latte' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Croissant agotado' })).toBeDisabled();
 
@@ -136,7 +139,7 @@ test.describe('Client catalog and customization', () => {
     const dialog = page.getByRole('dialog', { name: 'Latte' });
     await expect(dialog).toBeVisible();
 
-    await expect(dialog.getByRole('button', { name: /Soya/i })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: /Soya/i })).toHaveCount(0);
     await dialog.getByRole('button', { name: /Grande/i }).click();
     await dialog.getByRole('button', { name: /Avena/i }).click();
     await expect(dialog.getByText('$87.00')).toBeVisible();

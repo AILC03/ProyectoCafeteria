@@ -254,7 +254,6 @@ export function ClientAuthPage() {
         <article className="auth-card" aria-labelledby="customer-login-heading">
           <h2 id="customer-login-heading">Acceso con cuenta de cliente</h2>
            <p>Ingresa con tu teléfono registrado o tu número de cliente y tu NIP de 4 dígitos.</p>
-           <p><Link to="/cliente/registro-ticket">Alta con ticket pagado</Link></p>
 
           <form onSubmit={(event) => { void handleLoginSubmit(event); }} noValidate className="auth-form">
             <div className="form-field">
@@ -301,6 +300,11 @@ export function ClientAuthPage() {
               {submitting ? 'Ingresando…' : 'Iniciar sesión como cliente'}
             </button>
           </form>
+
+          <p className="client-auth-recovery-link">
+            ¿Olvidaste tu NIP o quieres cambiarlo?{' '}
+            <Link to="/cliente/recuperar-nip/solicitar">Recupéralo con tu correo</Link>
+          </p>
         </article>
 
         <article className="auth-card" aria-labelledby="guest-access-heading">

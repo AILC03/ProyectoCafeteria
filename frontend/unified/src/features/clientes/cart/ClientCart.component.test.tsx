@@ -460,7 +460,7 @@ describe('Mobile cart and order (TASK-11)', () => {
     expect(isUncertainIdempotencyFailure(new DOMException('Timed out', 'TimeoutError'))).toBe(true);
     expect(isUncertainIdempotencyFailure(new ApiError(409, 'Conflict'))).toBe(false);
   });
-  test('an anonymous visitor without a guest name cannot create an order', async () => {
+  test('an anonymous visitor without a guest name is sent to the access screen', async () => {
     clearGuestSession();
     mockCatalog();
     let posted = false;
@@ -469,11 +469,8 @@ describe('Mobile cart and order (TASK-11)', () => {
       return HttpResponse.json({ data: {} }, { status: 201 });
     }));
     menu();
-    await addLatte();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pedido y generar QR' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'necesitas iniciar sesión como cliente o escribir el nombre',
-    );
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Personalizar Latte' })).not.toBeInTheDocument();
     expect(posted).toBe(false);
   });
 
@@ -596,7 +593,10 @@ describe('Mobile cart and order (TASK-11)', () => {
     closeCart();
     fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
     await screen.findByRole('heading', { name: /Iniciar sesión/i });
-    fireEvent.click(screen.getByRole('link', { name: 'Menú' }));
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
     openCart();
     await screen.findByRole('button', { name: 'Reintentar la misma orden' });
     expect(screen.getByRole('button', { name: 'Confirmar pedido y generar QR' })).toBeDisabled();
@@ -701,7 +701,10 @@ describe('Mobile cart and order (TASK-11)', () => {
     closeCart();
     fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
     await screen.findByRole('heading', { name: /Iniciar sesión/i });
-    fireEvent.click(screen.getByRole('link', { name: 'Menú' }));
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
     openCart();
     await screen.findByRole('heading', { name: 'Carrito borrador' });
     expect(screen.getByRole('button', { name: 'Confirmar pedido y generar QR' })).toBeDisabled();
@@ -749,7 +752,10 @@ describe('Mobile cart and order (TASK-11)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('confirma con la cafetería');
     closeCart();
     fireEvent.click(screen.getByRole('button', { name: 'Salir de invitado' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Menú' }));
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
     openCart();
     await screen.findByRole('heading', { name: 'Carrito borrador' });
     expect(screen.queryByText(/confirma con la cafetería/)).not.toBeInTheDocument();
@@ -797,7 +803,10 @@ describe('Mobile cart and order (TASK-11)', () => {
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Salir de invitado' }));
     expect(localStorage.getItem(CART_DRAFT_KEY)).toBeNull();
     expect(idempotencyOperations.activeCount).toBe(0);
-    fireEvent.click(screen.getByRole('link', { name: 'Menú' }));
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
     openCart();
     await screen.findByRole('heading', { name: 'Carrito borrador' });
     expect(screen.queryByRole('button', { name: 'Reintentar la misma orden' })).not.toBeInTheDocument();
@@ -821,7 +830,10 @@ describe('Mobile cart and order (TASK-11)', () => {
     closeCart();
     fireEvent.click(screen.getByRole('button', { name: 'Salir de invitado' }));
     release();
-    fireEvent.click(screen.getByRole('link', { name: 'Menú' }));
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
     openCart();
     await screen.findByRole('heading', { name: 'Carrito borrador' });
     await waitFor(() => expect(idempotencyOperations.activeCount).toBe(0));
@@ -897,7 +909,9 @@ describe('Mobile cart and order (TASK-11)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar pedido y generar QR' }));
     expect(await screen.findByText('Orden creada')).toBeInTheDocument();
     closeCart();
-    fireEvent.click(screen.getByRole('button', { name: 'Personalizar Croissant' }));
+    act(() => enterGuestSession('Invitada'));
+    fireEvent.click(screen.getByRole('link', { name: 'Ir al menú' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Personalizar Croissant' }));
     const dialog = await screen.findByRole('dialog', { name: 'Croissant' });
     await within(dialog).findByText('Este producto no tiene opciones adicionales de personalización.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Añadir al carrito' }));

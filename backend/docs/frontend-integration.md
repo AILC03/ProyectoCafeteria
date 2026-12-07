@@ -45,14 +45,17 @@ Las continuidades con versiones inferiores documentan el corte de cada entrega.
    `/recuperar-nip#token=...`. Capturar fragmento solo en memoria y borrarlo
    inmediatamente con `history.replaceState`; no analytics, logs, cache, query ni
    localStorage. Obtener CSRF; enviar token exclusivamente en JSON al backend.
-3. Verificar: `POST /auth/email-verification` `{token}`; 204. Recuperar:
-   `POST /auth/pin-recovery` `{identifier}` (teléfono/número). Respuesta genérica 202,
-   exista o no la cuenta/correo verificado; no mostrar mensajes de enumeración.
-4. Confirmar recuperación: `POST /auth/pin-recovery/confirm` `{token,newPin}`; 204,
+3. Verificar: `POST /auth/email-verification` `{token}`; 204.
+4. Recuperación por correo: `POST /auth/pin-recovery/lookup` `{email}` devuelve
+   `{name,customerNumber}` solo si el correo está verificado; mostrar la cuenta y
+   exigir confirmación explícita antes de enviar. Luego `POST /auth/pin-recovery`
+   `{identifier}` admite el correo. Respuesta genérica 202, exista o no; no mostrar
+   mensajes de enumeración adicionales.
+5. Confirmar recuperación: `POST /auth/pin-recovery/confirm` `{token,newPin}`; 204,
    sin login automático. Tokens de 15 minutos, un uso; 404 si no disponible, 429
    límite temporal. No reintentar confirmaciones automáticamente tras una pérdida
    de respuesta: ofrecer login con NIP elegido o solicitar enlace nuevo.
-5. Admin presencial: `POST /admin/customers/{id}/pin-reset`
+6. Admin presencial: `POST /admin/customers/{id}/pin-reset`
    `{newPin,confirmPin}`. Asignar el nuevo NIP que se entregará al cliente; 204 sin
    devolverlo. Mostrarlo solo por canal presencial seguro, nunca registrarlo. Login
    posterior obliga cambio con `/auth/pin`; resto bloqueado con `PIN_CHANGE_REQUIRED`.
@@ -333,9 +336,9 @@ El frontend debe tener un único gestor de sesión. Cuando varias solicitudes re
 `401`, ese gestor intenta un refresh; no debe abrir varios refresh en paralelo. Si el
 refresh falla definitivamente, redirige una sola vez al login.
 
-No existe todavía registro público, recuperación por correo ni recuperación manual
-por administrador. Esas pantallas pueden diseñarse, pero no deben conectarse a una
-ruta inventada.
+La recuperación por correo y el reset presencial por administrador ya existen en el
+contrato. El registro público sigue limitado al QR de ticket pagado; no inventar rutas
+de alta distintas.
 
 ## 8. Administración y disponibilidad
 

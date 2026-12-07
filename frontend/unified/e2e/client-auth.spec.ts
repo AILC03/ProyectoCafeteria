@@ -172,19 +172,25 @@ test.describe('Client auth and actor isolation', () => {
     await expect(page.getByRole('heading', { name: 'Aplicación unificada de cafetería' })).toBeVisible();
 
     await page.goto('/cliente/menu');
-    await expect(page).toHaveURL(/\/cliente\/menu$/);
-    await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/cliente\/iniciar-sesion$/);
+    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 
     await page.reload();
-    await expect(page).toHaveURL(/\/cliente\/menu$/);
-    await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/cliente\/iniciar-sesion$/);
 
-    await page.goto('/cliente/iniciar-sesion');
-    await page.getByLabel('Nombre para tu pedido (opcional)').fill('Ana');
+    await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Ana');
     await page.getByRole('button', { name: 'Continuar como invitado' }).click();
 
     await expect(page).toHaveURL(/\/cliente\/menu$/);
     await expect(page.getByText('Invitado: Ana')).toBeVisible();
+
+    // Guest mode lives only in memory: a reload forces entry again.
+    await page.reload();
+    await expect(page).toHaveURL(/\/cliente\/iniciar-sesion$/);
+
+    await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Ana');
+    await page.getByRole('button', { name: 'Continuar como invitado' }).click();
+    await expect(page).toHaveURL(/\/cliente\/menu$/);
 
     const storedKeys = await page.evaluate(() => Object.keys(localStorage));
     expect(storedKeys).not.toContain('taffy_is_guest');

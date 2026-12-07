@@ -7,6 +7,7 @@ import { SessionProvider } from '../../../shared/auth/SessionProvider';
 import { server } from '../../../test/server';
 import { clientCartStore } from '../cart/clientCartStore';
 import { cashReceipts } from '../orders/cashReceipts';
+import { clearGuestSession, enterGuestSession } from '../auth/guestSession';
 
 const categories = [
   { id: '1', name: 'Cafés' },
@@ -66,6 +67,7 @@ const latteOptions = [
 ];
 
 function renderMenu() {
+  enterGuestSession('Invitado');
   return render(
     <SessionProvider>
       <RouterProvider router={createTestRouter(['/cliente/menu'])} />
@@ -74,12 +76,14 @@ function renderMenu() {
 }
 
 beforeEach(() => {
+  clearGuestSession();
   localStorage.clear();
   sessionStorage.clear();
   clientCartStore.clear();
   cashReceipts.clear();
 });
 afterEach(() => {
+  clearGuestSession();
   localStorage.clear();
   sessionStorage.clear();
   clientCartStore.clear();

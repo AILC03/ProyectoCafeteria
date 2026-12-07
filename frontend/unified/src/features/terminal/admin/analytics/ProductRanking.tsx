@@ -11,7 +11,7 @@ import {
   type ProductRankingTop,
 } from './rankingApi';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
-import { buildRankingCsvRequest, canExportRange } from '../downloads/csvDownload';
+import { buildRankingCsvRequest, buildRankingReportCsvRequest, canExportRange } from '../downloads/csvDownload';
 
 type RankingMethod = 'ALL' | 'CASH' | 'STRIPE';
 type RankingState = {
@@ -211,6 +211,9 @@ export function ProductRanking({
   const csvRequest = canExportRange(from, to)
     ? buildRankingCsvRequest({ from, to, metric, direction, top, method })
     : null;
+  const reportRequest = canExportRange(from, to)
+    ? buildRankingReportCsvRequest({ from, to, metric, direction, top, method })
+    : null;
 
   return (
     <section aria-labelledby="dashboard-ranking-title" className="dashboard-ranking">
@@ -238,6 +241,14 @@ export function ProductRanking({
           panelLabel="el ranking"
           formatError={formatProductRankingError}
         />
+        {reportRequest !== null && (
+          <CsvDownloadButton
+            request={reportRequest}
+            buttonLabel="Reporte de ranking (CSV)"
+            panelLabel="el reporte de ranking"
+            formatError={formatProductRankingError}
+          />
+        )}
       </div>
 
       <RankingFilters

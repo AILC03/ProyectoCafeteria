@@ -47,3 +47,25 @@ export function serializeCsv(
   for (const row of rows) lines.push(row.map((cell) => field(cell)).join(','));
   return Buffer.from(`${BOM}${lines.join(CRLF)}${CRLF}`, 'utf8');
 }
+
+/**
+ * Reporte CSV legible: título, metadatos, resumen, marcador #data y tabla.
+ * Conserva RFC 4180 y no se mezcla con el contrato CSV técnico existente.
+ */
+export function serializeCsvReport(
+  title: string,
+  metadata: CsvMetadata,
+  summary: CsvMetadata,
+  header: readonly string[],
+  rows: readonly (readonly CsvValue[])[],
+): Buffer {
+  const lines: string[] = [`#report,${field({ text: title })}`];
+  for (const [key, value] of metadata)
+    lines.push(['#meta', field(key), field({ text: value })].join(','));
+  for (const [label, value] of summary)
+    lines.push(['#summary', field({ text: label }), field({ text: value })].join(','));
+  lines.push('#data');
+  lines.push(header.map((cell) => field(cell)).join(','));
+  for (const row of rows) lines.push(row.map((cell) => field(cell)).join(','));
+  return Buffer.from(`${BOM}${lines.join(CRLF)}${CRLF}`, 'utf8');
+}

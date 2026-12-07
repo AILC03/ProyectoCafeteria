@@ -174,7 +174,10 @@ async function expectNoA11yViolations(page: Page, pageLabel: string): Promise<vo
 test.describe('Automated accessibility (axe-core, WCAG 2.1 A/AA)', () => {
   test('client menu has no WCAG A/AA violations for a visitor', async ({ page, context }) => {
     await mockApi(context, null);
-    await page.goto('/cliente/menu');
+    await page.goto('/cliente/iniciar-sesion');
+    await page.getByLabel('Nombre para tu pedido (obligatorio)').fill('Invitado');
+    await page.getByRole('button', { name: 'Continuar como invitado' }).click();
+    await expect(page).toHaveURL(/\/cliente\/menu$/);
     await expect(page.getByRole('heading', { name: 'Menú' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Latte' })).toBeVisible();
     await expectNoA11yViolations(page, '/cliente/menu (visitante)');

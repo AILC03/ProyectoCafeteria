@@ -1,0 +1,397 @@
+/* SPEC-FE-REDESIGN-001 — RD-05A: shell administrativo y dashboard. */
+.terminal-layout .terminal-admin {
+  width: 100%;
+  max-width: 96rem;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 1.6vw, 1.25rem);
+  display: grid;
+  grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0.85rem;
+  align-content: start;
+  align-items: start;
+  min-height: calc(100vh - 60px);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.terminal-layout .admin-sidebar {
+  position: sticky;
+  top: 0.75rem;
+  padding: 0.9rem 0.6rem;
+  border: 1px solid #2b332d;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.terminal-layout .admin-sidebar nav {
+  gap: 1.1rem;
+}
+
+.terminal-layout .admin-nav-label {
+  margin: 0 0 0.4rem;
+  padding: 0 0.55rem;
+  color: #8f9a92;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.terminal-layout .admin-nav-group ul {
+  gap: 0.15rem;
+}
+
+.terminal-layout .admin-nav-group a {
+  display: block;
+  padding: 0.55rem 0.65rem;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  color: #c9d1cb;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.terminal-layout .admin-nav-group a:hover {
+  background: #1d241f;
+  color: var(--surface);
+}
+
+.terminal-layout .admin-nav-group a[aria-current='page'] {
+  border-left-color: var(--signal);
+  border-radius: 0 6px 6px 0;
+  background: #1d241f;
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.terminal-layout .admin-nav-group a:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.terminal-layout .admin-main {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.terminal-layout .admin-main > h1 {
+  margin: 0;
+  padding: 0.15rem 0 0;
+  color: var(--ink);
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.terminal-layout .admin-main > h1:focus {
+  outline: none;
+}
+
+.terminal-layout .admin-dashboard {
+  display: grid;
+  gap: 0.85rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.terminal-layout .dashboard-heading {
+  align-items: flex-start;
+  gap: 0.75rem 1.25rem;
+}
+
+.terminal-layout .dashboard-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .dashboard-heading p {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.terminal-layout .dashboard-heading button {
+  min-height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.terminal-layout .dashboard-filters {
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.terminal-layout .dashboard-filters legend {
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.terminal-layout .dashboard-presets {
+  gap: 0.35rem;
+}
+
+.terminal-layout .dashboard-presets button {
+  min-height: 38px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.terminal-layout .dashboard-presets button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .dashboard-custom label {
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.terminal-layout .dashboard-custom input,
+.terminal-layout .dashboard-custom select {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.terminal-layout .dashboard-custom button {
+  min-height: 42px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.terminal-layout .dashboard-period-label {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.terminal-layout .dashboard-period-label strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.terminal-layout .dashboard-updated {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.terminal-layout .dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-layout .dashboard-card {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.terminal-layout .dashboard-card:last-child {
+  border-right: 0;
+}
+
+.terminal-layout .dashboard-card dt {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.terminal-layout .dashboard-card dd {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.terminal-layout .dashboard-comparison {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.terminal-layout .dashboard-mix-section {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.terminal-layout .dashboard-mix-section h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.terminal-layout .dashboard-mix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.terminal-layout .dashboard-mix div {
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.terminal-layout .dashboard-mix div:last-child {
+  border-right: 0;
+}
+
+.terminal-layout .dashboard-mix dt {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+}
+
+.terminal-layout .dashboard-mix dd {
+  margin: 0.2rem 0 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.terminal-layout .dashboard-error {
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .dashboard-error button {
+  min-height: 40px;
+  border: 1px solid #8b2a17;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #8b2a17;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+}
+
+.terminal-layout .admin-sections-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terminal-layout .admin-sections-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.terminal-layout .admin-sections-link:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.terminal-layout .admin-sections-link.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .admin-section-label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .admin-dashboard > [role='status'] {
+  padding: 1rem;
+  border: 1px dashed #b9c0b9;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 760px) {
+  .terminal-layout .terminal-admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terminal-layout .admin-sidebar {
+    position: static;
+  }
+
+  .terminal-layout .admin-sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .terminal-layout .admin-nav-group {
+    flex: 1 1 12rem;
+  }
+}

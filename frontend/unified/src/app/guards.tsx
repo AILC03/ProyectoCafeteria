@@ -1,6 +1,7 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Navigate, Outlet } from 'react-router-dom';
 import { useActorChange, useSession, type Actor } from '../shared/auth/SessionProvider';
 import { staffDestination } from '../features/terminal/auth/staffAccess';
+import { useGuestSession } from '../features/clientes/auth/guestSession';
 
 function SessionPending() {
   return (
@@ -76,16 +77,18 @@ function allowsTerminal(actor: Actor, roles: readonly string[]): boolean {
 }
 
 /**
- * Allows visitors, guests, and CUSTOMER actors on public client routes, while
- * preventing active STAFF sessions from mixing into client UI.
+ * Requires an authenticated CUSTOMER or an explicit in-memory guest session.
+ * Visitors who open the menu directly are sent back to the access screen.
  */
-export function ClientPublicGuard() {
+export function ClientEntryGuard() {
   const session = useSession();
+  const guest = useGuestSession();
   if (session.status === 'loading') return <SessionPending />;
   if (session.status === 'authenticated' && !allowsClient(session.actor)) {
     return <StaffClientAreaBlocked actorName={session.actor.name} />;
   }
-  return <Outlet />;
+  if (session.status === 'authenticated' || guest.isGuest) return <Outlet />;
+  return <Navigate to="/cliente/iniciar-sesion" replace />;
 }
 
 /**

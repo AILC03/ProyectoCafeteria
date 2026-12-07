@@ -73,6 +73,7 @@ El correo debe verificarse antes de recuperación. Políticas aceptadas en ADR 0
 - BR-USR-012: reset administrativo presencial asignando NIP nuevo y confirmación; auditoría con administrador, fecha y motivo sin NIP.
 - BR-USR-013: administrador corrige nombre/teléfono y registra o modifica el correo de recuperación con auditoría; no altera compras ni crea cuenta sin QR.
 - BR-USR-014: la consulta administrativa de cliente para corrección/reset muestra identidad, nombre, teléfono, correo de recuperación verificado y última venta pagada; nunca NIP, favoritos ni historial personal. El NIP no se devuelve, no se registra en auditoría y se limpia de la interfaz tras el reset.
+- BR-USR-015: el menú de cliente exige sesión de CLIENTE o un nombre de invitado válido; un visitante que abra `/cliente/menu` directamente vuelve al acceso. Recuperar NIP requiere confirmar nombre y número de cliente asociados al correo verificado antes de enviar el enlace.
 - BR-SCOPE-001: fuera inventario, descuentos, promociones, propinas, factura fiscal y devoluciones generales; se mantiene reembolso excepcional.
 
 Las decisiones restantes se enumeran en [cuestionario resuelto](questionnaire-decisions.md). Cloudinary Free aprobado para carga desde panel administrador dentro de cuota; correo de pruebas aprobado, proveedor final antes del despliegue.

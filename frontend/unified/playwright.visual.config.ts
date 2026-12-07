@@ -7,6 +7,10 @@ const reuseExistingServer = !process.env.CI;
 
 export default defineConfig({
   testDir: './e2e/visual',
+  // La suite hyb* documenta la fidelidad de SPEC-FE-VIS-001, sustituida por
+  // SPEC-FE-REDESIGN-001. Se conserva para consulta histórica, pero no se ejecuta
+  // por defecto. Usa VISUAL_INCLUDE_LEGACY=1 para correrla de forma explícita.
+  testIgnore: process.env.VISUAL_INCLUDE_LEGACY === '1' ? [] : ['**/hyb*.visual.spec.ts'],
   workers: 1,
   fullyParallel: false,
   outputDir: 'test-results/visual',

@@ -223,11 +223,11 @@ describe('Client authentication and entry (TASK-09)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible cerrar la sesión actual.');
     expect(screen.queryByRole('heading', { name: 'Menú' })).not.toBeInTheDocument();
 
-    // Successful logout allows public menu access again.
+    // Successful logout keeps the menu protected; the access screen is required again.
     allowLogout = true;
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión y continuar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByRole('heading', { name: 'Menú' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 
   test('requires confirmed logout before an authenticated CUSTOMER switches to guest mode', async () => {
@@ -280,6 +280,24 @@ describe('Client authentication and entry (TASK-09)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Acceso no disponible' })).toBeInTheDocument();
     expect(screen.queryByText('Sesión: AdminFalso')).not.toBeInTheDocument();
+  });
+
+  test('hides the side menu and cart until a customer or guest enters', async () => {
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 })));
+    renderAt('/cliente/iniciar-sesion');
+
+    expect(await screen.findByLabelText('Teléfono o número de cliente')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir menú lateral' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Abrir carrito/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Navegación de cliente' })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nombre para tu pedido (obligatorio)'), {
+      target: { value: 'Invitada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar como invitado' }));
+
+    expect(await screen.findByRole('button', { name: 'Abrir menú lateral' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Abrir carrito/ })).toBeInTheDocument();
   });
 
   test('redirects to mandatory PIN change screen when customer login returns mustChangePin', async () => {

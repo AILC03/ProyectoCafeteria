@@ -26,6 +26,17 @@ import '../styles/terminal/admin-staff.css';
 import '../styles/terminal/admin-cash.css';
 import '../styles/terminal/admin-orders.css';
 import '../styles/terminal/admin-customers.css';
+import '../styles/terminal/terminal-shell.css';
+import '../styles/terminal/terminal-auth.css';
+import '../styles/terminal/cash.css';
+import '../styles/terminal/payment.css';
+import '../styles/terminal/history-redesign.css';
+import '../styles/terminal/kitchen.css';
+import '../styles/terminal/availability.css';
+import '../styles/terminal/admin.css';
+import '../styles/terminal/admin-modules.css';
+import '../styles/terminal/admin-operations.css';
+import '../styles/terminal/pos.css';
 
 function navTabClass({ isActive }: { isActive: boolean }): string {
   return isActive ? 'pos-view-tab active' : 'pos-view-tab';

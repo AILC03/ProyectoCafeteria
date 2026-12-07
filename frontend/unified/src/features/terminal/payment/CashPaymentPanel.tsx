@@ -161,7 +161,7 @@ export function CashPaymentPanel({
     <div className={`cash-payment-panel${presentation === 'page' ? '' : ' payment-panel-embedded'}`}>
       <div className="payment-checkout-card">
         <div className="payment-total">
-          <span>TOTAL A COBRAR</span>
+          <span>Total a cobrar</span>
           <strong>{formatMxnCents(target.totalCents)}</strong>
         </div>
         <p className="field-hint">

@@ -11,7 +11,7 @@ import {
   type NoMovementUniverse,
 } from './noMovementApi';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
-import { buildNoMovementCsvRequest, canExportRange } from '../downloads/csvDownload';
+import { buildNoMovementCsvRequest, buildNoMovementReportCsvRequest, canExportRange } from '../downloads/csvDownload';
 
 type NoMovementFilterMethod = 'ALL' | DashboardMethod;
 type NoMovementState = {
@@ -212,6 +212,9 @@ export function NoMovementProducts({
   const csvRequest = canExportRange(from, to)
     ? buildNoMovementCsvRequest({ from, to, method })
     : null;
+  const reportRequest = canExportRange(from, to)
+    ? buildNoMovementReportCsvRequest({ from, to, method })
+    : null;
 
   function refreshList(): void {
     // aria-disabled preserves keyboard focus; the synchronous latch also blocks
@@ -289,6 +292,14 @@ export function NoMovementProducts({
           panelLabel="los activos sin movimiento"
           formatError={formatNoMovementError}
         />
+        {reportRequest !== null && (
+          <CsvDownloadButton
+            request={reportRequest}
+            buttonLabel="Reporte sin movimiento (CSV)"
+            panelLabel="el reporte de activos sin movimiento"
+            formatError={formatNoMovementError}
+          />
+        )}
       </div>
 
       <p className="dashboard-no-movement-label">
