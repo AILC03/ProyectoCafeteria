@@ -10,7 +10,7 @@ import {
   type XlsxChartSpec,
   type XlsxRow,
 } from '../../shared/http/xlsx.js';
-import { serializePdfReport } from '../../shared/http/pdf.js';
+import { SALES_PDF_COLUMN_RATIOS, serializePdfReport } from '../../shared/http/pdf.js';
 import {
   CATEGORY_EXPORT_MAX_ROWS,
   NO_MOVEMENT_EXPORT_MAX_ROWS,
@@ -718,8 +718,51 @@ export function buildSalesReportPdf(
       summary,
       headers: ['Venta', 'Orden', 'Fecha', 'Método', 'Importe', 'Ticket'],
       rows,
+      columnRatios: SALES_PDF_COLUMN_RATIOS,
     }),
   };
+}
+
+function percentOf(value: bigint, total: bigint): string {
+  if (total <= 0n) return '0.00';
+  const hundredths = (value * 10000n + total / 2n) / total;
+  return `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, '0')}`;
+}
+
+function averageTicketLabel(totalCents: bigint, ticketCount: bigint): string {
+  if (ticketCount <= 0n) return formatCentsReport('0');
+  return formatCentsReport(((totalCents + ticketCount / 2n) / ticketCount).toString());
+}
+
+const SERIES_REPORT_HEADERS = [
+  '#',
+  'Inicio local',
+  'Fin local',
+  'Importe (MXN)',
+  'Tickets',
+  'Unidades',
+  'Ticket promedio',
+  'Participación',
+  'Parcial',
+] as const;
+
+const SERIES_PDF_COLUMN_RATIOS = [0.05, 0.145, 0.145, 0.13, 0.09, 0.09, 0.13, 0.12, 0.1] as const;
+
+function seriesReportRows(items: SeriesExportItem[], totalCents: bigint): string[][] {
+  return items.map((item, index) => {
+    const cents = BigInt(item.totalCents);
+    return [
+      String(index + 1),
+      formatLocalDateTime(item.start),
+      formatLocalDateTime(item.end),
+      formatCentsReport(item.totalCents),
+      item.ticketCount,
+      item.unitsSold,
+      averageTicketLabel(cents, BigInt(item.ticketCount)),
+      `${percentOf(cents, totalCents)}%`,
+      booleanLabel(item.partial),
+    ];
+  });
 }
 
 export function buildSeriesReportCsv(
@@ -739,13 +782,15 @@ export function buildSeriesReportCsv(
   );
   const active = items.filter(
     (item) => BigInt(item.totalCents) > 0n || BigInt(item.ticketCount) > 0n,
-  ).length;
+  );
+  const visible = active.length > 0 ? active : items.slice(0, 1);
   const metadata: CsvMetadata = [
     ...commonMetadata('sales-series-export', period, method, generatedAt),
-    ['reportFormat', 'report-v1'],
+    ['reportFormat', 'report-v2'],
     ['granularity', granularity],
     ['granularityLabel', granularity === 'hour' ? 'Por hora' : 'Por día'],
     ['bucketCount', String(items.length)],
+    ['activeBucketCount', String(active.length)],
     ['totals.totalCents', totals.totalCents.toString()],
     ['totals.ticketCount', totals.ticketCount.toString()],
     ['totals.unitsSold', totals.unitsSold.toString()],
@@ -754,26 +799,68 @@ export function buildSeriesReportCsv(
     ['Importe total', formatCentsReport(totals.totalCents.toString())],
     ['Tickets totales', totals.ticketCount.toString()],
     ['Unidades vendidas', totals.unitsSold.toString()],
-    ['Periodos con ventas', `${active} de ${items.length}`],
+    ['Intervalos con ventas', `${active.length} de ${items.length}`],
+    ['Ticket promedio', averageTicketLabel(totals.totalCents, totals.ticketCount)],
+    [
+      'Importe promedio por intervalo con ventas',
+      active.length > 0
+        ? formatCentsReport((totals.totalCents / BigInt(active.length)).toString())
+        : formatCentsReport('0'),
+    ],
   ];
-  const rows = items.map((item, index) => [
-    String(index + 1),
-    formatLocalDateTime(item.start),
-    formatLocalDateTime(item.end),
-    formatCentsReport(item.totalCents),
-    item.ticketCount,
-    item.unitsSold,
-    booleanLabel(item.partial),
-  ]);
   return {
     ...reportRequest('serie-ventas', period, method),
     body: serializeCsvReport(
       'Reporte de serie de ventas',
       metadata,
       summary,
-      ['#', 'Inicio local', 'Fin local', 'Importe (MXN)', 'Tickets', 'Unidades', 'Parcial'],
-      rows,
+      SERIES_REPORT_HEADERS,
+      seriesReportRows(visible, totals.totalCents),
     ),
+  };
+}
+
+/** Misma tabla del reporte de serie, en PDF paginado. */
+export function buildSeriesReportPdf(
+  period: Period,
+  method: Method | undefined,
+  generatedAt: string,
+  granularity: 'hour' | 'day',
+  items: SeriesExportItem[],
+): CsvExport {
+  const totals = items.reduce(
+    (accumulated, item) => ({
+      totalCents: accumulated.totalCents + BigInt(item.totalCents),
+      ticketCount: accumulated.ticketCount + BigInt(item.ticketCount),
+      unitsSold: accumulated.unitsSold + BigInt(item.unitsSold),
+    }),
+    { totalCents: 0n, ticketCount: 0n, unitsSold: 0n },
+  );
+  const active = items.filter(
+    (item) => BigInt(item.totalCents) > 0n || BigInt(item.ticketCount) > 0n,
+  );
+  const visible = active.length > 0 ? active : items.slice(0, 1);
+  return {
+    filename: reportFilename('serie-ventas', period, method, 'pdf'),
+    body: serializePdfReport({
+      title: 'Reporte de serie de ventas',
+      metadata: [
+        `Periodo: ${formatLocalDateTime(period.from)} – ${formatLocalDateTime(period.to)} (${TIME_ZONE})`,
+        `Método de pago: ${methodLabelEs(method)}`,
+        `Granularidad: ${granularity === 'hour' ? 'Por hora' : 'Por día'}`,
+        `Generado: ${formatLocalDateTime(generatedAt)}`,
+      ],
+      summary: [
+        `Importe total: ${formatCentsReport(totals.totalCents.toString())}`,
+        `Tickets totales: ${totals.ticketCount.toString()}`,
+        `Unidades vendidas: ${totals.unitsSold.toString()}`,
+        `Intervalos con ventas: ${active.length} de ${items.length}`,
+        `Ticket promedio: ${averageTicketLabel(totals.totalCents, totals.ticketCount)}`,
+      ],
+      headers: [...SERIES_REPORT_HEADERS],
+      rows: seriesReportRows(visible, totals.totalCents),
+      columnRatios: SERIES_PDF_COLUMN_RATIOS,
+    }),
   };
 }
 

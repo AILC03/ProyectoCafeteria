@@ -368,7 +368,7 @@ test.describe('DA2-14 — aceptación live DA-002', () => {
 
     await page.goto(`/terminal/administracion/ventas?vista=analitica&${mainQuery()}`);
     await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
-    const seriesCsv = await downloadFrom(page, 'Descargar serie (CSV)');
+    const seriesCsv = await downloadFrom(page, 'Descargar reporte (CSV)');
     expect(seriesCsv.download.suggestedFilename()).toMatch(/\.csv$/i);
 
     await page.goto(`/terminal/administracion/catalogo?vista=ranking&${mainQuery()}`);

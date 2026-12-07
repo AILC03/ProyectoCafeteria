@@ -134,13 +134,24 @@ async function mock(context: BrowserContext, options: MockOptions = {}): Promise
         return undefined;
       }
     }
-    if (path.endsWith('-export.csv')) {
+    if (path.endsWith('-export.csv') || path.endsWith('-report.csv')) {
       csvRequests.push(`${path}${url.search}`);
       try {
         return await route.fulfill(csvResponse(`download-${path.split('/').pop()}`));
       } catch {
         return undefined;
       }
+    }
+    if (path.endsWith('-report.pdf')) {
+      csvRequests.push(`${path}${url.search}`);
+      return route.fulfill({
+        status: 200,
+        headers: {
+          'content-type': 'application/pdf',
+          'content-disposition': `attachment; filename="download-${path.split('/').pop()}"`,
+        },
+        body: '%PDF-1.4\n%%EOF\n',
+      });
     }
     return json({ title: 'No encontrado' }, 404);
   });
@@ -189,8 +200,10 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
       .click();
     await expect(page.getByRole('heading', { name: 'Serie de ventas' })).toBeVisible();
     await page.getByRole('button', { name: 'Día', exact: true }).click();
-    const series = await downloadFromButton(page, 'Descargar serie (CSV)');
-    expect(series.filename).toBe('download-sales-series-export.csv');
+    const series = await downloadFromButton(page, 'Descargar reporte (CSV)');
+    expect(series.filename).toBe('download-sales-series-report.csv');
+    const seriesPdf = await downloadFromButton(page, 'Descargar reporte (PDF)');
+    expect(seriesPdf.filename).toBe('download-sales-series-report.pdf');
 
     // Ranking follows metric, direction and top.
     await page.goto('/terminal/administracion/catalogo?vista=ranking');
@@ -215,7 +228,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
 
     const salesQueries = mocks.csvRequests.filter((url) => url.includes('/sales-report.csv'));
     expect(salesQueries.some((url) => url.includes('method=CASH'))).toBe(true);
-    const seriesQuery = mocks.csvRequests.find((url) => url.includes('/sales-series-export.csv'))!;
+    const seriesQuery = mocks.csvRequests.find((url) => url.includes('/sales-series-report.csv'))!;
     expect(new URLSearchParams(seriesQuery.split('?')[1]).get('granularity')).toBe('day');
     const rankingQuery = mocks.csvRequests.find((url) => url.includes('/product-ranking-export.csv'))!;
     const rankingParams = new URLSearchParams(rankingQuery.split('?')[1]);
@@ -267,7 +280,7 @@ test.describe('TASK-DA-E2-CSV-02 CSV downloads', () => {
 
     for (const [url, button] of [
       ['/terminal/administracion/ventas', 'Descargar ventas (CSV)'],
-      ['/terminal/administracion/ventas?vista=analitica', 'Descargar serie (CSV)'],
+      ['/terminal/administracion/ventas?vista=analitica', 'Descargar reporte (CSV)'],
       ['/terminal/administracion/catalogo?vista=ranking', 'Descargar ranking (CSV)'],
       ['/terminal/administracion/catalogo?vista=sin-movimiento', 'Descargar sin movimiento (CSV)'],
       ['/terminal/administracion/categorias?vista=participacion', 'Descargar participación (CSV)'],

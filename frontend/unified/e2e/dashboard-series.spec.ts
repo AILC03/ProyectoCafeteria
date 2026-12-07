@@ -170,7 +170,7 @@ test.describe('TASK-DA-E2-02 sales series panel', () => {
     await expect(
       page.getByRole('navigation', { name: 'Secciones de ventas' }).getByRole('link', { name: 'Historial' }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Descargar serie (CSV)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descargar reporte (CSV)' })).toBeVisible();
     expect(writes).toEqual([]);
   });
 });

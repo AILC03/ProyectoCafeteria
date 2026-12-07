@@ -22,6 +22,7 @@ export type CsvExportKind =
   | 'sales-report'
   | 'sales-report-pdf'
   | 'series-report'
+  | 'series-report-pdf'
   | 'ranking-report'
   | 'no-movement-report'
   | 'categories-report';
@@ -53,6 +54,7 @@ const ENDPOINTS: Record<CsvExportKind, string> = {
   'sales-report': '/admin/dashboard/sales-report.csv',
   'sales-report-pdf': '/admin/dashboard/sales-report.pdf',
   'series-report': '/admin/dashboard/sales-series-report.csv',
+  'series-report-pdf': '/admin/dashboard/sales-series-report.pdf',
   'ranking-report': '/admin/dashboard/product-ranking-report.csv',
   'no-movement-report': '/admin/dashboard/no-movement-products-report.csv',
   'categories-report': '/admin/dashboard/category-participation-report.csv',
@@ -282,6 +284,28 @@ export function buildSeriesReportCsvRequest(input: {
     query,
     `reporte-serie-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.granularity}-${methodSuffix(input.method)}.csv`,
   );
+}
+
+export function buildSeriesReportPdfRequest(input: {
+  from: string;
+  to: string;
+  granularity: SalesSeriesGranularity;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const method = input.method === 'ALL' ? undefined : input.method;
+  const query = buildSalesSeriesQuery({
+    from: input.from,
+    to: input.to,
+    granularity: input.granularity,
+    ...(method === undefined ? {} : { method }),
+  });
+  return {
+    kind: 'series-report-pdf',
+    endpoint: ENDPOINTS['series-report-pdf'],
+    query,
+    fallbackFilename: `reporte-serie-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.granularity}-${methodSuffix(input.method)}.pdf`,
+    format: 'pdf',
+  };
 }
 
 export function buildRankingReportCsvRequest(input: {

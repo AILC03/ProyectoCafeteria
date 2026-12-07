@@ -13,6 +13,7 @@ import {
   buildSalesReportPdf,
   buildSeriesCsv,
   buildSeriesReportCsv,
+  buildSeriesReportPdf,
   buildSeriesXlsx,
   type CsvExport,
 } from './sales.export.js';
@@ -642,6 +643,18 @@ export class SalesService {
   async salesSeriesReportCsv(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
     const { period, items } = await this.loadSeriesExportItems(actor, input);
     return buildSeriesReportCsv(
+      period,
+      input.method,
+      this.now().toISOString(),
+      input.granularity,
+      items,
+    );
+  }
+
+  /** Misma tabla del reporte de serie, descargable como PDF paginado. */
+  async salesSeriesReportPdf(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
+    const { period, items } = await this.loadSeriesExportItems(actor, input);
+    return buildSeriesReportPdf(
       period,
       input.method,
       this.now().toISOString(),

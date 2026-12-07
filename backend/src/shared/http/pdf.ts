@@ -11,6 +11,8 @@ export type PdfTableReport = {
   headers: readonly string[];
   /** Una fila por registro; cada celda se ajusta al ancho de su columna. */
   rows: readonly (readonly string[])[];
+  /** Proporciones opcionales por columna; por defecto se reparten por igual. */
+  columnRatios?: readonly number[];
 };
 
 const PAGE_WIDTH = 842; // A4 horizontal
@@ -26,8 +28,8 @@ const CELL_PADDING_X = 3;
 const CELL_PADDING_Y = 3;
 const MAX_CELL_LINES = 14;
 
-/** Reparto proporcional de las seis columnas del reporte de ventas. */
-const COLUMN_RATIOS = [0.11, 0.08, 0.18, 0.1, 0.13, 0.4] as const;
+/** Reparto proporcional por defecto para la tabla de ventas. */
+export const SALES_PDF_COLUMN_RATIOS = [0.11, 0.08, 0.18, 0.1, 0.13, 0.4] as const;
 
 const WIN_ANSI_EXTRA: Record<string, number> = {
   '€': 0x80,
@@ -130,8 +132,13 @@ function wrapCell(value: string, width: number, size: number): string[] {
   return truncated;
 }
 
-function columnWidths(): number[] {
-  return COLUMN_RATIOS.map((ratio) => CONTENT_WIDTH * ratio);
+function columnWidths(report: PdfTableReport): number[] {
+  const ratios =
+    report.columnRatios !== undefined && report.columnRatios.length === report.headers.length
+      ? report.columnRatios
+      : report.headers.map(() => 1 / report.headers.length);
+  const total = ratios.reduce((sum, ratio) => sum + ratio, 0);
+  return ratios.map((ratio) => (CONTENT_WIDTH * ratio) / total);
 }
 
 function horizontalLine(y: number): string {
@@ -139,7 +146,7 @@ function horizontalLine(y: number): string {
 }
 
 function buildPages(report: PdfTableReport): string[][] {
-  const widths = columnWidths();
+  const widths = columnWidths(report);
   const headerLines = report.headers.map((header, index) =>
     wrapCell(header, widths[index]!, HEADER_SIZE),
   );

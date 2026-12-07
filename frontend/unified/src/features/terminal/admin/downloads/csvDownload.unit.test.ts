@@ -13,6 +13,7 @@ import {
   buildSalesReportPdfRequest,
   buildSeriesCsvRequest,
   buildSeriesReportCsvRequest,
+  buildSeriesReportPdfRequest,
   canExportRange,
   downloadCsv,
   parseContentDispositionFilename,
@@ -113,6 +114,19 @@ describe('CSV export request builders', () => {
     expect(
       buildSeriesReportCsvRequest({ from, to, granularity: 'day', method: 'ALL' }).endpoint,
     ).toBe('/admin/dashboard/sales-series-report.csv');
+    const seriesPdf = buildSeriesReportPdfRequest({
+      from,
+      to,
+      granularity: 'hour',
+      method: 'CASH',
+    });
+    expect(seriesPdf.endpoint).toBe('/admin/dashboard/sales-series-report.pdf');
+    expect(seriesPdf.kind).toBe('series-report-pdf');
+    expect(seriesPdf.format).toBe('pdf');
+    expect(seriesPdf.fallbackFilename).toBe(
+      'reporte-serie-ventas-20261124T080000Z-20261125T080000Z-hour-cash.pdf',
+    );
+    expect(new URLSearchParams(seriesPdf.query).get('granularity')).toBe('hour');
     expect(
       buildRankingReportCsvRequest({
         from,

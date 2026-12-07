@@ -160,6 +160,14 @@ export function salesRoutes(auth: AuthService, service: SalesService) {
       await service.salesSeriesReportCsv(principal(res), salesSeriesQuery.parse(req.query)),
     );
   });
+  router.get('/admin/dashboard/sales-series-report.pdf', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendPdf(
+      res,
+      await service.salesSeriesReportPdf(principal(res), salesSeriesQuery.parse(req.query)),
+    );
+  });
   router.get('/admin/dashboard/sales-series-report.xlsx', ...csvAccess, async (req, res) => {
     if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
       throw invalidInput();

@@ -12,6 +12,7 @@ import {
   buildSalesReportPdf,
   buildSeriesCsv,
   buildSeriesReportCsv,
+  buildSeriesReportPdf,
 } from '../src/modules/sales/sales.export.js';
 import {
   buildSalesSeriesBuckets,
@@ -527,7 +528,7 @@ describe('CSV-REPORT-01: cabecera legible y reporte', () => {
   });
 
   it('serie, ranking, sin movimiento y categorías generan su reporte legible', () => {
-    const series = buildSeriesReportCsv(period, 'CASH', generatedAt, 'hour', [
+    const seriesItems = [
       {
         start: '2026-11-24T08:00:00.000Z',
         end: '2026-11-24T09:00:00.000Z',
@@ -539,9 +540,37 @@ describe('CSV-REPORT-01: cabecera legible y reporte', () => {
         ticketCount: '1',
         unitsSold: '2',
       },
-    ]);
-    expect(lines(series.body)).toContain('#summary,Periodos con ventas,1 de 1');
-    expect(lines(series.body).at(-1)).toMatch(/\$5\.00,1,2,Sí$/);
+      {
+        start: '2026-11-24T09:00:00.000Z',
+        end: '2026-11-24T10:00:00.000Z',
+        localStart: '2026-11-24T01:00:00-08:00',
+        effectiveFrom: '2026-11-24T09:00:00.000Z',
+        effectiveTo: '2026-11-24T10:00:00.000Z',
+        partial: false,
+        totalCents: '0',
+        ticketCount: '0',
+        unitsSold: '0',
+      },
+    ];
+    const series = buildSeriesReportCsv(period, 'CASH', generatedAt, 'hour', seriesItems);
+    const seriesLines = lines(series.body);
+    expect(seriesLines).toContain('#summary,Intervalos con ventas,1 de 2');
+    expect(seriesLines).toContain('#summary,Ticket promedio,$5.00');
+    expect(seriesLines).toContain(
+      '#,Inicio local,Fin local,Importe (MXN),Tickets,Unidades,Ticket promedio,Participación,Parcial',
+    );
+    expect(seriesLines.at(-1)).toBe(
+      '1,2026-11-24 00:00,2026-11-24 01:00,$5.00,1,2,$5.00,100.00%,Sí',
+    );
+
+    const seriesPdf = buildSeriesReportPdf(period, 'CASH', generatedAt, 'hour', seriesItems);
+    const seriesPdfBody = seriesPdf.body.toString('latin1');
+    expect(seriesPdf.filename).toMatch(/^reporte-serie-ventas-.*\.pdf$/);
+    expect(seriesPdfBody.startsWith('%PDF-1.4')).toBe(true);
+    expect(seriesPdfBody).toContain('Reporte de serie de ventas');
+    expect(seriesPdfBody).toContain('Ticket promedio');
+    expect(seriesPdfBody).toContain('Participación');
+    expect(seriesPdfBody).toContain('100.00%');
 
     const ranking = buildRankingReportCsv(period, undefined, generatedAt, {
       metric: 'units',
