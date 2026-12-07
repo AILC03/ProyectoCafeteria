@@ -3,6 +3,7 @@ import { HttpResponse, http } from 'msw';
 import { RouterProvider } from 'react-router-dom';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createTestRouter } from '../../../app/router';
+import { createPresetPeriod } from '../admin/dashboard/periods';
 import { invalidateCsrfToken } from '../../../shared/api/client';
 import { clearIdempotencyOperations } from '../../../shared/api/idempotency';
 import { SessionProvider } from '../../../shared/auth/SessionProvider';
@@ -36,6 +37,22 @@ afterEach(() => {
 });
 
 describe('Terminal operational history (TASK-17)', () => {
+  test('inicia el historial con las ventas del día actual', async () => {
+    let firstQuery: URLSearchParams | null = null;
+    server.use(
+      http.get('/api/v1/sales', ({ request }) => {
+        if (firstQuery === null) firstQuery = new URL(request.url).searchParams;
+        return HttpResponse.json({ data: [sale], page: { limit: 20, nextCursor: null } });
+      }),
+      http.get('/api/v1/sales/summary', () => HttpResponse.json({ data: summary })),
+    );
+    const today = createPresetPeriod('today');
+    renderHistory();
+    await screen.findByText('V000009');
+    expect(firstQuery!.get('from')).toBe(today.from);
+    expect(firstQuery!.get('to')).toBe(today.to);
+  });
+
   test('lists sales and totals, then reprints without charging or issuing ticket access', async () => {
     let posts = 0;
     let ticketAccessCalls = 0;
