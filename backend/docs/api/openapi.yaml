@@ -10023,6 +10023,320 @@ paths:
           $ref: '#/components/responses/DashboardCsvInternalError'
         '503':
           $ref: '#/components/responses/DashboardCsvUnavailable'
+  /api/v1/admin/dashboard/sales-report.csv:
+    get:
+      x-contract-status: approved-2026-12-05
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeSalesReportCsv
+      operationId: exportAdministrativeSalesReportCsv
+      description: >-
+        Reporte CSV legible de ventas. Mismos filtros, permisos, límites y datos que
+        sales-export.csv; añade título, metadatos legibles, resumen y detalle en español.
+        No sustituye el CSV técnico.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Reporte CSV con #report, metadatos, #summary, #data y tabla localizada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+            Referrer-Policy:
+              schema:
+                type: string
+                enum: [no-referrer]
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                #report,Reporte de ventas
+                #meta,title,Reporte de ventas
+                #summary,Ventas registradas,$85.00
+                #data
+                #,Venta,Orden,Fecha local,Método,Estado,Importe (MXN),Unidades,Líneas
+                1,V000001,101,2026-11-24 08:00,Efectivo,Listo,$40.00,2,2
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+        '503':
+          $ref: '#/components/responses/DashboardCsvUnavailable'
+  /api/v1/admin/dashboard/sales-series-report.csv:
+    get:
+      x-contract-status: approved-2026-12-05
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeSalesSeriesReportCsv
+      operationId: exportAdministrativeSalesSeriesReportCsv
+      description: >-
+        Reporte CSV legible de la serie de ventas. Mismos parámetros, límites y datos
+        que sales-series-export.csv; incluye resumen de totales y periodos con ventas.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: granularity
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [hour, day]
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Reporte CSV de la serie.
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                #report,Reporte de serie de ventas
+                #summary,Importe total,$5.00
+                #summary,Periodos con ventas,1 de 1
+                #data
+                #,Inicio local,Fin local,Importe (MXN),Tickets,Unidades,Parcial
+                1,2026-11-24 00:00,2026-11-24 01:00,$5.00,1,2,Sí
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+  /api/v1/admin/dashboard/product-ranking-report.csv:
+    get:
+      x-contract-status: approved-2026-12-05
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeProductRankingReportCsv
+      operationId: exportAdministrativeProductRankingReportCsv
+      description: >-
+        Reporte CSV legible del ranking de productos. Mismos filtros, corte top N y
+        datos que product-ranking-export.csv; incluye resumen del conjunto y filas localizadas.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [units, amount]
+        - name: direction
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [top, bottom]
+        - name: top
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['5', '10', '20']
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Reporte CSV del ranking.
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                #report,Reporte de ranking de productos
+                #summary,Corte,Más vendidos · Top 5
+                #data
+                #,Producto,Origen del nombre,Unidades,Importe (MXN)
+                1,Moka,Actual,2,$5.00
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+  /api/v1/admin/dashboard/no-movement-products-report.csv:
+    get:
+      x-contract-status: approved-2026-12-05
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeNoMovementProductsReportCsv
+      operationId: exportAdministrativeNoMovementProductsReportCsv
+      description: >-
+        Reporte CSV legible de productos sin movimiento. Mismos filtros, universo y
+        datos que no-movement-products-export.csv; incluye resumen y detalle localizado.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Reporte CSV de productos sin movimiento.
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                #report,Reporte de productos sin movimiento
+                #summary,Productos sin movimiento,1
+                #data
+                #,Producto,Categoría,Disponible,Alta local
+                1,Moka,Café,Sí,2026-11-24 08:00
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
+  /api/v1/admin/dashboard/category-participation-report.csv:
+    get:
+      x-contract-status: approved-2026-12-05
+      tags:
+        - DashboardAdmin
+      summary: exportAdministrativeCategoryParticipationReportCsv
+      operationId: exportAdministrativeCategoryParticipationReportCsv
+      description: >-
+        Reporte CSV legible de participación por categorías. Mismos filtros, métrica,
+        denominadores y datos que category-participation-export.csv; incluye resumen y detalle.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: to
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/DashboardCsvInputInstant'
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [units, amount]
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+      responses:
+        '200':
+          description: Reporte CSV de participación por categorías.
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                #report,Reporte de participación por categorías
+                #summary,Importe de la base,$5.00
+                #data
+                #,Categoría,Activa,Unidades,Importe (MXN),Participación
+                1,Café,Sí,2,$5.00,100.00%
+        '400':
+          $ref: '#/components/responses/DashboardCsvBadRequest'
+        '401':
+          $ref: '#/components/responses/DashboardCsvUnauthorized'
+        '403':
+          $ref: '#/components/responses/DashboardCsvForbidden'
+        '429':
+          $ref: '#/components/responses/DashboardCsvRateLimited'
+        '500':
+          $ref: '#/components/responses/DashboardCsvInternalError'
 tags:
   - name: Auth
     description: Autenticación y recuperación.

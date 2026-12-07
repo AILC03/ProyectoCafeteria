@@ -1,5 +1,5 @@
 .terminal-layout {
-  --term-font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --term-font-family: var(--font-ui, 'Archivo', 'Segoe UI', sans-serif);
 
   /* Paleta Nordic Mint (theme-nordic) */
   --term-bg-primary: #ffffff;

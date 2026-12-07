@@ -9,7 +9,7 @@ import {
   type DashboardCategoryParticipation,
 } from './categoriesApi';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
-import { buildCategoryCsvRequest, canExportRange } from '../downloads/csvDownload';
+import { buildCategoryCsvRequest, buildCategoryReportCsvRequest, canExportRange } from '../downloads/csvDownload';
 
 type CategoryMethod = 'ALL' | 'CASH' | 'STRIPE';
 type CategoryState = {
@@ -218,6 +218,9 @@ export function CategoryParticipation({
   const csvRequest = canExportRange(from, to)
     ? buildCategoryCsvRequest({ from, to, metric, method })
     : null;
+  const reportRequest = canExportRange(from, to)
+    ? buildCategoryReportCsvRequest({ from, to, metric, method })
+    : null;
 
   return (
     <section aria-labelledby="dashboard-categories-title" className="dashboard-categories">
@@ -245,6 +248,14 @@ export function CategoryParticipation({
           panelLabel="la participación por categorías"
           formatError={formatCategoryParticipationError}
         />
+        {reportRequest !== null && (
+          <CsvDownloadButton
+            request={reportRequest}
+            buttonLabel="Reporte de participación (CSV)"
+            panelLabel="el reporte de participación por categorías"
+            formatError={formatCategoryParticipationError}
+          />
+        )}
       </div>
 
       <CategoryWarning />

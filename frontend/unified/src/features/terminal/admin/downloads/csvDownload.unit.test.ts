@@ -3,10 +3,15 @@ import { ApiError } from '../../../../shared/api/client';
 import { buildNoMovementExportQuery } from '../analytics/noMovementApi';
 import {
   buildCategoryCsvRequest,
+  buildCategoryReportCsvRequest,
   buildNoMovementCsvRequest,
+  buildNoMovementReportCsvRequest,
   buildRankingCsvRequest,
+  buildRankingReportCsvRequest,
   buildSalesCsvRequest,
+  buildSalesReportCsvRequest,
   buildSeriesCsvRequest,
+  buildSeriesReportCsvRequest,
   canExportRange,
   downloadCsv,
   parseContentDispositionFilename,
@@ -98,6 +103,32 @@ describe('CSV export request builders', () => {
     expect(query.get('metric')).toBe('amount');
     expect(query.has('method')).toBe(false);
     expect(request.fallbackFilename).toContain('-amount-all.csv');
+  });
+
+  it('builds the five report requests with the same filters and report endpoints', () => {
+    expect(buildSalesReportCsvRequest({ from, to, method: 'CASH' }).endpoint).toBe(
+      '/admin/dashboard/sales-report.csv',
+    );
+    expect(
+      buildSeriesReportCsvRequest({ from, to, granularity: 'day', method: 'ALL' }).endpoint,
+    ).toBe('/admin/dashboard/sales-series-report.csv');
+    expect(
+      buildRankingReportCsvRequest({
+        from,
+        to,
+        metric: 'units',
+        direction: 'top',
+        top: '5',
+        method: 'ALL',
+      }).endpoint,
+    ).toBe('/admin/dashboard/product-ranking-report.csv');
+    expect(buildNoMovementReportCsvRequest({ from, to, method: 'ALL' }).endpoint).toBe(
+      '/admin/dashboard/no-movement-products-report.csv',
+    );
+    expect(
+      buildCategoryReportCsvRequest({ from, to, metric: 'amount', method: 'ALL' }).endpoint,
+    ).toBe('/admin/dashboard/category-participation-report.csv');
+    expect(buildSalesReportCsvRequest({ from, to }).fallbackFilename).toContain('reporte-ventas');
   });
 });
 

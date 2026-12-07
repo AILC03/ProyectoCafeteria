@@ -1,0 +1,309 @@
+/* SPEC-FE-REDESIGN-001 — RD-08A: cuenta, pedidos y favoritos. */
+.client-layout .client-account,
+.client-layout .client-orders,
+.client-layout .client-favorites {
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  align-content: start;
+  color: var(--ink);
+}
+
+.client-layout .client-account h1,
+.client-layout .client-orders h1,
+.client-layout .client-favorites h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.client-layout .client-account h2,
+.client-layout .client-orders h2,
+.client-layout .client-favorites h2,
+.client-layout .client-account h3 {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.client-layout .client-account p,
+.client-layout .client-orders p,
+.client-layout .client-favorites p {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.client-layout .client-account section {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.client-layout .client-account form {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 34rem;
+  margin: 0.5rem 0;
+}
+
+.client-layout .client-account form label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.client-layout .client-account form input:not([type='checkbox']):not([type='radio']) {
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.client-layout .client-account form input:focus-visible,
+.client-layout .client-account button:focus-visible,
+.client-layout .client-orders button:focus-visible,
+.client-layout .client-favorites button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.client-layout .client-account button,
+.client-layout .client-orders button:not(.secondary-button),
+.client-layout .client-favorites button:not(.secondary-button) {
+  min-height: 42px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.client-layout .client-account button.secondary-button,
+.client-layout .client-orders button.secondary-button,
+.client-layout .client-favorites button.secondary-button {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.client-layout .client-account button:disabled,
+.client-layout .client-orders button:disabled,
+.client-layout .client-favorites button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: #7d857f;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.client-layout .client-account ul,
+.client-layout .client-orders .client-order-list,
+.client-layout .client-favorites .client-favorite-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client-layout .client-account li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.client-layout .client-account li[role='status'] {
+  border-color: #86b99a;
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+.client-layout .client-account fieldset {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+}
+
+.client-layout .client-account legend {
+  padding: 0 0.25rem;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.client-layout .client-account [role='alert'] {
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.client-layout .client-account [role='status'] {
+  color: #14532d;
+}
+
+.client-layout .client-orders .client-page-heading,
+.client-layout .client-favorites .client-page-heading {
+  margin-bottom: 1rem;
+}
+
+.client-layout .client-orders .client-page-eyebrow,
+.client-layout .client-favorites .client-page-eyebrow {
+  color: var(--bar) !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.client-layout .client-order-card,
+.client-layout .client-favorite-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.client-layout .client-order-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.client-layout .client-order-card-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.client-layout .client-order-payment {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.client-layout .client-order-payment-paid {
+  border-color: #86b99a;
+  background: #e4f3e7;
+  color: #14532d;
+}
+
+.client-layout .client-order-payment-pending {
+  border-color: #e7c27a;
+  background: #fff4dc;
+  color: #92400e;
+}
+
+.client-layout .client-order-items {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px dashed var(--line);
+}
+
+.client-layout .client-order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed var(--line);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.client-layout .client-order-total {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.client-layout .client-order-total strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.client-layout .client-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.client-layout .client-order-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--bar);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.client-layout .client-order-qr {
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--line);
+}
+
+.client-layout .client-order-qr h3 {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.client-layout .client-favorite-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.client-layout .client-favorite-card strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.client-layout .client-orders > button.secondary-button,
+.client-layout .client-favorites > button.secondary-button {
+  width: fit-content;
+  margin-top: 0.5rem;
+}

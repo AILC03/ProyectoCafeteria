@@ -1,0 +1,270 @@
+/* SPEC-FE-REDESIGN-001 — RD-09A: landing, estados y diálogos transversales. */
+.landing-page {
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  display: grid;
+  place-items: center;
+  background: var(--ticket);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.landing-shell {
+  width: 100%;
+  max-width: 64rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.landing-eyebrow {
+  margin: 0;
+  color: var(--bar);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.landing-shell h1 {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.landing-subtitle {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.landing-areas {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  margin-top: 0.75rem;
+}
+
+.landing-area {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--bar);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.landing-area-terminal {
+  border-top-color: var(--ink);
+}
+
+.landing-area h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.landing-area p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.landing-action,
+.status-action {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.landing-area-terminal .landing-action {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.landing-action:hover,
+.status-action:hover {
+  border-color: #9c3012;
+  background: #9c3012;
+}
+
+.landing-action:focus-visible,
+.status-action:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.status-page {
+  min-height: 100vh;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ticket);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.status-page-inline {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.status-card {
+  width: min(100%, 34rem);
+  display: grid;
+  gap: 0.65rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.status-card h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.status-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.status-eyebrow {
+  margin: 0;
+  color: var(--bar);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout .status-card {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .status-eyebrow {
+  color: var(--ink-soft);
+}
+
+.terminal-layout .status-card p {
+  color: var(--ink-soft);
+}
+
+.terminal-layout .status-action {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .status-action:hover {
+  border-color: var(--ink-soft);
+  background: var(--ink-soft);
+}
+
+.terminal-layout .status-action:focus-visible {
+  outline: var(--focus-ring);
+}
+
+/* Diálogo de cambio de actor */
+.auth-dialog-backdrop {
+  background: rgb(20 24 21 / 55%);
+}
+
+.auth-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-dialog h2 {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.auth-dialog p {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.actor-change-dialog-client {
+  border-color: var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.actor-change-dialog [role='alert'] {
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+  font-weight: 600;
+}
+
+.actor-change-dialog-client .status-eyebrow {
+  color: var(--bar);
+}
+
+.actor-change-dialog-client .auth-dialog-actions button:not(.secondary-button),
+.actor-change-dialog-terminal .auth-dialog-actions button:not(.secondary-button) {
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-weight: 800;
+}
+
+.actor-change-dialog-client .auth-dialog-actions .secondary-button,
+.actor-change-dialog-terminal .auth-dialog-actions .secondary-button {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.actor-change-dialog-terminal {
+  border-color: var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.actor-change-dialog-terminal .status-eyebrow {
+  color: var(--ink-soft);
+}

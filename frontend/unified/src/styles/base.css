@@ -1,4 +1,4 @@
-:root { font-family: system-ui, sans-serif; color: #1f2933; background: #fff; box-sizing: border-box; }
+:root { font-family: var(--font-ui, 'Archivo', system-ui, sans-serif); color: #1f2933; background: #fff; box-sizing: border-box; }
 *, *::before, *::after { box-sizing: inherit; }
 body { margin: 0; }
 header, main { padding: 1rem; }
@@ -10,8 +10,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex="-1"]:focus {
-  outline: 3px solid #005fcc;
-  outline-offset: 3px;
+  outline: var(--focus-ring, 3px solid #005fcc);
+  outline-offset: var(--focus-offset, 3px);
 }
 .skip-link { position: fixed; top: .5rem; left: .5rem; transform: translateY(-200%); background: #fff; color: #111; padding: .5rem; z-index: 50; }
 .skip-link:focus { transform: translateY(0); }
@@ -32,10 +32,10 @@ textarea:focus-visible,
 .auth-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
 .auth-confirm-box { border: 1px solid #94a3b8; border-radius: .375rem; background: #f8fafc; padding: 1rem; display: grid; gap: .75rem; }
 
-button { border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; border-radius: .375rem; padding: .55rem .95rem; font: inherit; font-weight: 600; cursor: pointer; }
+button { border: 1px solid var(--ink, #141815); background: var(--ink, #141815); color: var(--surface, #fff); border-radius: var(--radius-sm, .375rem); padding: .55rem .95rem; font: inherit; font-weight: 600; cursor: pointer; }
 button:disabled,
 button[aria-disabled="true"] { opacity: .65; cursor: not-allowed; }
-button.secondary-button { background: #fff; color: #1e3a8a; border-color: #1e3a8a; }
+button.secondary-button { background: var(--surface, #fff); color: var(--ink, #141815); border-color: var(--ink, #141815); }
 
 .pin-input-wrapper { display: grid; gap: .5rem; }
 .pin-input-grid { display: grid; grid-template-columns: repeat(4, minmax(2.5rem, 3.5rem)); gap: .5rem; }
@@ -178,7 +178,7 @@ button.secondary-button { background: #fff; color: #1e3a8a; border-color: #1e3a8
 .dashboard-ranking-table-wrap { max-width: 100%; overflow-x: auto; }
 .dashboard-ranking-table-wrap:focus-visible,
 .dashboard-no-movement-table-wrap:focus-visible,
-.dashboard-categories-table-wrap:focus-visible { outline: 3px solid #005fcc; outline-offset: 3px; }
+.dashboard-categories-table-wrap:focus-visible { outline: var(--focus-ring, 3px solid #005fcc); outline-offset: var(--focus-offset, 3px); }
 .dashboard-ranking-table { border-collapse: collapse; min-width: 34rem; width: 100%; }
 .dashboard-ranking-table caption { font-weight: 700; padding-bottom: .35rem; text-align: left; }
 .dashboard-ranking-table th, .dashboard-ranking-table td { border-bottom: 1px solid #cbd5e1; padding: .35rem; text-align: left; vertical-align: top; }

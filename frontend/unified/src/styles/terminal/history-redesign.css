@@ -1,0 +1,220 @@
+/* SPEC-FE-REDESIGN-001 — RD-03C: historial operativo. */
+.terminal-layout .terminal-history {
+  width: 100%;
+  max-width: 86rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.terminal-layout .history-page-header h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.terminal-layout .history-page-header p {
+  margin: 0.35rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.terminal-layout .history-filters {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.terminal-layout .history-filters label {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.terminal-layout .history-filters input,
+.terminal-layout .history-filters select {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.terminal-layout .history-filters input:focus-visible,
+.terminal-layout .history-filters select:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ink);
+}
+
+.terminal-layout .history-filters button {
+  min-height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.terminal-layout .terminal-history > .cash-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-layout .terminal-history > .cash-summary > div {
+  padding: 0.8rem 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-history > .cash-summary > div:last-child {
+  border-right: 0;
+}
+
+.terminal-layout .terminal-history > .cash-summary dt {
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout .terminal-history > .cash-summary dd {
+  margin-top: 0.25rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.terminal-layout .terminal-history > [role='status'] {
+  padding: 1.5rem;
+  border: 1px dashed #b9c0b9;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.terminal-layout .history-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.terminal-layout .history-table-wrap table {
+  font-size: 0.84rem;
+}
+
+.terminal-layout .history-table-wrap caption {
+  padding: 0.9rem 1rem;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.terminal-layout .history-table-wrap th {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.terminal-layout .history-table-wrap td {
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.terminal-layout .history-table-wrap td:first-child {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.terminal-layout .history-table-wrap td:nth-child(5) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.terminal-layout .history-table-wrap td button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.terminal-layout .history-table-wrap td button:hover {
+  border-color: var(--ink);
+  background: var(--canvas);
+}
+
+.terminal-layout .history-pagination {
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+
+.terminal-layout .history-pagination span {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .history-pagination button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.terminal-layout .history-pagination button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: #8c948e;
+  opacity: 1;
+}
+
+.terminal-layout .history-ticket {
+  width: fit-content;
+  max-width: 100%;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--ticket);
+}
+
+.terminal-layout .history-ticket h2 {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .history-ticket > p {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}

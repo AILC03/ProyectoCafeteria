@@ -1,0 +1,374 @@
+/* SPEC-FE-REDESIGN-001 — RD-01B: bienvenida y acceso de personal. */
+.terminal-layout #screen-welcome {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 0.85fr);
+  min-height: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.terminal-layout .welcome-left {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: clamp(2rem, 5vw, 4.5rem);
+  background: transparent;
+  text-align: left;
+}
+
+.terminal-layout .welcome-title-wrap {
+  max-width: 34rem;
+  margin: 0;
+  text-align: left;
+}
+
+.terminal-layout .welcome-app-name {
+  margin: 0 0 0.75rem;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: clamp(4rem, 9vw, 7rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+
+.terminal-layout .welcome-subtitle {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+.terminal-layout .welcome-description {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.terminal-layout .welcome-status-note {
+  max-width: 32rem;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--signal);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.terminal-layout .btn-empezar {
+  min-height: 52px;
+  margin-top: 0.5rem;
+  padding: 0.9rem 2.2rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.terminal-layout .btn-empezar:hover {
+  border-color: #9c3012;
+  background: #9c3012;
+  box-shadow: none;
+  transform: none;
+}
+
+.terminal-layout .btn-empezar:active {
+  transform: none;
+}
+
+.terminal-layout .btn-empezar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.terminal-layout .welcome-staff-nav {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.terminal-layout .welcome-staff-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+  justify-content: stretch;
+}
+
+.terminal-layout .welcome-staff-links li {
+  max-width: none;
+}
+
+.terminal-layout .welcome-staff-link {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.terminal-layout .welcome-staff-link:hover {
+  border-color: var(--ink);
+  background: #e4e7e1;
+  transform: none;
+}
+
+.terminal-layout .welcome-staff-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.terminal-layout .welcome-right.theme-nordic {
+  position: relative;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: clamp(2rem, 5vw, 4.5rem);
+  border-left: 0;
+  background: var(--ink);
+  color: var(--surface);
+  text-align: left;
+}
+
+.terminal-layout .welcome-right.theme-nordic::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--signal);
+}
+
+.terminal-layout .welcome-clock-box {
+  align-items: flex-start;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.terminal-layout .welcome-date-text {
+  margin: 0 0 1rem;
+  color: #b7c0b9;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.terminal-layout .welcome-time-text {
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: clamp(3.6rem, 7vw, 6.2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* Acceso de personal */
+.terminal-layout > main > .terminal-staff-login {
+  background: var(--canvas);
+}
+
+.terminal-layout .terminal-staff-login-content {
+  width: min(100%, 460px);
+}
+
+.terminal-layout .terminal-staff-login-back {
+  min-height: 44px;
+  margin-bottom: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-staff-login-back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+}
+
+.terminal-layout .terminal-staff-login .kiosk-chassis {
+  max-width: 460px;
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.terminal-layout .terminal-staff-login-heading {
+  text-align: left;
+}
+
+.terminal-layout .terminal-staff-login h1,
+.terminal-layout .terminal-staff-login h2 {
+  color: var(--ink);
+  text-align: left;
+}
+
+.terminal-layout .terminal-staff-login h2 {
+  font-size: clamp(1.5rem, 3vw, 1.85rem);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.terminal-layout .terminal-staff-login-heading p {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.terminal-layout .terminal-staff-login .auth-form {
+  gap: 1.1rem;
+}
+
+.terminal-layout .terminal-staff-login .form-field {
+  gap: 0.4rem;
+}
+
+.terminal-layout .terminal-staff-login .form-field label {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-layout .terminal-staff-login .form-field input {
+  min-height: 48px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.terminal-layout .terminal-staff-login .form-field input:focus-visible {
+  border-color: var(--ink);
+  background: var(--surface);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.terminal-layout .terminal-staff-login button[type='submit'] {
+  min-height: 48px;
+  padding: 0.8rem 1.2rem;
+  border: 1px solid var(--signal-strong);
+  border-radius: var(--radius-sm);
+  background: var(--signal-strong);
+  color: var(--signal-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-staff-login button[type='submit']:hover:not(:disabled) {
+  border-color: #9c3012;
+  background: #9c3012;
+}
+
+.terminal-layout .terminal-staff-login button[type='submit']:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.terminal-layout .terminal-staff-login .auth-actions {
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+
+.terminal-layout .terminal-staff-login .auth-actions a {
+  min-height: 48px;
+  padding: 0.8rem 1.2rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.terminal-layout .terminal-staff-login .auth-actions a:hover {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+.terminal-layout .terminal-staff-login .auth-actions button,
+.terminal-layout .terminal-staff-login-recovery button {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.terminal-layout .terminal-staff-login .form-alert,
+.terminal-layout .terminal-staff-login-recovery {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #d7a598;
+  border-radius: var(--radius-sm);
+  background: #fce8e4;
+  color: #8b2a17;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .terminal-layout #screen-welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terminal-layout .welcome-left {
+    padding: 2rem 1.25rem 2.5rem;
+  }
+
+  .terminal-layout .welcome-right.theme-nordic {
+    justify-content: flex-start;
+    padding: 2rem 1.25rem;
+  }
+
+  .terminal-layout .welcome-right.theme-nordic::before {
+    inset: 0 0 auto 0;
+    width: auto;
+    height: 4px;
+  }
+
+  .terminal-layout .welcome-time-text {
+    font-size: clamp(3rem, 14vw, 4.5rem);
+  }
+}

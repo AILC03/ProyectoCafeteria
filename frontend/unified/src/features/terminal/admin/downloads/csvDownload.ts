@@ -13,7 +13,17 @@ import { buildNoMovementExportQuery } from '../analytics/noMovementApi';
 import type { CategoryParticipationMetric } from '../analytics/categoriesApi';
 import { buildCategoryParticipationQuery } from '../analytics/categoriesApi';
 
-export type CsvExportKind = 'sales' | 'series' | 'ranking' | 'no-movement' | 'categories';
+export type CsvExportKind =
+  | 'sales'
+  | 'series'
+  | 'ranking'
+  | 'no-movement'
+  | 'categories'
+  | 'sales-report'
+  | 'series-report'
+  | 'ranking-report'
+  | 'no-movement-report'
+  | 'categories-report';
 
 export type CsvExportRequest = {
   kind: CsvExportKind;
@@ -37,6 +47,11 @@ const ENDPOINTS: Record<CsvExportKind, string> = {
   ranking: '/admin/dashboard/product-ranking-export.csv',
   'no-movement': '/admin/dashboard/no-movement-products-export.csv',
   categories: '/admin/dashboard/category-participation-export.csv',
+  'sales-report': '/admin/dashboard/sales-report.csv',
+  'series-report': '/admin/dashboard/sales-series-report.csv',
+  'ranking-report': '/admin/dashboard/product-ranking-report.csv',
+  'no-movement-report': '/admin/dashboard/no-movement-products-report.csv',
+  'categories-report': '/admin/dashboard/category-participation-report.csv',
 };
 
 const MAX_FILENAME_LENGTH = 116;
@@ -204,6 +219,103 @@ export function buildCategoryCsvRequest(input: {
     'categories',
     query,
     `dashboard-category-participation-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.metric}-${methodSuffix(input.method)}.csv`,
+  );
+}
+
+export function buildSalesReportCsvRequest(input: {
+  from: string;
+  to: string;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const method = input.method === 'ALL' ? undefined : input.method;
+  const query = buildDashboardSummaryQuery({
+    from: input.from,
+    to: input.to,
+    ...(method === undefined ? {} : { method }),
+  });
+  return request(
+    'sales-report',
+    query,
+    `reporte-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${methodSuffix(input.method)}.csv`,
+  );
+}
+
+export function buildSeriesReportCsvRequest(input: {
+  from: string;
+  to: string;
+  granularity: SalesSeriesGranularity;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const method = input.method === 'ALL' ? undefined : input.method;
+  const query = buildSalesSeriesQuery({
+    from: input.from,
+    to: input.to,
+    granularity: input.granularity,
+    ...(method === undefined ? {} : { method }),
+  });
+  return request(
+    'series-report',
+    query,
+    `reporte-serie-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.granularity}-${methodSuffix(input.method)}.csv`,
+  );
+}
+
+export function buildRankingReportCsvRequest(input: {
+  from: string;
+  to: string;
+  metric: ProductRankingMetric;
+  direction: ProductRankingDirection;
+  top: ProductRankingTop;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const query = buildProductRankingQuery({
+    from: input.from,
+    to: input.to,
+    metric: input.metric,
+    direction: input.direction,
+    top: input.top,
+    ...(input.method === undefined ? {} : { method: input.method }),
+  });
+  return request(
+    'ranking-report',
+    query,
+    `reporte-ranking-productos-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.metric}-${input.direction}${input.top}-${methodSuffix(input.method)}.csv`,
+  );
+}
+
+export function buildNoMovementReportCsvRequest(input: {
+  from: string;
+  to: string;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const query = buildNoMovementExportQuery({
+    from: input.from,
+    to: input.to,
+    ...(input.method === undefined ? {} : { method: input.method }),
+  });
+  return request(
+    'no-movement-report',
+    query,
+    `reporte-sin-movimiento-${compactInstant(input.from)}-${compactInstant(input.to)}-${methodSuffix(input.method)}.csv`,
+  );
+}
+
+export function buildCategoryReportCsvRequest(input: {
+  from: string;
+  to: string;
+  metric: CategoryParticipationMetric;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const query = buildCategoryParticipationQuery({
+    from: input.from,
+    to: input.to,
+    metric: input.metric,
+    ...(input.method === undefined ? {} : { method: input.method }),
+  });
+  return request(
+    'categories-report',
+    query,
+    `reporte-participacion-categorias-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.metric}-${methodSuffix(input.method)}.csv`,
   );
 }
 

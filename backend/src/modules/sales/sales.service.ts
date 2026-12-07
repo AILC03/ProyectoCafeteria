@@ -3,10 +3,15 @@ import { exportLimitExceeded, invalidInput } from '../../shared/http/problem.js'
 import type { Principal } from '../auth/auth.types.js';
 import {
   buildCategoryCsv,
+  buildCategoryReportCsv,
   buildNoMovementCsv,
+  buildNoMovementReportCsv,
   buildRankingCsv,
+  buildRankingReportCsv,
   buildSalesCsv,
+  buildSalesReportCsv,
   buildSeriesCsv,
+  buildSeriesReportCsv,
   buildSeriesXlsx,
   type CsvExport,
 } from './sales.export.js';
@@ -544,12 +549,7 @@ export class SalesService {
       },
     };
   }
-  /**
-   * CSV-01 ventas: una fila por Sale del conjunto completo. El repositorio pide
-   * `tope + 1`; si se supera el tope se responde Problem Details antes de
-   * serializar. Los totales se calculan sobre las mismas filas exportadas.
-   */
-  async salesCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+  private async loadSalesExportData(actor: Principal, input: SalesExportQuery) {
     const from = new Date(parseSalesSeriesInstant(input.from)),
       to = new Date(parseSalesSeriesInstant(input.to));
     const rows = await this.repository.salesExport(actor, {
@@ -566,7 +566,31 @@ export class SalesService {
       }),
       { totalCents: 0n, unitsSold: 0n, lineCount: 0n },
     );
-    return buildSalesCsv({ from, to }, input.method, this.now().toISOString(), { rows, totals });
+    return { from, to, rows, totals };
+  }
+
+  /**
+   * CSV-01 ventas: una fila por Sale del conjunto completo. El repositorio pide
+   * `tope + 1`; si se supera el tope se responde Problem Details antes de
+   * serializar. Los totales se calculan sobre las mismas filas exportadas.
+   */
+  async salesCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+    const data = await this.loadSalesExportData(actor, input);
+    return buildSalesCsv({ from: data.from, to: data.to }, input.method, this.now().toISOString(), {
+      rows: data.rows,
+      totals: data.totals,
+    });
+  }
+
+  /** Reporte legible de ventas: mismos datos, resumen y detalle localizado. */
+  async salesReportCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+    const data = await this.loadSalesExportData(actor, input);
+    return buildSalesReportCsv(
+      { from: data.from, to: data.to },
+      input.method,
+      this.now().toISOString(),
+      { rows: data.rows, totals: data.totals },
+    );
   }
 
   private async loadSeriesExportItems(actor: Principal, input: SalesSeriesQuery) {
@@ -602,6 +626,18 @@ export class SalesService {
     return buildSeriesCsv(period, input.method, this.now().toISOString(), input.granularity, items);
   }
 
+  /** Reporte legible de la serie: resumen, periodos con ventas y detalle localizado. */
+  async salesSeriesReportCsv(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
+    const { period, items } = await this.loadSeriesExportItems(actor, input);
+    return buildSeriesReportCsv(
+      period,
+      input.method,
+      this.now().toISOString(),
+      input.granularity,
+      items,
+    );
+  }
+
   /** Reporte legible en Excel (.xlsx) con tablas en español y gráficas nativas. */
   async salesSeriesXlsx(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
     const { period, items } = await this.loadSeriesExportItems(actor, input);
@@ -614,8 +650,7 @@ export class SalesService {
     );
   }
 
-  /** CSV-01 ranking: mismo corte top N y metadatos del conjunto completo. */
-  async productRankingCsv(actor: Principal, input: SalesRankingQuery): Promise<CsvExport> {
+  private async loadRankingExportData(actor: Principal, input: SalesRankingQuery) {
     const from = parseSalesSeriesInstant(input.from),
       to = parseSalesSeriesInstant(input.to);
     const top = Number(input.top);
@@ -641,11 +676,9 @@ export class SalesService {
         totalCents: item.totalCents,
       };
     });
-    return buildRankingCsv(
-      { from: new Date(from), to: new Date(to) },
-      input.method,
-      this.now().toISOString(),
-      {
+    return {
+      period: { from: new Date(from), to: new Date(to) },
+      input: {
         metric: input.metric,
         direction: input.direction,
         top: input.top,
@@ -654,11 +687,22 @@ export class SalesService {
         matchedTotalCents: aggregate.matchedTotalCents,
         items,
       },
-    );
+    };
   }
 
-  /** CSV-01 sin movimiento: conjunto completo, sin cursor ni top N. */
-  async noMovementProductsCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+  /** CSV-01 ranking: mismo corte top N y metadatos del conjunto completo. */
+  async productRankingCsv(actor: Principal, input: SalesRankingQuery): Promise<CsvExport> {
+    const data = await this.loadRankingExportData(actor, input);
+    return buildRankingCsv(data.period, input.method, this.now().toISOString(), data.input);
+  }
+
+  /** Reporte legible de ranking: resumen del conjunto y filas localizadas. */
+  async productRankingReportCsv(actor: Principal, input: SalesRankingQuery): Promise<CsvExport> {
+    const data = await this.loadRankingExportData(actor, input);
+    return buildRankingReportCsv(data.period, input.method, this.now().toISOString(), data.input);
+  }
+
+  private async loadNoMovementExportData(actor: Principal, input: SalesExportQuery) {
     const from = new Date(parseSalesSeriesInstant(input.from)),
       to = new Date(parseSalesSeriesInstant(input.to));
     const aggregate = await this.repository.noMovementProducts(actor, {
@@ -699,20 +743,34 @@ export class SalesService {
         createdAtLocal: item.createdAtLocal,
       };
     });
+    return { from, to, items };
+  }
+
+  /** CSV-01 sin movimiento: conjunto completo, sin cursor ni top N. */
+  async noMovementProductsCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+    const data = await this.loadNoMovementExportData(actor, input);
     return buildNoMovementCsv(
-      { from, to },
+      { from: data.from, to: data.to },
       input.method,
       this.now().toISOString(),
       NO_MOVEMENT_UNIVERSE_DEFINITION,
-      items,
+      data.items,
     );
   }
 
-  /** CSV-01 categorías: todas las categorías con movimiento, inactivas incluidas. */
-  async categoryParticipationCsv(
-    actor: Principal,
-    input: SalesCategoryParticipationQuery,
-  ): Promise<CsvExport> {
+  /** Reporte legible de productos sin movimiento. */
+  async noMovementProductsReportCsv(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+    const data = await this.loadNoMovementExportData(actor, input);
+    return buildNoMovementReportCsv(
+      { from: data.from, to: data.to },
+      input.method,
+      this.now().toISOString(),
+      NO_MOVEMENT_UNIVERSE_DEFINITION,
+      data.items,
+    );
+  }
+
+  private async loadCategoryExportData(actor: Principal, input: SalesCategoryParticipationQuery) {
     const from = new Date(parseSalesSeriesInstant(input.from)),
       to = new Date(parseSalesSeriesInstant(input.to));
     const aggregate = await this.repository.categoryParticipation(
@@ -781,13 +839,34 @@ export class SalesService {
       centsTotal !== BigInt(aggregate.denominatorTotalCents)
     )
       throw new Error('Agregado de participación por categorías incoherente');
-    return buildCategoryCsv({ from, to }, input.method, this.now().toISOString(), {
-      metric: input.metric,
-      denominatorUnitsSold: aggregate.denominatorUnitsSold,
-      denominatorTotalCents: aggregate.denominatorTotalCents,
-      totalCategories: aggregate.totalCategories,
-      items,
-    });
+    return {
+      period: { from, to },
+      input: {
+        metric: input.metric,
+        denominatorUnitsSold: aggregate.denominatorUnitsSold,
+        denominatorTotalCents: aggregate.denominatorTotalCents,
+        totalCategories: aggregate.totalCategories,
+        items,
+      },
+    };
+  }
+
+  /** CSV-01 categorías: todas las categorías con movimiento, inactivas incluidas. */
+  async categoryParticipationCsv(
+    actor: Principal,
+    input: SalesCategoryParticipationQuery,
+  ): Promise<CsvExport> {
+    const data = await this.loadCategoryExportData(actor, input);
+    return buildCategoryCsv(data.period, input.method, this.now().toISOString(), data.input);
+  }
+
+  /** Reporte legible de participación por categorías. */
+  async categoryParticipationReportCsv(
+    actor: Principal,
+    input: SalesCategoryParticipationQuery,
+  ): Promise<CsvExport> {
+    const data = await this.loadCategoryExportData(actor, input);
+    return buildCategoryReportCsv(data.period, input.method, this.now().toISOString(), data.input);
   }
 
   async administrativeSummary(actor: Principal, input: DashboardSummaryQuery) {
