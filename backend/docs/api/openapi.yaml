@@ -8425,6 +8425,72 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/admin/customers:
+    get:
+      tags:
+        - Customers
+      operationId: listAdminCustomers
+      summary: listAdminCustomers
+      description: >-
+        Solo ADMINISTRADOR. Lista paginada de clientes activos con datos mínimos de contacto
+        y recuperación. Nunca devuelve NIP, favoritos ni historial personal. Respuesta privada
+        no-store/no-referrer.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: *a63
+        - name: cursor
+          in: query
+          required: false
+          schema: *a64
+      responses:
+        '200':
+          description: Lista paginada de clientes activos.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store
+            Referrer-Policy:
+              schema:
+                type: string
+              example: no-referrer
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminCustomerSummary'
+                  page: *a65
+                required:
+                  - data
+                  - page
+        '400':
+          description: Error 400; application/problem+json con code, status y requestId
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Error 401; application/problem+json con code, status y requestId
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Error 403; application/problem+json con code, status y requestId
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/admin/customers/{id}:
     get:
       x-contract-status: approved-2026-11-27
