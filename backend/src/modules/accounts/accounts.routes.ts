@@ -48,6 +48,11 @@ export function accountsRoutes(auth: AuthService, service: AccountsService) {
       ),
     );
   });
+  router.get('/admin/customers', ...admin, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    res.json(jsonValue(await service.customers(principal(res), pageQuerySchema.parse(req.query))));
+  });
   router.get('/admin/customers/:id', ...admin, async (req, res) => {
     empty.parse(req.query);
     if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))

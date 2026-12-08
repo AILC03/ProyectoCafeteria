@@ -43,4 +43,28 @@ export class AccountsRepository {
       position: { id: data.id.toString(), createdAt: positionTime },
     }));
   }
+  async customers(tx: Prisma.TransactionClient, limit: number, after?: Position) {
+    const rows = await tx.$queryRaw<
+      {
+        id: bigint;
+        customerNumber: string;
+        name: string;
+        phone: string;
+        recoveryEmail: string | null;
+        recoveryEmailVerifiedAt: Date | null;
+        positionTime: string;
+      }[]
+    >(Prisma.sql`
+      SELECT u.id,u.customer_number AS "customerNumber",u.name,u.phone,
+      u.recovery_email AS "recoveryEmail",u.recovery_email_verified_at AS "recoveryEmailVerifiedAt",
+      to_char(u.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
+      FROM users u JOIN roles r ON r.id=u.role_id
+      WHERE u.account_type='CUSTOMER' AND u.is_active=true AND r.name='CLIENTE'
+      ${after ? Prisma.sql`AND (u.created_at,u.id)>(${after.createdAt}::timestamptz,${BigInt(after.id)})` : Prisma.empty}
+      ORDER BY u.created_at,u.id LIMIT ${limit + 1}`);
+    return rows.map(({ positionTime, ...data }) => ({
+      data,
+      position: { id: data.id.toString(), createdAt: positionTime },
+    }));
+  }
 }
