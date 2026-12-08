@@ -438,7 +438,6 @@ test.describe('DA-001 CSV-03 — aceptación real de exportaciones (sin intercep
     const categories = expectation('categories', 'main-units');
     const downloads = [
       { item: sales, label: 'Descargar ventas (CSV)' },
-      { item: series, label: 'Descargar series (CSV)' },
       { item: ranking, label: 'Descargar ranking (CSV)' },
       { item: noMovement, label: 'Descargar sin movimiento (CSV)' },
       { item: categories, label: 'Descargar participación (CSV)' },
@@ -450,6 +449,9 @@ test.describe('DA-001 CSV-03 — aceptación real de exportaciones (sin intercep
         `CSV-03 ${item.kind}: ${item.filename}; ${bytes} bytes; ${result.raw.subarray(0, 3).toString('hex')} BOM; ${item.rows.length} filas.`,
       );
     }
+    // La serie técnica ya no tiene botón propio (el reporte legible lo sustituye);
+    // su endpoint sigue cubierto directamente.
+    await directExport(page, series);
 
     // Ventas: filas completas, orden y conciliación con los endpoints de origen.
     const summary = await summaryData(page, sales);

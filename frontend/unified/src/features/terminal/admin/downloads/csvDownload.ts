@@ -20,10 +20,14 @@ export type CsvExportKind =
   | 'no-movement'
   | 'categories'
   | 'sales-report'
+  | 'sales-report-pdf'
   | 'series-report'
+  | 'series-report-pdf'
   | 'ranking-report'
   | 'no-movement-report'
   | 'categories-report';
+
+export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
 
 export type CsvExportRequest = {
   kind: CsvExportKind;
@@ -31,7 +35,7 @@ export type CsvExportRequest = {
   query: string;
   /** Safe local name used only when Content-Disposition is absent or unusable. */
   fallbackFilename: string;
-  format?: 'csv' | 'xlsx';
+  format?: ExportFormat;
 };
 
 export type CsvDownloadResult = { filename: string };
@@ -48,7 +52,9 @@ const ENDPOINTS: Record<CsvExportKind, string> = {
   'no-movement': '/admin/dashboard/no-movement-products-export.csv',
   categories: '/admin/dashboard/category-participation-export.csv',
   'sales-report': '/admin/dashboard/sales-report.csv',
+  'sales-report-pdf': '/admin/dashboard/sales-report.pdf',
   'series-report': '/admin/dashboard/sales-series-report.csv',
+  'series-report-pdf': '/admin/dashboard/sales-series-report.pdf',
   'ranking-report': '/admin/dashboard/product-ranking-report.csv',
   'no-movement-report': '/admin/dashboard/no-movement-products-report.csv',
   'categories-report': '/admin/dashboard/category-participation-report.csv',
@@ -240,6 +246,26 @@ export function buildSalesReportCsvRequest(input: {
   );
 }
 
+export function buildSalesReportPdfRequest(input: {
+  from: string;
+  to: string;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const method = input.method === 'ALL' ? undefined : input.method;
+  const query = buildDashboardSummaryQuery({
+    from: input.from,
+    to: input.to,
+    ...(method === undefined ? {} : { method }),
+  });
+  return {
+    kind: 'sales-report-pdf',
+    endpoint: ENDPOINTS['sales-report-pdf'],
+    query,
+    fallbackFilename: `reporte-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${methodSuffix(input.method)}.pdf`,
+    format: 'pdf',
+  };
+}
+
 export function buildSeriesReportCsvRequest(input: {
   from: string;
   to: string;
@@ -258,6 +284,28 @@ export function buildSeriesReportCsvRequest(input: {
     query,
     `reporte-serie-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.granularity}-${methodSuffix(input.method)}.csv`,
   );
+}
+
+export function buildSeriesReportPdfRequest(input: {
+  from: string;
+  to: string;
+  granularity: SalesSeriesGranularity;
+  method?: DashboardMethod | 'ALL';
+}): CsvExportRequest {
+  const method = input.method === 'ALL' ? undefined : input.method;
+  const query = buildSalesSeriesQuery({
+    from: input.from,
+    to: input.to,
+    granularity: input.granularity,
+    ...(method === undefined ? {} : { method }),
+  });
+  return {
+    kind: 'series-report-pdf',
+    endpoint: ENDPOINTS['series-report-pdf'],
+    query,
+    fallbackFilename: `reporte-serie-ventas-${compactInstant(input.from)}-${compactInstant(input.to)}-${input.granularity}-${methodSuffix(input.method)}.pdf`,
+    format: 'pdf',
+  };
 }
 
 export function buildRankingReportCsvRequest(input: {
@@ -362,9 +410,9 @@ function sanitizeBase(raw: string): string {
   return cleaned.length > 0 ? cleaned : 'download';
 }
 
-function ensureExtension(name: string, ext: 'csv' | 'xlsx'): string {
+function ensureExtension(name: string, ext: ExportFormat): string {
   const suffix = `.${ext}`;
-  const pattern = ext === 'xlsx' ? /\.xlsx$/i : /\.csv$/i;
+  const pattern = new RegExp(`\\.${ext}$`, 'i');
   const withExt = pattern.test(name)
     ? name
     : `${name.replace(/\.[A-Za-z0-9]{1,10}$/, '') || 'download'}${suffix}`;
@@ -382,7 +430,7 @@ export function resolveCsvFilename(header: string | null, fallback: string): str
 export function resolveDownloadFilename(
   header: string | null,
   fallback: string,
-  format: 'csv' | 'xlsx' = 'csv',
+  format: ExportFormat = 'csv',
 ): string {
   const fromHeader = parseContentDispositionFilename(header);
   const candidate = fromHeader ?? fallback;
@@ -430,8 +478,9 @@ export async function downloadCsv(
 ): Promise<CsvDownloadResult> {
   const fetchFile = environment.fetchFile ?? apiFetchFile;
   const save = environment.save ?? saveCsvToBrowser;
+  const format = csvRequest.format ?? 'csv';
   const fetchOptions =
-    csvRequest.format === 'xlsx'
+    format === 'xlsx'
       ? {
           signal,
           headers: {
@@ -441,7 +490,13 @@ export async function downloadCsv(
           expectedContentType:
             /^application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet(?:;|$)/i,
         }
-      : { signal };
+      : format === 'pdf'
+        ? {
+            signal,
+            headers: { Accept: 'application/pdf, application/problem+json' },
+            expectedContentType: /^application\/pdf(?:;|$)/i,
+          }
+        : { signal };
   const { blob, contentDisposition } = await fetchFile(
     `${csvRequest.endpoint}${csvRequest.query}`,
     fetchOptions,

@@ -31,6 +31,13 @@ function sendXlsx(response: Response, file: CsvExport) {
   response.set('Content-Disposition', `attachment; filename="${file.filename}"`);
   response.send(file.body);
 }
+
+/** Envía un PDF ya serializado por completo. */
+function sendPdf(response: Response, file: CsvExport) {
+  response.set('Content-Type', 'application/pdf');
+  response.set('Content-Disposition', `attachment; filename="${file.filename}"`);
+  response.send(file.body);
+}
 export function salesRoutes(auth: AuthService, service: SalesService) {
   const router = Router();
   router.use('/sales', privateCashResponse);
@@ -135,6 +142,11 @@ export function salesRoutes(auth: AuthService, service: SalesService) {
       throw invalidInput();
     sendCsv(res, await service.salesReportCsv(principal(res), salesExportQuery.parse(req.query)));
   });
+  router.get('/admin/dashboard/sales-report.pdf', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendPdf(res, await service.salesReportPdf(principal(res), salesExportQuery.parse(req.query)));
+  });
   router.get('/admin/dashboard/sales-series-export.csv', ...csvAccess, async (req, res) => {
     if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
       throw invalidInput();
@@ -146,6 +158,14 @@ export function salesRoutes(auth: AuthService, service: SalesService) {
     sendCsv(
       res,
       await service.salesSeriesReportCsv(principal(res), salesSeriesQuery.parse(req.query)),
+    );
+  });
+  router.get('/admin/dashboard/sales-series-report.pdf', ...csvAccess, async (req, res) => {
+    if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0))
+      throw invalidInput();
+    sendPdf(
+      res,
+      await service.salesSeriesReportPdf(principal(res), salesSeriesQuery.parse(req.query)),
     );
   });
   router.get('/admin/dashboard/sales-series-report.xlsx', ...csvAccess, async (req, res) => {

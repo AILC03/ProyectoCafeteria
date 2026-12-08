@@ -10,8 +10,10 @@ import {
   buildRankingReportCsv,
   buildSalesCsv,
   buildSalesReportCsv,
+  buildSalesReportPdf,
   buildSeriesCsv,
   buildSeriesReportCsv,
+  buildSeriesReportPdf,
   buildSeriesXlsx,
   type CsvExport,
 } from './sales.export.js';
@@ -593,6 +595,17 @@ export class SalesService {
     );
   }
 
+  /** Misma tabla del reporte legible, descargable como PDF paginado. */
+  async salesReportPdf(actor: Principal, input: SalesExportQuery): Promise<CsvExport> {
+    const data = await this.loadSalesExportData(actor, input);
+    return buildSalesReportPdf(
+      { from: data.from, to: data.to },
+      input.method,
+      this.now().toISOString(),
+      { rows: data.rows, totals: data.totals },
+    );
+  }
+
   private async loadSeriesExportItems(actor: Principal, input: SalesSeriesQuery) {
     const from = parseSalesSeriesInstant(input.from),
       to = parseSalesSeriesInstant(input.to);
@@ -630,6 +643,18 @@ export class SalesService {
   async salesSeriesReportCsv(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
     const { period, items } = await this.loadSeriesExportItems(actor, input);
     return buildSeriesReportCsv(
+      period,
+      input.method,
+      this.now().toISOString(),
+      input.granularity,
+      items,
+    );
+  }
+
+  /** Misma tabla del reporte de serie, descargable como PDF paginado. */
+  async salesSeriesReportPdf(actor: Principal, input: SalesSeriesQuery): Promise<CsvExport> {
+    const { period, items } = await this.loadSeriesExportItems(actor, input);
+    return buildSeriesReportPdf(
       period,
       input.method,
       this.now().toISOString(),

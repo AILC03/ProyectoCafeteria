@@ -164,7 +164,12 @@ describe('Administración → Ventas', () => {
     renderSales();
     await screen.findByText('V000009');
     const button = screen.getByRole('button', { name: 'Descargar ventas (CSV)' });
+    const pdfButton = screen.getByRole('button', { name: 'Descargar ventas (PDF)' });
     expect(button).toBeInTheDocument();
+    expect(pdfButton).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Reporte de ventas (CSV)' }),
+    ).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: /Ventas/ })).getByText(
         /todas las ventas filtradas, no solo la página visible/,

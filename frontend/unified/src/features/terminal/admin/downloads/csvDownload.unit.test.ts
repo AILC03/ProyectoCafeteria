@@ -10,8 +10,10 @@ import {
   buildRankingReportCsvRequest,
   buildSalesCsvRequest,
   buildSalesReportCsvRequest,
+  buildSalesReportPdfRequest,
   buildSeriesCsvRequest,
   buildSeriesReportCsvRequest,
+  buildSeriesReportPdfRequest,
   canExportRange,
   downloadCsv,
   parseContentDispositionFilename,
@@ -112,6 +114,19 @@ describe('CSV export request builders', () => {
     expect(
       buildSeriesReportCsvRequest({ from, to, granularity: 'day', method: 'ALL' }).endpoint,
     ).toBe('/admin/dashboard/sales-series-report.csv');
+    const seriesPdf = buildSeriesReportPdfRequest({
+      from,
+      to,
+      granularity: 'hour',
+      method: 'CASH',
+    });
+    expect(seriesPdf.endpoint).toBe('/admin/dashboard/sales-series-report.pdf');
+    expect(seriesPdf.kind).toBe('series-report-pdf');
+    expect(seriesPdf.format).toBe('pdf');
+    expect(seriesPdf.fallbackFilename).toBe(
+      'reporte-serie-ventas-20261124T080000Z-20261125T080000Z-hour-cash.pdf',
+    );
+    expect(new URLSearchParams(seriesPdf.query).get('granularity')).toBe('hour');
     expect(
       buildRankingReportCsvRequest({
         from,
@@ -129,6 +144,14 @@ describe('CSV export request builders', () => {
       buildCategoryReportCsvRequest({ from, to, metric: 'amount', method: 'ALL' }).endpoint,
     ).toBe('/admin/dashboard/category-participation-report.csv');
     expect(buildSalesReportCsvRequest({ from, to }).fallbackFilename).toContain('reporte-ventas');
+    const pdf = buildSalesReportPdfRequest({ from, to, method: 'STRIPE' });
+    expect(pdf.endpoint).toBe('/admin/dashboard/sales-report.pdf');
+    expect(pdf.kind).toBe('sales-report-pdf');
+    expect(pdf.format).toBe('pdf');
+    expect(pdf.fallbackFilename).toBe(
+      'reporte-ventas-20261124T080000Z-20261125T080000Z-stripe.pdf',
+    );
+    expect(new URLSearchParams(pdf.query).get('method')).toBe('STRIPE');
   });
 });
 
@@ -222,6 +245,31 @@ describe('downloadCsv', () => {
     );
     expect(save).toHaveBeenCalledWith(blob, 'dashboard-sales-real.csv');
     expect(result).toEqual({ filename: 'dashboard-sales-real.csv' });
+  });
+
+  it('requests and saves the sales report PDF with its own media type', async () => {
+    const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+    const save = vi.fn();
+    const fetchFile = vi.fn().mockResolvedValue({
+      blob,
+      contentDisposition: 'attachment; filename="reporte-ventas-real.pdf"',
+    });
+
+    const result = await downloadCsv(buildSalesReportPdfRequest({ from, to }), undefined, {
+      fetchFile,
+      save,
+    });
+
+    expect(fetchFile).toHaveBeenCalledWith(
+      `/admin/dashboard/sales-report.pdf?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      {
+        signal: undefined,
+        headers: { Accept: 'application/pdf, application/problem+json' },
+        expectedContentType: /^application\/pdf(?:;|$)/i,
+      },
+    );
+    expect(save).toHaveBeenCalledWith(blob, 'reporte-ventas-real.pdf');
+    expect(result).toEqual({ filename: 'reporte-ventas-real.pdf' });
   });
 
   it('uses the deterministic fallback when Content-Disposition is absent', async () => {
