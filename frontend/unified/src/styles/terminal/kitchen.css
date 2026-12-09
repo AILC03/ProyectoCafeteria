@@ -375,3 +375,48 @@
 .terminal-layout .kitchen-history-empty strong {
   color: var(--surface);
 }
+
+/* Tablero de preparación por áreas */
+.terminal-layout .kitchen-area-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.terminal-layout .kitchen-area-column {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+.terminal-layout .kitchen-area-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--line);
+}
+.terminal-layout .kitchen-area-heading h3 { margin: 0; font-size: 1.05rem; }
+.terminal-layout .kitchen-area-heading span { color: var(--ink-soft); font-size: 0.8rem; }
+.terminal-layout .kitchen-area-parts { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
+.terminal-layout .kitchen-area-part {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised, #fff);
+  min-width: 0;
+}
+.terminal-layout .kitchen-area-part .kitchen-card-heading { padding: 0; border: 0; }
+.terminal-layout .kitchen-area-part .kitchen-card-heading h4 { margin: 0; font-size: 0.95rem; }
+.terminal-layout .kitchen-area-part .kitchen-card-heading p { margin: 0.2rem 0 0; color: var(--ink-soft); }
+.terminal-layout .kitchen-area-part .kitchen-pagination { justify-content: space-between; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .terminal-layout .kitchen-area-board { grid-template-columns: 1fr; }
+  .terminal-layout .kitchen-area-part button { width: 100%; min-height: 44px; }
+}

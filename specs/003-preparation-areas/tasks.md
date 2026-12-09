@@ -377,7 +377,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   pruebas 3/3 de listado, nombres y cierre; `typecheck` correcto.
 
 ### T18 — Estilos y responsive de áreas/cocina
-- [ ] T18 completada
+- [x] T18 completada
 - **Objetivo:** Completar la presentación visual coherente con el terminal.
 - **RF/RNF:** RF-1..RF-15, RNF-4
 - **Referencia al plan:** §3.4, §3.5, T-17
@@ -389,6 +389,8 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   2. Ajustar responsive, contraste y foco visible.
   3. Verificar con pruebas de componente y revisión visual local.
 - **Hecho cuando:** no hay desbordes ni controles inaccesibles en escritorio y móvil.
+- **Evidencia 2026-12-09:** columnas responsive, tarjetas de parte, foco y botones de
+  cierre; 23/23 pruebas de cocina/áreas; `typecheck` y `lint` correctos.
 
 ### T19 — Integración extremo a extremo y regresión
 - [ ] T19 completada
