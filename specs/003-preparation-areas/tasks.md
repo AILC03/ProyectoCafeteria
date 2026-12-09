@@ -85,7 +85,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   la suite de auth/admin. `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T4 — Habilitar/deshabilitar áreas y categorías automáticas
-- [ ] T4 completada
+- [x] T4 completada
 - **Objetivo:** Aplicar reglas de estado, última área habilitada y marcas automáticas.
 - **RF/RNF:** RF-4, RF-5, RF-19, RN-13..RN-15, RNF-2, RNF-5
 - **Referencia al plan:** §3.4, D4, T-02, T-04
@@ -101,6 +101,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Ejecutar pruebas y verificar que las categorías manuales conservan su estado.
 - **Hecho cuando:** las combinaciones automática/manual y la última área se comportan
   según RF-4, RF-5 y RF-19.
+- **Evidencia 2026-12-09:** integración real cubre deshabilitar/habilitar con categorías
+  automáticas, categoría deshabilitada manualmente, bloqueo por parte pendiente y
+  rechazo de deshabilitar la última área; 22/22 pruebas de auth/admin y 224/224 de
+  integración. `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T5 — Eliminación permanente de áreas
 - [ ] T5 completada

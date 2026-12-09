@@ -430,6 +430,128 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
         .status,
     ).toBe(403);
   });
+  it('habilitar y deshabilitar áreas sincroniza categorías y bloquea pendientes', async () => {
+    const owner = await login();
+    const created = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Cocina T4',
+    });
+    const areaId = BigInt(created.body.data.id);
+    const category = await db.category.create({
+      data: { name: 'Categoría T4', preparationAreaId: areaId },
+    });
+
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+          isActive: false,
+        })
+      ).status,
+    ).toBe(200);
+    let stored = await db.category.findUniqueOrThrow({ where: { id: category.id } });
+    expect(stored.isActive).toBe(false);
+    expect(stored.autoDisabledByArea).toBe(true);
+
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+          isActive: true,
+        })
+      ).status,
+    ).toBe(200);
+    stored = await db.category.findUniqueOrThrow({ where: { id: category.id } });
+    expect(stored.isActive).toBe(true);
+    expect(stored.autoDisabledByArea).toBe(false);
+
+    expect(
+      (
+        await mutate('patch', `/api/v1/categories/${category.id}/availability`, owner.jar, {
+          isActive: false,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+          isActive: false,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+          isActive: true,
+        })
+      ).status,
+    ).toBe(200);
+    stored = await db.category.findUniqueOrThrow({ where: { id: category.id } });
+    expect(stored.isActive).toBe(false);
+    expect(stored.autoDisabledByArea).toBe(false);
+
+    const order = await db.order.create({
+      data: {
+        folio: `T4-${Date.now()}`,
+        source: 'CASHIER',
+        paymentMethod: 'STRIPE',
+        totalCents: 100n,
+        paymentExpiresAt: new Date(Date.now() + 600000),
+        createdByEmployeeId: adminId,
+      },
+    });
+    const part = await db.orderPreparationPart.create({
+      data: { orderId: order.id, areaId, areaNameSnapshot: 'Cocina T4' },
+    });
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+          isActive: false,
+        })
+      ).status,
+    ).toBe(409);
+    await db.orderPreparationPart.update({
+      where: { id: part.id },
+      data: { status: 'READY', readyAt: new Date(), readyByEmployeeId: adminId },
+    });
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+          isActive: false,
+        })
+      ).status,
+    ).toBe(200);
+
+    const onlyEnabled = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Única T4',
+    });
+    const onlyId = onlyEnabled.body.data.id as string;
+    const enabledAreas = await db.preparationArea.findMany({
+      where: { isActive: true, id: { not: BigInt(onlyId) } },
+      select: { id: true },
+    });
+    for (const area of enabledAreas) {
+      expect(
+        (
+          await mutate('patch', `/api/v1/admin/preparation-areas/${area.id}`, owner.jar, {
+            isActive: false,
+          })
+        ).status,
+      ).toBe(200);
+    }
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/preparation-areas/${onlyId}`, owner.jar, {
+          isActive: false,
+        })
+      ).status,
+    ).toBe(409);
+    for (const area of enabledAreas) {
+      await mutate('patch', `/api/v1/admin/preparation-areas/${area.id}`, owner.jar, {
+        isActive: true,
+      });
+    }
+    await mutate('patch', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar, {
+      isActive: true,
+    });
+  });
   it('admin CRUD y cajero solo disponibilidad', async () => {
     const owner = await login(),
       cashier = await login('cashier.test'),

@@ -114,14 +114,38 @@ export class AdminService {
     id: bigint,
     data: z.infer<typeof input.preparationAreaPatch>,
   ) {
-    return this.write(actor, 'PREPARATION_AREA_UPDATED', async (tx) => {
-      await this.preparationArea(tx, id);
-      if (data.isActive !== undefined)
-        throw conflict('El estado del área se modifica desde su operación de habilitación');
+    const action =
+      data.isActive === false
+        ? 'PREPARATION_AREA_DISABLED'
+        : data.isActive === true
+          ? 'PREPARATION_AREA_ENABLED'
+          : 'PREPARATION_AREA_UPDATED';
+    return this.write(actor, action, async (tx) => {
+      const current = await this.preparationArea(tx, id);
       if (data.name !== undefined) await this.assertAreaName(tx, data.name, id);
-      const area = await tx.preparationArea.update({
+      if (data.isActive === false && current.isActive) {
+        const enabled = await tx.preparationArea.count({ where: { isActive: true } });
+        if (enabled <= 1) throw conflict('Debe existir al menos un área habilitada');
+        const pending = await tx.orderPreparationPart.count({
+          where: { areaId: id, status: 'PENDING' },
+        });
+        if (pending > 0) throw conflict('El área tiene preparaciones pendientes');
+        await tx.preparationArea.update({ where: { id }, data: { isActive: false } });
+        await tx.category.updateMany({
+          where: { preparationAreaId: id, isActive: true, deletedAt: null },
+          data: { isActive: false, autoDisabledByArea: true },
+        });
+      } else if (data.isActive === true && !current.isActive) {
+        await tx.preparationArea.update({ where: { id }, data: { isActive: true } });
+        await tx.category.updateMany({
+          where: { preparationAreaId: id, autoDisabledByArea: true, deletedAt: null },
+          data: { isActive: true, autoDisabledByArea: false },
+        });
+      }
+      if (data.name !== undefined)
+        await tx.preparationArea.update({ where: { id }, data: { name: data.name } });
+      const area = await tx.preparationArea.findUniqueOrThrow({
         where: { id },
-        data: { ...(data.name !== undefined ? { name: data.name } : {}) },
         include: {
           categories: {
             where: { deletedAt: null },
@@ -211,7 +235,7 @@ export class AdminService {
         await this.category(tx, id);
         return tx.category.update({
           where: { id },
-          data: { isActive },
+          data: { isActive, autoDisabledByArea: false },
           select: { id: true, name: true, isActive: true },
         });
       },
