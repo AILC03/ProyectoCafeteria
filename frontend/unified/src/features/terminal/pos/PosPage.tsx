@@ -24,10 +24,8 @@ import {
 } from '../../clientes/catalog/ProductCustomizationDialog';
 import {
   UnverifiableCashierOrderResponseError,
-  associateOrderCustomer,
   buildCashierOrderBody,
   formatPosError,
-  isOrderAssociable,
   prepareCashierOrder,
   searchOrderCustomer,
   sendCashierOrder,
@@ -138,11 +136,6 @@ export function PosPage() {
   const [qrDialog, setQrDialog] = useState<'scan' | 'token' | null>(null);
   const [qrPaid, setQrPaid] = useState(false);
 
-  const [associationOrderId, setAssociationOrderId] = useState('');
-  const [associationError, setAssociationError] = useState<string | null>(null);
-  const [associationMessage, setAssociationMessage] = useState<string | null>(null);
-  const [associating, setAssociating] = useState(false);
-
   const cashReady = cashGate !== undefined
     && cashGate !== null
     && cashGate.closedAt === null
@@ -242,9 +235,6 @@ export function PosPage() {
       setOrder(created);
       setPendingOrder(null);
       setGuestName('');
-      setAssociationOrderId(created.id);
-      setAssociationMessage(null);
-      setAssociationError(null);
       return { kind: 'created', order: created };
     } catch (error) {
       const message = formatPosError(error);
@@ -474,39 +464,10 @@ export function PosPage() {
     setScanError(null);
   }
 
-  async function handleAssociateCustomer(): Promise<void> {
-    if (associating || candidate === null || !customerConfirmed || confirmedName.trim().length < 1) return;
-    if (order !== null && !isOrderAssociable(order)) {
-      setAssociationError('La orden ya fue pagada, expiró o cambió de estado; no se puede asociar un cliente.');
-      return;
-    }
-    const id = associationOrderId.trim() || order?.id || '';
-    if (id.length === 0) {
-      setAssociationError('Indica el ID de la orden pendiente.');
-      return;
-    }
-    setAssociating(true);
-    setAssociationError(null);
-    setAssociationMessage(null);
-    try {
-      const updated = await associateOrderCustomer(id, { identifier: candidate.identifier, confirmedName });
-      // An association result is the only supported way to select another
-      // pending POS order; do not add an order lookup/list for payment.
-      if (updated.source === 'CASHIER' && isOrderAssociable(updated)) setOrder(updated);
-      setAssociationMessage(`Cliente asociado a la orden ${updated.folio}.`);
-    } catch (error) {
-      setAssociationError(formatPosError(error));
-    } finally {
-      setAssociating(false);
-    }
-  }
-
   function startNewOrder(): void {
     setLines([]);
     setOrder(null);
     setOrderError(null);
-    setAssociationMessage(null);
-    setAssociationError(null);
     setPendingOrder(null);
     setGuestName('');
     clearCustomerSelection();
@@ -776,33 +737,6 @@ export function PosPage() {
                       Abrir cobro en pantalla completa
                     </Link>
                   </div>
-                </div>
-              )}
-
-              {candidate !== null && (
-                <div className="pos-association">
-                  <h3>Asociar cliente a una orden pendiente</h3>
-                  <div className="form-field">
-                    <label htmlFor="pos-association-order">ID de orden pendiente</label>
-                    <input
-                      id="pos-association-order"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={19}
-                      value={associationOrderId}
-                      disabled={associating}
-                      onChange={(event) => { setAssociationOrderId(event.target.value); }}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    disabled={associating || !customerConfirmed || confirmedName.trim().length < 1}
-                    onClick={() => { void handleAssociateCustomer(); }}
-                  >
-                    {associating ? 'Asociando…' : 'Asociar cliente'}
-                  </button>
-                  {associationError !== null && <p role="alert">{associationError}</p>}
-                  {associationMessage !== null && <p role="status">{associationMessage}</p>}
                 </div>
               )}
             </section>

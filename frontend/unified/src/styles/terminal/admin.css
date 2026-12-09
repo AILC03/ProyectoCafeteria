@@ -59,7 +59,8 @@
   color: var(--surface);
 }
 
-.terminal-layout .admin-nav-group a[aria-current='page'] {
+.terminal-layout .admin-nav-group a[aria-current='page'],
+.terminal-layout .admin-nav-group a.active {
   border-left-color: var(--signal);
   border-radius: 0 6px 6px 0;
   background: #1d241f;

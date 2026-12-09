@@ -27,7 +27,7 @@ function setup() {
 describe('administrative session settings', () => {
   test('shows resolved session data and reuses the shell logout', async () => {
     setup();
-    const settings = await screen.findByRole('region', { name: 'Configuración de sesión' });
+    const settings = await screen.findByRole('region', { name: 'Info de sesión' });
     expect(within(settings).getByText('Ana Admin')).toBeInTheDocument();
     expect(within(settings).getByText('ana_admin')).toBeInTheDocument();
     expect(within(settings).getByText('Administrador')).toBeInTheDocument();

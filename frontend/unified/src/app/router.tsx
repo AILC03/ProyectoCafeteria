@@ -160,7 +160,8 @@ export const appRoutes: RouteObject[] = [
         { path: 'disponibilidad', element: <AvailabilityPage /> },
       ] },
       { element: <TerminalAccessGuard allowedRoles={['ADMINISTRADOR']} />, children: [
-        { path: 'administracion/*', element: <AdminPage /> },
+        { path: 'administracion/*', element: <AdminPage mode="configuracion" /> },
+        { path: 'reportes/*', element: <AdminPage mode="reportes" /> },
       ] },
       { path: '*', element: <section className="status-page status-page-inline" aria-labelledby="page-title"><div className="status-card"><NotFoundContent area="terminal" /></div></section> },
       ],

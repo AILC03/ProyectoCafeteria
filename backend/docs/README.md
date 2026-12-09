@@ -1,9 +1,12 @@
 # Documentación del backend
 
-## Estado reconciliado — 2026-11-27
+## Estado reconciliado — 2026-12-09
 
 Este índice resume implementación en `dev`, no despliegue ni aprobación humana de
-integración. La entrega del 2026-11-27 añade el historial administrativo de cajas
+integración. La entrega del 2026-12-09 documenta el espacio de reportes
+administrativos con exportación PDF/XLSX, exclusivo de ADMINISTRADOR
+([tarea](tasks/ADM-REPORTS-01-admin-reports.md)). La entrega del 2026-11-27 añade el
+historial administrativo de cajas
 (`GET /api/v1/admin/cash-sessions`), el listado administrativo de pedidos
 (`GET /api/v1/admin/orders`), la consulta mínima de clientes para corrección y reset
 de NIP, exige caja propia abierta para
@@ -30,8 +33,9 @@ Stripe real no habilitado en server/worker.
 | Clientes                 | Perfil/historial, edición propia y corrección administrativa auditada, ticket propio y búsqueda mínima de caja               | Teléfono propio exige NIP; personal no accede a favoritos ni historial privado.                        |
 | FAV-01                   | Favoritos propios de producto y preview revisable de repetición con precios actuales/avisos                                  | UI integrada (favoritos y repetición directa al carrito); revisión/integración humana pendientes.      |
 | FIN-01                   | Ventas/resumen; worker con leases/reintentos/outbox cifrada; Stripe Checkout/eventos/reconciliación/refund; tickets Stripe   | Proveedores simulados en pruebas; sin Stripe runtime ni servicios remotos configurados.                |
+| Reportes administrativos | Espacio de reportes ejecutivos, clientes, pedidos y caja con exportación PDF/XLSX, solo lectura y exclusivo de ADMINISTRADOR | Revisión humana/integración; sin GERENTE ni escrituras; contrato OpenAPI 0.16.0 documentado.           |
 
-Contrato actual: [OpenAPI 0.14.0](api/openapi.yaml). ADR 0001–0013 aceptados;
+Contrato actual: [OpenAPI 0.16.0](api/openapi.yaml). ADR 0001–0013 aceptados;
 aceptación, implementación, evidencia de pruebas e integración son estados distintos.
 No se deduce integración/publicación por un árbol limpio o por la rama local.
 CUS-01 no añade migraciones, secretos ni dependencias; se limita a consultas propias.

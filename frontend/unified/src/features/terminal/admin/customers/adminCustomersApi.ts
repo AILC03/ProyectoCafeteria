@@ -26,6 +26,22 @@ export type AdminCustomerDetail = AdminCustomerSearch & {
   recentSale: AdminCustomerRecentSale | null;
 };
 
+export type AdminCustomerListItem = {
+  id: string;
+  customerNumber: string;
+  name: string;
+  phone: string;
+  recoveryEmail: string | null;
+  recoveryEmailVerifiedAt: string | null;
+};
+
+export type AdminCustomersPage = {
+  items: AdminCustomerListItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  limit: number;
+};
+
 export class UnverifiableAdminCustomerError extends Error {
   constructor() {
     super('La respuesta de clientes no se puede verificar');
@@ -118,6 +134,60 @@ function parseDetail(value: unknown): AdminCustomerDetail {
   return value as AdminCustomerDetail;
 }
 
+function parseCustomerSummary(value: unknown): AdminCustomerListItem {
+  if (
+    !isRecord(value) ||
+    !exactKeys(value, ['id', 'customerNumber', 'name', 'phone', 'recoveryEmail', 'recoveryEmailVerifiedAt']) ||
+    typeof value.id !== 'string' ||
+    !ID_PATTERN.test(value.id) ||
+    typeof value.customerNumber !== 'string' ||
+    !CUSTOMER_NUMBER_PATTERN.test(value.customerNumber) ||
+    typeof value.name !== 'string' ||
+    value.name.length === 0 ||
+    typeof value.phone !== 'string' ||
+    !PHONE_PATTERN.test(value.phone) ||
+    (value.recoveryEmail !== null &&
+      (typeof value.recoveryEmail !== 'string' ||
+        value.recoveryEmail.length > 254 ||
+        !EMAIL_PATTERN.test(value.recoveryEmail))) ||
+    (value.recoveryEmailVerifiedAt !== null &&
+      (typeof value.recoveryEmailVerifiedAt !== 'string' || !dateTime(value.recoveryEmailVerifiedAt)))
+  ) {
+    throw new UnverifiableAdminCustomerError();
+  }
+  return value as AdminCustomerListItem;
+}
+
+export async function listAdminCustomers(
+  cursor?: string,
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<AdminCustomersPage> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new TypeError('Límite inválido.');
+  }
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor) params.set('cursor', cursor);
+  const response = await apiFetch<{ data?: unknown; page?: unknown }>(
+    `/admin/customers?${params.toString()}`,
+    { signal },
+  );
+  if (
+    !Array.isArray(response.data) ||
+    !isRecord(response.page) ||
+    typeof response.page.limit !== 'number' ||
+    (response.page.nextCursor !== null && typeof response.page.nextCursor !== 'string')
+  ) {
+    throw new UnverifiableAdminCustomerError();
+  }
+  return {
+    items: response.data.map(parseCustomerSummary),
+    nextCursor: response.page.nextCursor,
+    hasMore: response.page.nextCursor !== null,
+    limit: response.page.limit,
+  };
+}
+
 export async function searchAdminCustomer(
   identifier: string,
   signal?: AbortSignal,
@@ -184,32 +254,7 @@ export async function correctAdminCustomer(
       reason,
     },
   });
-  const value = response.data;
-  if (
-    !isRecord(value) ||
-    !exactKeys(value, ['id', 'customerNumber', 'name', 'phone', 'recoveryEmail', 'recoveryEmailVerifiedAt']) ||
-    typeof value.id !== 'string' ||
-    !ID_PATTERN.test(value.id) ||
-    typeof value.customerNumber !== 'string' ||
-    !CUSTOMER_NUMBER_PATTERN.test(value.customerNumber) ||
-    typeof value.name !== 'string' ||
-    typeof value.phone !== 'string' ||
-    !PHONE_PATTERN.test(value.phone) ||
-    (value.recoveryEmail !== null &&
-      (typeof value.recoveryEmail !== 'string' || !EMAIL_PATTERN.test(value.recoveryEmail))) ||
-    (value.recoveryEmailVerifiedAt !== null &&
-      (typeof value.recoveryEmailVerifiedAt !== 'string' || !dateTime(value.recoveryEmailVerifiedAt)))
-  ) {
-    throw new UnverifiableAdminCustomerError();
-  }
-  return value as {
-    id: string;
-    name: string;
-    customerNumber: string;
-    phone: string;
-    recoveryEmail: string | null;
-    recoveryEmailVerifiedAt: string | null;
-  };
+  return parseCustomerSummary(response.data);
 }
 
 export async function resetAdminCustomerPin(

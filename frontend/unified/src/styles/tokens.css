@@ -97,8 +97,8 @@
   --shadow-lg: 0 24px 60px rgb(20 24 21 / 18%);
 
   /* Foco y movimiento */
-  --focus-ring: 3px solid var(--signal);
-  --focus-offset: 3px;
+  --focus-ring: none;
+  --focus-offset: 0;
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

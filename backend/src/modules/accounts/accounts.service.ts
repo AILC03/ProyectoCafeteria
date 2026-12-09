@@ -138,6 +138,18 @@ export class AccountsService {
       );
     });
   }
+  customers(actor: Principal, body: { limit: number; cursor?: string }) {
+    const after = decodeCursor(body.cursor, 'admin-customers', 'customers');
+    return this.repository.transaction(async (tx) => {
+      await this.actor(tx, actor, 'ADMINISTRADOR');
+      return paginate(
+        await this.repository.customers(tx, body.limit, after),
+        body.limit,
+        'admin-customers',
+        'customers',
+      );
+    });
+  }
   private async getOrEnsureRole(tx: Prisma.TransactionClient, roleName: string) {
     let role = await tx.role.findUnique({ where: { name: roleName } });
     if (

@@ -354,14 +354,19 @@ describe('administrative workspace (TASK-19)', () => {
         return HttpResponse.json({ data: { ...category, id: '2', name: 'Comida' } }, { status: 201 });
       }),
     );
-    setup();
+    setup(admin, '/terminal/reportes');
     expect(await screen.findByText('Ventas registradas')).toBeInTheDocument();
     expect((await screen.findAllByText('$45.00')).length).toBeGreaterThanOrEqual(2);
-    const tabs = screen.getByRole('navigation', { name: 'Secciones administrativas' });
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Navegación de terminal' })).getByRole('link', { name: 'Configuración' }));
+    const tabs = await screen.findByRole('navigation', { name: 'Secciones de configuración' });
     fireEvent.click(within(tabs).getByRole('link', { name: 'Categorías' }));
     expect(await screen.findByText('Bebidas')).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Comida' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(screen.queryByRole('textbox', { name: 'Nombre' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir categoría' }));
+    const categoryDialog = await screen.findByRole('dialog', { name: 'Añadir categoría' });
+    fireEvent.change(within(categoryDialog).getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Comida' } });
+    fireEvent.click(within(categoryDialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Añadir categoría' })).not.toBeInTheDocument());
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent('guardado');
     expect(bodies).toEqual([{ name: 'Comida', isActive: true }]);
   });
@@ -389,11 +394,11 @@ describe('administrative workspace (TASK-19)', () => {
         return HttpResponse.json({ data: null });
       }),
     );
-    setup();
-    const tabs = await screen.findByRole('navigation', { name: 'Secciones administrativas' });
+    setup(admin, '/terminal/reportes');
+    const tabs = await screen.findByRole('navigation', { name: 'Secciones de reportes' });
     fireEvent.click(within(tabs).getByRole('link', { name: 'Caja' }));
     expect(await screen.findByRole('heading', { name: 'Historial de caja' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Reportes' })).toBeInTheDocument();
     expect(requested).toContain('admin-cash');
 
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Secciones de caja' })).getByRole('link', { name: 'Caja del turno' }));
@@ -421,11 +426,13 @@ describe('administrative workspace (TASK-19)', () => {
       http.patch('/api/v1/admin/categories/1', () => HttpResponse.json({ status: 409, code: 'CONFLICT', title: 'Conflicto' }, { status: 409 })),
     );
     setup();
-    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones administrativas' })).getByRole('link', { name: 'Categorías' }));
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Categorías' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Nuevo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cambió o ya existe/);
+    const dialog = await screen.findByRole('dialog', { name: 'Editar Bebidas' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Nuevo' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/cambió o ya existe/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.getByText('Bebidas')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Actualizar lista' })).toBeEnabled();
   });
@@ -446,7 +453,7 @@ describe('administrative workspace (TASK-19)', () => {
       http.delete('/api/v1/admin/categories/1', () => HttpResponse.json({ data: { ...category, deletedAt: '2026-01-02T12:00:00.000Z' } })),
     );
     setup();
-    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones administrativas' })).getByRole('link', { name: 'Categorías' }));
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Categorías' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Otro nombre' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -462,20 +469,20 @@ describe('administrative workspace (TASK-19)', () => {
 
   test('Ventas abre el historial administrativo dentro del shell', async () => {
     const salesQueries: URLSearchParams[] = [];
-    setup();
+    setup(admin, '/terminal/reportes');
     server.use(
       http.get('/api/v1/sales', ({ request }) => {
         salesQueries.push(new URL(request.url).searchParams);
         return HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } });
       }),
     );
-    const tabs = await screen.findByRole('navigation', { name: 'Secciones administrativas' });
+    const tabs = await screen.findByRole('navigation', { name: 'Secciones de reportes' });
     fireEvent.click(within(tabs).getByRole('link', { name: 'Ventas' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Ventas', level: 2 }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Reportes' })).toBeInTheDocument();
     expect(within(tabs).getByRole('link', { name: 'Ventas' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -497,7 +504,8 @@ describe('administrative workspace (TASK-19)', () => {
       http.post('/api/v1/admin/categories', () => { posts += 1; return HttpResponse.json({ data: { ...category, id: '5', name: 'Comida', secret: true } }, { status: 201 }); }),
     );
     setup();
-    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones administrativas' })).getByRole('link', { name: 'Categorías' }));
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Categorías' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir categoría' }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Nombre' }), { target: { value: 'Comida' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/puede haberse aplicado/);
@@ -509,11 +517,11 @@ describe('administrative workspace (TASK-19)', () => {
   });
 
   test('keeps one main landmark and marks the active sidebar section', async () => {
-    setup();
-    const nav = await screen.findByRole('navigation', { name: 'Secciones administrativas' });
+    setup(admin, '/terminal/reportes');
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de reportes' });
     expect(within(nav).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    expect(await screen.findByRole('heading', { name: 'Administración' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Reportes' })).toHaveFocus();
   });
 
   test('removes the separate values link and redirects the legacy values route to merged groups', async () => {
@@ -529,7 +537,7 @@ describe('administrative workspace (TASK-19)', () => {
       })),
     );
     expect(await screen.findByRole('heading', { name: 'Grupos de opciones' })).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Secciones administrativas' });
+    const nav = screen.getByRole('navigation', { name: 'Secciones de configuración' });
     expect(within(nav).queryByRole('link', { name: 'Valores de opciones' })).not.toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Grupos de opciones' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: /^Tamaño/ }));
@@ -539,10 +547,10 @@ describe('administrative workspace (TASK-19)', () => {
   test('returns focus to the page title after sidebar navigation', async () => {
     server.use(http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })));
     setup();
-    const nav = await screen.findByRole('navigation', { name: 'Secciones administrativas' });
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de configuración' });
     fireEvent.click(within(nav).getByRole('link', { name: 'Categorías' }));
     expect(await screen.findByText('Bebidas')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Administración' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Configuración' })).toHaveFocus();
   });
 
   test('employee PATCH includes a reason but never a password or unchanged role', async () => {
@@ -555,7 +563,7 @@ describe('administrative workspace (TASK-19)', () => {
       }),
     );
     setup();
-    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones administrativas' })).getByRole('link', { name: 'Personal' }));
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Personal' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'María nueva' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Motivo de modificación' }), { target: { value: 'Corrección de nombre' } });
