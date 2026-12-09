@@ -13433,6 +13433,10 @@ components:
           minLength: 1
           maxLength: 120
         isActive: *a73
+        preparationAreaId:
+          type: string
+          nullable: true
+          pattern: ^[1-9][0-9]{0,18}$
       required:
         - name
     CategoryPatch:
@@ -13696,6 +13700,14 @@ components:
         createdAt: &a79
           type: string
           format: date-time
+        preparationAreaId:
+          type: string
+          nullable: true
+          pattern: ^[1-9][0-9]{0,18}$
+        preparationAreaName:
+          type: string
+          nullable: true
+          maxLength: 120
       required:
         - id
         - name

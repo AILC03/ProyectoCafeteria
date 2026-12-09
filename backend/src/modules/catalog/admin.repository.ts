@@ -6,7 +6,7 @@ import type { Resource } from './admin.validation.js';
 const metadata = {
   categories: {
     table: 'categories',
-    columns: 'id,name,is_active,deleted_at,created_at',
+    columns: 'id,name,is_active,deleted_at,created_at,preparation_area_id',
     time: true,
   },
   products: {
@@ -86,11 +86,12 @@ export class AdminRepository {
       ${input.groupId ? Prisma.sql`AND option_group_id=${BigInt(input.groupId)}` : Prisma.empty}
       ${after ? (meta.time ? Prisma.sql`AND (created_at,id)>(${after.createdAt}::timestamptz,${BigInt(after.id)})` : Prisma.sql`AND id>${BigInt(after.id)}`) : Prisma.empty}
       ORDER BY ${meta.time ? Prisma.sql`created_at,id` : Prisma.sql`id`} LIMIT ${input.limit + 1}`);
+    const entries = rows.map(({ position_time, ...row }) => ({
+      data: camel(row),
+      position: { id: String(row.id), createdAt: String(position_time) },
+    }));
     return paginate(
-      rows.map(({ position_time, ...row }) => ({
-        data: camel(row),
-        position: { id: String(row.id), createdAt: String(position_time) },
-      })),
+      resource === 'categories' ? await this.withCategoryAreas(entries) : entries,
       input.limit,
       scope,
       filters,
@@ -102,7 +103,40 @@ export class AdminRepository {
       Prisma.sql`SELECT ${Prisma.raw(meta.columns)} FROM ${Prisma.raw(meta.table)} WHERE id=${id}`,
     );
     if (!rows[0]) throw notFound();
-    return camel(rows[0]);
+    const data = camel(rows[0]);
+    if (resource !== 'categories') return data;
+    const [entry] = await this.withCategoryAreas([
+      { data, position: { id: String(id), createdAt: '' } },
+    ]);
+    return entry!.data;
+  }
+  private async withCategoryAreas<
+    T extends { data: Record<string, unknown>; position: { id: string; createdAt: string } },
+  >(entries: T[]) {
+    const ids = entries
+      .map((entry) => entry.data.preparationAreaId)
+      .filter((value): value is bigint => typeof value === 'bigint');
+    const areas = ids.length
+      ? await this.db.preparationArea.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const names = new Map(areas.map((area) => [area.id.toString(), area.name]));
+    return entries.map((entry) => ({
+      ...entry,
+      data: {
+        ...entry.data,
+        preparationAreaId:
+          typeof entry.data.preparationAreaId === 'bigint'
+            ? entry.data.preparationAreaId.toString()
+            : null,
+        preparationAreaName:
+          typeof entry.data.preparationAreaId === 'bigint'
+            ? (names.get(entry.data.preparationAreaId.toString()) ?? null)
+            : null,
+      },
+    }));
   }
 
   /**

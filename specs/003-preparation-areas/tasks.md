@@ -129,7 +129,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `build` correctos.
 
 ### T6 — Asignación única de área desde categoría
-- [ ] T6 completada
+- [x] T6 completada
 - **Objetivo:** Crear/editar categorías con `preparationAreaId`, devolver área y
   rechazar áreas deshabilitadas o una segunda área.
 - **RF/RNF:** RF-7..RF-9, RF-21, RF-23, RN-5, D1, D8
@@ -145,6 +145,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar que una categoría sin área queda de entrega inmediata.
 - **Hecho cuando:** la unicidad y las transiciones de asignación se cumplen y el
   listado administrativo muestra el área.
+- **Evidencia 2026-12-09:** integración real verifica alta con área, retiro a nulo,
+  cambio entre áreas, listado con nombre y rechazo 409 de área deshabilitada. 24/24
+  pruebas de auth/admin y 228/228 de integración. `api:validate`, `typecheck`, `lint`,
+  `format:check` y `build` correctos.
 
 ### T7 — Contrato OpenAPI administrativo
 - [ ] T7 completada

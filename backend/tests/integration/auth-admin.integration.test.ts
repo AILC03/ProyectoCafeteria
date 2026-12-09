@@ -608,6 +608,62 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
       (await mutate('delete', `/api/v1/admin/preparation-areas/${pendingId}`, owner.jar)).status,
     ).toBe(200);
   });
+  it('asigna una sola área desde la categoría y rechaza áreas deshabilitadas', async () => {
+    const owner = await login();
+    const first = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Área categoría A',
+    });
+    const second = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Área categoría B',
+    });
+    const created = await mutate('post', '/api/v1/admin/categories', owner.jar, {
+      name: 'Categoría con área',
+      preparationAreaId: first.body.data.id,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.data).toMatchObject({
+      preparationAreaId: first.body.data.id,
+      preparationAreaName: 'Área categoría A',
+    });
+    const id = created.body.data.id;
+
+    const cleared = await mutate('patch', `/api/v1/admin/categories/${id}`, owner.jar, {
+      preparationAreaId: null,
+    });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.data).toMatchObject({ preparationAreaId: null, preparationAreaName: null });
+
+    const moved = await mutate('patch', `/api/v1/admin/categories/${id}`, owner.jar, {
+      preparationAreaId: second.body.data.id,
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.body.data.preparationAreaName).toBe('Área categoría B');
+    const stored = await db.category.findUniqueOrThrow({ where: { id: BigInt(id) } });
+    expect(stored.preparationAreaId?.toString()).toBe(second.body.data.id);
+
+    const listed = await request(app)
+      .get('/api/v1/admin/categories?limit=100')
+      .set('Cookie', cookies(owner.jar));
+    expect(listed.status).toBe(200);
+    expect(listed.body.data.find((category: { id: string }) => category.id === id)).toMatchObject({
+      preparationAreaId: second.body.data.id,
+      preparationAreaName: 'Área categoría B',
+    });
+
+    const disabled = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Área deshabilitada',
+    });
+    await mutate('patch', `/api/v1/admin/preparation-areas/${disabled.body.data.id}`, owner.jar, {
+      isActive: false,
+    });
+    expect(
+      (
+        await mutate('patch', `/api/v1/admin/categories/${id}`, owner.jar, {
+          preparationAreaId: disabled.body.data.id,
+        })
+      ).status,
+    ).toBe(409);
+  });
   it('admin CRUD y cajero solo disponibilidad', async () => {
     const owner = await login(),
       cashier = await login('cashier.test'),

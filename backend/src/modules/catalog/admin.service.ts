@@ -13,7 +13,21 @@ const categorySelect = {
   isActive: true,
   deletedAt: true,
   createdAt: true,
+  preparationAreaId: true,
+  preparationArea: { select: { name: true } },
 } as const;
+type CategoryRow = Prisma.CategoryGetPayload<{ select: typeof categorySelect }>;
+function categoryDto(category: CategoryRow) {
+  return {
+    id: category.id.toString(),
+    name: category.name,
+    isActive: category.isActive,
+    deletedAt: category.deletedAt,
+    createdAt: category.createdAt,
+    preparationAreaId: category.preparationAreaId?.toString() ?? null,
+    preparationAreaName: category.preparationArea?.name ?? null,
+  };
+}
 export const conflict = (detail = 'La operación dejaría una configuración inválida') =>
   new HttpProblem(409, 'CATALOG_CONFLICT', 'Conflicto de catálogo', detail);
 export class AdminService {
@@ -184,15 +198,27 @@ export class AdminService {
       return { id: area.id.toString(), name: area.name };
     });
   }
+  private async availablePreparationArea(tx: Tx, id: bigint) {
+    const area = await tx.preparationArea.findUnique({ where: { id } });
+    if (!area) throw notFound();
+    if (!area.isActive) throw conflict('El área de preparación está deshabilitada');
+    return area;
+  }
   createCategory(actor: Principal, data: z.infer<typeof input.categoryCreate>) {
-    return this.write(actor, 'CATEGORY_CREATED', (tx) =>
-      tx.category.create({ data, select: categorySelect }),
-    );
+    return this.write(actor, 'CATEGORY_CREATED', async (tx) => {
+      if (data.preparationAreaId !== undefined && data.preparationAreaId !== null)
+        await this.availablePreparationArea(tx, data.preparationAreaId);
+      const category = await tx.category.create({ data, select: categorySelect });
+      return categoryDto(category);
+    });
   }
   updateCategory(actor: Principal, id: bigint, data: z.infer<typeof input.categoryPatch>) {
     return this.write(actor, 'CATEGORY_UPDATED', async (tx) => {
       await this.category(tx, id);
-      return tx.category.update({ where: { id }, data, select: categorySelect });
+      if (data.preparationAreaId !== undefined && data.preparationAreaId !== null)
+        await this.availablePreparationArea(tx, data.preparationAreaId);
+      const category = await tx.category.update({ where: { id }, data, select: categorySelect });
+      return categoryDto(category);
     });
   }
   deleteCategory(actor: Principal, id: bigint) {
@@ -200,11 +226,12 @@ export class AdminService {
       await this.category(tx, id);
       if (await tx.product.count({ where: { categoryId: id } }))
         throw conflict('La categoría conserva productos asociados, incluidos los retirados');
-      return tx.category.update({
+      const category = await tx.category.update({
         where: { id },
         data: { deletedAt: new Date(), isActive: false },
         select: categorySelect,
       });
+      return categoryDto(category);
     });
   }
   createProduct(actor: Principal, data: z.infer<typeof input.productCreate>) {
