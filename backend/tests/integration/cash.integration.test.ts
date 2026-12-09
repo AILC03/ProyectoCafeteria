@@ -818,6 +818,43 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     ).toBe(409);
     expect((await post(`/api/v1/orders/${order.id}/ready`, who('prep'), {})).status).toBe(200);
   });
+  it('T8 distribuye partes por área y cierra automáticamente lo que no requiere preparación', async () => {
+    const session = await open(),
+      order = await newOrder();
+    const paid = await charge(session.id, order);
+    expect(paid.status).toBe(201);
+    const parts = await db.orderPreparationPart.findMany({
+      where: { orderId: BigInt(order.id) },
+      include: { items: true, area: true },
+    });
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toMatchObject({ areaNameSnapshot: 'Principal', status: 'PENDING' });
+    expect(parts[0]!.area?.id.toString()).toBe(parts[0]!.areaId?.toString());
+    expect(parts[0]!.items).toHaveLength(1);
+
+    const immediate = await db.category.create({ data: { name: 'Mostrador T8' } });
+    const product = await db.product.create({
+      data: { categoryId: immediate.id, name: 'Galleta T8', basePriceCents: 1000n },
+    });
+    const csrf = auth.tokens.csrf('pre');
+    const guest = { cookie: `caf_csrf=${csrf}`, csrf } as Identity;
+    const created = await post('/api/v1/orders', guest, {
+      paymentMethod: 'CASH',
+      guestName: 'Invitado T8',
+      items: [{ productId: product.id.toString(), quantity: 1 }],
+    });
+    expect(created.status).toBe(201);
+    const auto = await charge(session.id, created.body.data);
+    expect(auto.status).toBe(201);
+    expect(auto.body.data.order.status).toBe('LISTO');
+    const stored = await db.order.findUniqueOrThrow({
+      where: { id: BigInt(created.body.data.id) },
+    });
+    expect(stored.status).toBe('LISTO');
+    expect(stored.readyAt).not.toBeNull();
+    expect(stored.readyByEmployeeId).toBeNull();
+    expect(await db.orderPreparationPart.count({ where: { orderId: stored.id } })).toBe(0);
+  });
   it('efectivo insuficiente, cambio incorrecto, extras y claves inválidas: sin efectos parciales', async () => {
     const session = await open(),
       order = await newOrder(),

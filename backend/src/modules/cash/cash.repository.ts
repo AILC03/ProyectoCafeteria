@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import { withTransaction } from '../../shared/database/transaction.js';
 import type { Position } from '../../shared/http/pagination.js';
 import { OrdersTransaction } from '../orders/orders.repository.js';
+import { PreparationTransaction } from '../orders/preparation.repository.js';
 import { PaymentsTransaction } from '../payments/payments.repository.js';
 import { SalesTransaction } from '../sales/sales.repository.js';
 import { TicketsTransaction } from '../tickets/tickets.repository.js';
@@ -41,11 +42,13 @@ export class CashTransaction {
   readonly payments: PaymentsTransaction;
   readonly sales: SalesTransaction;
   readonly tickets: TicketsTransaction;
+  readonly preparation: PreparationTransaction;
   constructor(private tx: Prisma.TransactionClient) {
     this.orders = new OrdersTransaction(tx);
     this.payments = new PaymentsTransaction(tx);
     this.sales = new SalesTransaction(tx);
     this.tickets = new TicketsTransaction(tx);
+    this.preparation = new PreparationTransaction(tx);
   }
   async lockCash() {
     await this.tx.$executeRaw`SELECT pg_advisory_xact_lock(2026,2)`;

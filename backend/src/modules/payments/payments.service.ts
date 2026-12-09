@@ -74,7 +74,7 @@ export class PaymentsService {
             expiresAt: new Date(paidAt.getTime() + 24 * 3600000),
           });
         }
-        const prepared = await tx.payments.prepare(order.id, paidAt);
+        const prepared = await tx.preparation.distribute(order.id, paidAt);
         await tx.audit(
           actor.userId,
           'CASH_PAYMENT_SUCCEEDED',

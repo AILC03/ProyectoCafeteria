@@ -170,7 +170,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `format:check` está limpio.
 
 ### T8 — Distribución en pago CASH
-- [ ] T8 completada
+- [x] T8 completada
 - **Objetivo:** Crear partes por área en la misma transacción de CASH; auto-LISTO si
   no hay partes.
 - **RF/RNF:** RF-10, RF-14, RF-16, RNF-1, RNF-2, D3, D4
@@ -187,6 +187,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar importes, venta, ticket y auditoría existentes sin cambios.
 - **Hecho cuando:** los dos escenarios de pago pasan y no hay estados intermedios
   inconsistentes.
+- **Evidencia 2026-12-09:** pago CASH real: Agua genera una parte en Principal con su
+  item; un producto de categoría sin área deja la orden LISTO con `readyAt`, actor nulo
+  y cero partes. Migración `20261209_preparation_auto_ready`. 229/229 pruebas de
+  integración; `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T9 — Distribución y auto-cierre en Stripe
 - [ ] T9 completada
