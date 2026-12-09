@@ -7,6 +7,7 @@ import { AdminCategoriesPage } from './categories/AdminCategoriesPage';
 import { AdminProductsPage } from './products/AdminProductsPage';
 import { AdminCustomersPage } from './customers/AdminCustomersPage';
 import { AdminOptionGroupsPage } from './options/AdminOptionGroupsPage';
+import { AdminPreparationAreasPage } from './preparation-areas/AdminPreparationAreasPage';
 import { SessionSettings } from './SessionSettings';
 import { ProductOptionsFields } from './ProductOptionsFields';
 import { listAllAdmin } from './adminReferences';
@@ -640,6 +641,7 @@ export function AdminPage({ mode = 'configuracion' }: { mode?: 'configuracion' |
               </li>
               <li><NavLink to="/terminal/administracion/categorias">{LABELS.categories}</NavLink></li>
               <li><NavLink to="/terminal/administracion/grupos">{LABELS['option-groups']}</NavLink></li>
+              <li><NavLink to="/terminal/administracion/areas-preparacion">Áreas de Preparación</NavLink></li>
               <li><NavLink to="/terminal/administracion/clientes">Clientes</NavLink></li>
             </ul>
           </div>
@@ -667,6 +669,8 @@ export function AdminPage({ mode = 'configuracion' }: { mode?: 'configuracion' |
         <AdminCategoriesPage catalog={<Collection key="categories" kind="categories" />} />
       ) : effectiveSection === 'grupos' ? (
         <AdminOptionGroupsPage />
+      ) : effectiveSection === 'areas-preparacion' ? (
+        <AdminPreparationAreasPage />
       ) : (
         <Collection key={kind} kind={kind} />
       )}

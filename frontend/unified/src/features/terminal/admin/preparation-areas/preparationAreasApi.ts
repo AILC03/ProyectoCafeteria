@@ -7,7 +7,7 @@ export type PreparationArea = {
   id: string; name: string; isActive: boolean; categoryCount: string;
   categories: PreparationAreaCategory[];
 };
-export type PreparationAreaInput = { name: string; isActive?: boolean };
+export type PreparationAreaInput = { name?: string; isActive?: boolean };
 
 export class UnverifiablePreparationAreaError extends Error {
   constructor() { super('La respuesta de áreas de preparación no se puede verificar.'); this.name = 'UnverifiablePreparationAreaError'; }

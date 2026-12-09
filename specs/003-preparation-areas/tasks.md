@@ -298,7 +298,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   unitarias de adminApi correctos.
 
 ### T14 — Pantalla Configuración → Áreas de Preparación
-- [ ] T14 completada
+- [x] T14 completada
 - **Objetivo:** Listar, crear, editar, habilitar/deshabilitar y eliminar áreas desde
   Administración.
 - **RF/RNF:** RF-1..RF-6, RF-18..RF-20, RNF-4
@@ -314,6 +314,8 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar teclado, foco y mensajes de error.
 - **Hecho cuando:** el CRUD completo funciona desde Administración y las pruebas de
   accesibilidad/interacción pasan.
+- **Evidencia 2026-12-09:** pantalla y enlace añadidos; pruebas de componente 2/2 para
+  listado, alta en diálogo, deshabilitado y eliminación. `typecheck` y `lint` correctos.
 
 ### T15 — Selector de área en categorías
 - [ ] T15 completada
