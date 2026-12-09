@@ -198,7 +198,7 @@ export class ReportsRepository {
   private read<T>(actor: Principal, fn: (tx: Prisma.TransactionClient) => Promise<T>) {
     return withTransaction(this.db, async (tx) => {
       const role = await new OrdersTransaction(tx).actor(actor, new Date());
-      if (!['ADMINISTRADOR', 'GERENTE'].includes(role)) throw forbidden();
+      if (role !== 'ADMINISTRADOR') throw forbidden();
       return fn(tx);
     });
   }
@@ -1047,7 +1047,12 @@ export class ReportsRepository {
               cashierId: string | null;
               cashierName: string;
               ticketItems: string;
-              items: { productId: string; categoryId: string; quantity: number; lineTotalCents: string }[];
+              items: {
+                productId: string;
+                categoryId: string;
+                quantity: number;
+                lineTotalCents: string;
+              }[];
             }[]
           >(Prisma.sql`
             SELECT

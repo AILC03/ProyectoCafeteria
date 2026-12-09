@@ -34,11 +34,7 @@ function sendPdf(res: Response, file: ExportedReportFile) {
 
 export function reportsRoutes(auth: AuthService, service: ReportsService) {
   const router = Router();
-  const access = [
-    privateCashResponse,
-    authenticate(auth),
-    authorize('ADMINISTRADOR', 'GERENTE'),
-  ] as const;
+  const access = [privateCashResponse, authenticate(auth), authorize('ADMINISTRADOR')] as const;
 
   router.get('/admin/reports/workspace', ...access, async (req, res) => {
     rejectBody(req);

@@ -1,5 +1,17 @@
 # Estado del contrato y operaciones por completar
 
+## Reportes administrativos — 2026-12-09
+
+OpenAPI **0.16.0** documenta el espacio de reportes administrativos implementado en
+`backend/src/modules/sales/reports.*`: catálogos de apoyo (`workspace`, `filters`),
+reporte ejecutivo (`overview`) y exportaciones PDF/XLSX de resumen, clientes,
+pedidos y caja. Todas las operaciones son de solo lectura, exigen sesión vigente y
+son exclusivas de ADMINISTRADOR; GERENTE no existe como rol operativo. Los importes
+viajan como centavos MXN en cadenas y los IDs no pierden precisión. El reporte de
+clientes incluye nombre y número visible para uso administrativo, sin NIP, correo,
+favoritos ni historial personal. Las exportaciones se construyen completas antes de
+responder; no hay archivo parcial ante error. [Tarea](../tasks/ADM-REPORTS-01-admin-reports.md).
+
 ## Contrato vigente — 2026-11-27 (E4-01/E4-03)
 
 OpenAPI **0.14.0** añade `GET /api/v1/admin/customers/{id}`, consulta mínima para

@@ -478,7 +478,10 @@ export class ReportsService {
     };
   }
 
-  async customersOverview(actor: Principal, input: CustomersReportQuery): Promise<CustomersReportData> {
+  async customersOverview(
+    actor: Principal,
+    input: CustomersReportQuery,
+  ): Promise<CustomersReportData> {
     const from = new Date(parseSalesSeriesInstant(input.from));
     const to = new Date(parseSalesSeriesInstant(input.to));
     const filters: CustomersReportFilters = {
@@ -520,7 +523,10 @@ export class ReportsService {
     };
   }
 
-  async exportCustomersXlsx(actor: Principal, input: CustomersReportQuery): Promise<ExportedReportFile> {
+  async exportCustomersXlsx(
+    actor: Principal,
+    input: CustomersReportQuery,
+  ): Promise<ExportedReportFile> {
     const data = await this.customersOverview(actor, input);
     const body = await buildCustomersReportXlsx(data, actor.role ?? 'ADMINISTRADOR');
     return {
@@ -529,7 +535,10 @@ export class ReportsService {
     };
   }
 
-  async exportCustomersPdf(actor: Principal, input: CustomersReportQuery): Promise<ExportedReportFile> {
+  async exportCustomersPdf(
+    actor: Principal,
+    input: CustomersReportQuery,
+  ): Promise<ExportedReportFile> {
     const data = await this.customersOverview(actor, input);
     const body = await buildCustomersReportPdf(data, actor.role ?? 'ADMINISTRADOR');
     return {
@@ -538,7 +547,10 @@ export class ReportsService {
     };
   }
 
-  async ordersOverview(actor: Principal, input: OrdersReportExportQuery): Promise<OrdersReportData> {
+  async ordersOverview(
+    actor: Principal,
+    input: OrdersReportExportQuery,
+  ): Promise<OrdersReportData> {
     const from = new Date(parseSalesSeriesInstant(input.from));
     const to = new Date(parseSalesSeriesInstant(input.to));
     const filters: OrdersReportExportFilters = {
@@ -588,7 +600,10 @@ export class ReportsService {
     };
   }
 
-  async exportOrdersXlsx(actor: Principal, input: OrdersReportExportQuery): Promise<ExportedReportFile> {
+  async exportOrdersXlsx(
+    actor: Principal,
+    input: OrdersReportExportQuery,
+  ): Promise<ExportedReportFile> {
     const data = await this.ordersOverview(actor, input);
     const body = await buildOrdersReportXlsx(data, actor.role ?? 'ADMINISTRADOR');
     return {
@@ -597,7 +612,10 @@ export class ReportsService {
     };
   }
 
-  async exportOrdersPdf(actor: Principal, input: OrdersReportExportQuery): Promise<ExportedReportFile> {
+  async exportOrdersPdf(
+    actor: Principal,
+    input: OrdersReportExportQuery,
+  ): Promise<ExportedReportFile> {
     const data = await this.ordersOverview(actor, input);
     const body = await buildOrdersReportPdf(data, actor.role ?? 'ADMINISTRADOR');
     return {
@@ -606,7 +624,10 @@ export class ReportsService {
     };
   }
 
-  async exportCashXlsx(actor: Principal, input: CashReportExportQuery): Promise<ExportedReportFile> {
+  async exportCashXlsx(
+    actor: Principal,
+    input: CashReportExportQuery,
+  ): Promise<ExportedReportFile> {
     const from = new Date(parseSalesSeriesInstant(input.from));
     const to = new Date(parseSalesSeriesInstant(input.to));
     const filters: CashReportExportFilters = {

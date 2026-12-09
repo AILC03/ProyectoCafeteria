@@ -191,9 +191,7 @@ function drawKpiCards(doc: PDFKit.PDFDocument, data: ExecutiveReportOverview) {
     const y = startY + row * (cardH + gap);
 
     doc.save();
-    doc
-      .roundedRect(x, y, cardW, cardH, 6)
-      .fillAndStroke(PALETTE.surface, PALETTE.border);
+    doc.roundedRect(x, y, cardW, cardH, 6).fillAndStroke(PALETTE.surface, PALETTE.border);
     doc.rect(x, y, cardW, 3).fill(index < 3 ? PALETTE.coffee : PALETTE.blue);
 
     doc
@@ -334,8 +332,7 @@ function drawSeriesChart(doc: PDFKit.PDFDocument, data: ExecutiveReportOverview)
   // X-axis labels (max 7 evenly spaced)
   const labelCount = Math.min(7, buckets.length);
   for (let i = 0; i < labelCount; i++) {
-    const idx =
-      labelCount === 1 ? 0 : Math.round((i / (labelCount - 1)) * (buckets.length - 1));
+    const idx = labelCount === 1 ? 0 : Math.round((i / (labelCount - 1)) * (buckets.length - 1));
     const b = buckets[idx]!;
     const raw =
       data.series.granularity === 'hour' ? b.localStart.slice(11, 16) : b.localStart.slice(5, 10);
@@ -461,7 +458,9 @@ function drawMixAndTopProductsCharts(doc: PDFKit.PDFDocument, data: ExecutiveRep
           align: 'right',
         });
       doc.roundedRect(barAreaX, rowY + 10, barMaxW, 5, 2).fill('#F1F5F9');
-      doc.roundedRect(barAreaX, rowY + 10, barW, 5, 2).fill(idx === 0 ? PALETTE.coffee : PALETTE.blue);
+      doc
+        .roundedRect(barAreaX, rowY + 10, barW, 5, 2)
+        .fill(idx === 0 ? PALETTE.coffee : PALETTE.blue);
     });
   }
   doc.restore();
@@ -497,10 +496,7 @@ function drawPaginatedTable(
     let x = margin;
     columns.forEach((col, i) => {
       safeText(
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(7.5)
-          .fillColor(PALETTE.white),
+        doc.font('Helvetica-Bold').fontSize(7.5).fillColor(PALETTE.white),
         col.header,
         x + 4,
         y + 6,
@@ -521,10 +517,7 @@ function drawPaginatedTable(
     const y = doc.y;
     doc.rect(margin, y, contentW, 20).fillAndStroke(PALETTE.surface, PALETTE.border);
     safeText(
-      doc
-        .font('Helvetica-Oblique')
-        .fontSize(8)
-        .fillColor(PALETTE.muted),
+      doc.font('Helvetica-Oblique').fontSize(8).fillColor(PALETTE.muted),
       'Sin registros para los filtros seleccionados.',
       margin + 8,
       y + 6,
@@ -554,21 +547,12 @@ function drawPaginatedTable(
     let x = margin;
     columns.forEach((col, i) => {
       const text = (row[i] ?? '').slice(0, 65);
-      safeText(
-        doc
-          .font('Helvetica')
-          .fontSize(7.3)
-          .fillColor(PALETTE.navy),
-        text,
-        x + 4,
-        y + 4.5,
-        {
-          width: colWidths[i]! - 8,
-          align: col.align ?? 'left',
-          lineBreak: false,
-          ellipsis: true,
-        },
-      );
+      safeText(doc.font('Helvetica').fontSize(7.3).fillColor(PALETTE.navy), text, x + 4, y + 4.5, {
+        width: colWidths[i]! - 8,
+        align: col.align ?? 'left',
+        lineBreak: false,
+        ellipsis: true,
+      });
       x += colWidths[i]!;
     });
     doc.y = y + rowHeight;
@@ -584,10 +568,7 @@ function drawPaginatedTable(
     let x = margin;
     columns.forEach((col, i) => {
       safeText(
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(7.5)
-          .fillColor(PALETTE.navy),
+        doc.font('Helvetica-Bold').fontSize(7.5).fillColor(PALETTE.navy),
         totalsRow[i] ?? '',
         x + 4,
         y + 5.5,
@@ -660,7 +641,9 @@ export async function buildExecutiveReportPdf(
     // ── Tarjeta de Metadatos y Filtros Aplicados ────────────────────────────
     const metaY = doc.y;
     const metaH = 44;
-    doc.roundedRect(margin, metaY, contentW, metaH, 5).fillAndStroke(PALETTE.surface, PALETTE.border);
+    doc
+      .roundedRect(margin, metaY, contentW, metaH, 5)
+      .fillAndStroke(PALETTE.surface, PALETTE.border);
     doc
       .font('Helvetica-Bold')
       .fontSize(7.5)
@@ -741,14 +724,16 @@ export async function buildExecutiveReportPdf(
           { header: 'Importe (MXN)', ratio: 0.14, align: 'right' },
           { header: '% Part.', ratio: 0.1, align: 'right' },
         ],
-        data.topProducts.slice(0, 20).map((p, idx) => [
-          String(idx + 1),
-          p.name,
-          p.categoryName,
-          fmtInt(p.unitsSold),
-          fmtMoney(p.totalCents),
-          `${p.sharePercent}%`,
-        ]),
+        data.topProducts
+          .slice(0, 20)
+          .map((p, idx) => [
+            String(idx + 1),
+            p.name,
+            p.categoryName,
+            fmtInt(p.unitsSold),
+            fmtMoney(p.totalCents),
+            `${p.sharePercent}%`,
+          ]),
       );
     }
 
@@ -789,14 +774,16 @@ export async function buildExecutiveReportPdf(
             { header: 'Contado', ratio: 0.14, align: 'right' },
             { header: 'Diferencia', ratio: 0.12, align: 'right' },
           ],
-          data.cashSessions.slice(0, 30).map((s) => [
-            s.employeeName,
-            fmtDateTime(s.openedAt),
-            s.closedAt ? fmtDateTime(s.closedAt) : 'Abierta',
-            fmtMoney(s.expectedCashCents),
-            fmtMoney(s.countedCashCents),
-            fmtMoney(s.differenceCents),
-          ]),
+          data.cashSessions
+            .slice(0, 30)
+            .map((s) => [
+              s.employeeName,
+              fmtDateTime(s.openedAt),
+              s.closedAt ? fmtDateTime(s.closedAt) : 'Abierta',
+              fmtMoney(s.expectedCashCents),
+              fmtMoney(s.countedCashCents),
+              fmtMoney(s.differenceCents),
+            ]),
         );
       }
     }
@@ -815,14 +802,16 @@ export async function buildExecutiveReportPdf(
           { header: 'Artículos', ratio: 0.36 },
           { header: 'Importe', ratio: 0.14, align: 'right' },
         ],
-        data.recentSales.slice(0, 150).map((s) => [
-          s.saleNumber,
-          s.soldAtLocal,
-          methodLabel(s.method),
-          sourceLabel(s.source),
-          s.ticketItems || 'Sin detalle',
-          fmtMoney(s.totalCents),
-        ]),
+        data.recentSales
+          .slice(0, 150)
+          .map((s) => [
+            s.saleNumber,
+            s.soldAtLocal,
+            methodLabel(s.method),
+            sourceLabel(s.source),
+            s.ticketItems || 'Sin detalle',
+            fmtMoney(s.totalCents),
+          ]),
         [
           'TOTAL',
           `${fmtInt(data.kpis.ticketCount)} tickets`,
@@ -847,13 +836,11 @@ export async function buildExecutiveReportPdf(
         .lineWidth(0.7)
         .strokeColor(PALETTE.slate)
         .stroke();
-      safeText(
-        doc.font('Helvetica').fontSize(7.5).fillColor(PALETTE.muted),
-        lbl,
-        sx,
-        sigY + 31,
-        { width: sigW, align: 'center', lineBreak: false },
-      );
+      safeText(doc.font('Helvetica').fontSize(7.5).fillColor(PALETTE.muted), lbl, sx, sigY + 31, {
+        width: sigW,
+        align: 'center',
+        lineBreak: false,
+      });
     });
 
     // ── Pie de página en todas las páginas ──────────────────────────────────
@@ -938,11 +925,7 @@ function createStyledPdf(
       });
 
     doc.y = 86;
-    doc
-      .font('Helvetica')
-      .fontSize(8)
-      .fillColor(PALETTE.slate)
-      .text(subtitle, margin, doc.y);
+    doc.font('Helvetica').fontSize(8).fillColor(PALETTE.slate).text(subtitle, margin, doc.y);
     doc.y += 12;
 
     buildBody(doc);
@@ -994,9 +977,21 @@ function drawSimpleKpiStrip(
     const y = startY + row * (cardH + gap);
     doc.roundedRect(x, y, cardW, cardH, 5).fillAndStroke(PALETTE.surface, PALETTE.border);
     doc.rect(x, y, cardW, 2.5).fill(PALETTE.blue);
-    doc.font('Helvetica-Bold').fontSize(6.8).fillColor(PALETTE.muted).text(c.label, x + 8, y + 7, { width: cardW - 16 });
-    doc.font('Helvetica-Bold').fontSize(11.5).fillColor(PALETTE.navy).text(c.value, x + 8, y + 17, { width: cardW - 16 });
-    doc.font('Helvetica').fontSize(6.8).fillColor(PALETTE.slate).text(c.sub, x + 8, y + 34, { width: cardW - 16, lineBreak: false });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(6.8)
+      .fillColor(PALETTE.muted)
+      .text(c.label, x + 8, y + 7, { width: cardW - 16 });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(11.5)
+      .fillColor(PALETTE.navy)
+      .text(c.value, x + 8, y + 17, { width: cardW - 16 });
+    doc
+      .font('Helvetica')
+      .fontSize(6.8)
+      .fillColor(PALETTE.slate)
+      .text(c.sub, x + 8, y + 34, { width: cardW - 16, lineBreak: false });
   });
   const rows = Math.ceil(cards.length / cols);
   doc.y = startY + rows * (cardH + gap) + 8;
@@ -1007,79 +1002,120 @@ export function buildCustomersReportPdf(
   actorName: string,
 ): Promise<Buffer> {
   const sub = `Periodo: ${fmtDateTime(data.period.from)} al ${fmtDateTime(data.period.to)} (${TIME_ZONE})`;
-  return createStyledPdf('Reporte de Clientes y Consumo', sub, actorName, data.generatedAt, (doc) => {
-    drawSimpleKpiStrip(doc, [
-      { label: 'CLIENTES ACTIVOS', value: fmtInt(data.summary.activeCustomersInPeriod), sub: `Total base: ${fmtInt(data.summary.totalRegisteredCustomers)}` },
-      { label: 'NUEVOS REGISTROS', value: fmtInt(data.summary.newCustomersInPeriod), sub: 'Altas en el periodo' },
-      { label: 'CLIENTES RECURRENTES', value: fmtInt(data.summary.repeatCustomersInPeriod), sub: `Recompra: ${data.summary.repeatRatePercent}%` },
-      { label: 'CONSUMO REGISTRADOS', value: fmtMoney(data.summary.registeredTotalCents), sub: `${fmtInt(data.summary.registeredOrdersCount)} órdenes` },
-    ]);
+  return createStyledPdf(
+    'Reporte de Clientes y Consumo',
+    sub,
+    actorName,
+    data.generatedAt,
+    (doc) => {
+      drawSimpleKpiStrip(doc, [
+        {
+          label: 'CLIENTES ACTIVOS',
+          value: fmtInt(data.summary.activeCustomersInPeriod),
+          sub: `Total base: ${fmtInt(data.summary.totalRegisteredCustomers)}`,
+        },
+        {
+          label: 'NUEVOS REGISTROS',
+          value: fmtInt(data.summary.newCustomersInPeriod),
+          sub: 'Altas en el periodo',
+        },
+        {
+          label: 'CLIENTES RECURRENTES',
+          value: fmtInt(data.summary.repeatCustomersInPeriod),
+          sub: `Recompra: ${data.summary.repeatRatePercent}%`,
+        },
+        {
+          label: 'CONSUMO REGISTRADOS',
+          value: fmtMoney(data.summary.registeredTotalCents),
+          sub: `${fmtInt(data.summary.registeredOrdersCount)} órdenes`,
+        },
+      ]);
 
-    drawPaginatedTable(
-      doc,
-      'Ranking de Consumo por Cliente',
-      'Clientes ordenados por importe total en el periodo',
-      [
-        { header: '#', ratio: 0.05, align: 'center' },
-        { header: 'Cliente', ratio: 0.28 },
-        { header: 'No. Cliente', ratio: 0.13 },
-        { header: 'Tipo', ratio: 0.11 },
-        { header: 'Órdenes', ratio: 0.09, align: 'right' },
-        { header: 'Unidades', ratio: 0.09, align: 'right' },
-        { header: 'Total (MXN)', ratio: 0.14, align: 'right' },
-        { header: 'Método', ratio: 0.11 },
-      ],
-      data.ranking.slice(0, 120).map((c, idx) => [
-        String(idx + 1),
-        c.customerName,
-        c.customerNumber ?? '—',
-        c.customerType === 'registered' ? 'Registrado' : 'Invitado',
-        fmtInt(c.ordersCount),
-        fmtInt(c.unitsSold),
-        fmtMoney(c.totalCents),
-        c.preferredMethod,
-      ]),
-    );
-  });
+      drawPaginatedTable(
+        doc,
+        'Ranking de Consumo por Cliente',
+        'Clientes ordenados por importe total en el periodo',
+        [
+          { header: '#', ratio: 0.05, align: 'center' },
+          { header: 'Cliente', ratio: 0.28 },
+          { header: 'No. Cliente', ratio: 0.13 },
+          { header: 'Tipo', ratio: 0.11 },
+          { header: 'Órdenes', ratio: 0.09, align: 'right' },
+          { header: 'Unidades', ratio: 0.09, align: 'right' },
+          { header: 'Total (MXN)', ratio: 0.14, align: 'right' },
+          { header: 'Método', ratio: 0.11 },
+        ],
+        data.ranking
+          .slice(0, 120)
+          .map((c, idx) => [
+            String(idx + 1),
+            c.customerName,
+            c.customerNumber ?? '—',
+            c.customerType === 'registered' ? 'Registrado' : 'Invitado',
+            fmtInt(c.ordersCount),
+            fmtInt(c.unitsSold),
+            fmtMoney(c.totalCents),
+            c.preferredMethod,
+          ]),
+      );
+    },
+  );
 }
 
-export function buildOrdersReportPdf(
-  data: OrdersReportData,
-  actorName: string,
-): Promise<Buffer> {
+export function buildOrdersReportPdf(data: OrdersReportData, actorName: string): Promise<Buffer> {
   const sub = `Periodo: ${fmtDateTime(data.period.from)} al ${fmtDateTime(data.period.to)} (${TIME_ZONE})`;
-  return createStyledPdf('Reporte de Pedidos y Tiempos', sub, actorName, data.generatedAt, (doc) => {
-    drawSimpleKpiStrip(doc, [
-      { label: 'TOTAL PEDIDOS', value: fmtInt(data.summary.totalOrders), sub: `Listos: ${fmtInt(data.summary.readyCount)}` },
-      { label: 'EN PREPARACIÓN', value: fmtInt(data.summary.prepCount), sub: `Pendientes: ${fmtInt(data.summary.pendingCount)}` },
-      { label: 'EXPIRADOS', value: fmtInt(data.summary.expiredCount), sub: 'Órdenes no pagadas' },
-      { label: 'IMPORTE TOTAL', value: fmtMoney(data.summary.totalCents), sub: `Prep. prom: ${fmtPrep(data.summary.avgPrepSeconds)}` },
-    ]);
+  return createStyledPdf(
+    'Reporte de Pedidos y Tiempos',
+    sub,
+    actorName,
+    data.generatedAt,
+    (doc) => {
+      drawSimpleKpiStrip(doc, [
+        {
+          label: 'TOTAL PEDIDOS',
+          value: fmtInt(data.summary.totalOrders),
+          sub: `Listos: ${fmtInt(data.summary.readyCount)}`,
+        },
+        {
+          label: 'EN PREPARACIÓN',
+          value: fmtInt(data.summary.prepCount),
+          sub: `Pendientes: ${fmtInt(data.summary.pendingCount)}`,
+        },
+        { label: 'EXPIRADOS', value: fmtInt(data.summary.expiredCount), sub: 'Órdenes no pagadas' },
+        {
+          label: 'IMPORTE TOTAL',
+          value: fmtMoney(data.summary.totalCents),
+          sub: `Prep. prom: ${fmtPrep(data.summary.avgPrepSeconds)}`,
+        },
+      ]);
 
-    drawPaginatedTable(
-      doc,
-      'Listado de Pedidos del Periodo',
-      `Mostrando ${Math.min(data.rows.length, 150)} de ${data.rows.length} pedidos`,
-      [
-        { header: 'Folio', ratio: 0.13 },
-        { header: 'Creación', ratio: 0.17 },
-        { header: 'Estado', ratio: 0.16 },
-        { header: 'Canal', ratio: 0.1 },
-        { header: 'Método', ratio: 0.1 },
-        { header: 'Cliente', ratio: 0.18 },
-        { header: 'Importe', ratio: 0.16, align: 'right' },
-      ],
-      data.rows.slice(0, 150).map((o) => [
-        o.folio,
-        o.createdAtLocal,
-        o.status,
-        o.source === 'MOBILE' ? 'Móvil' : 'Caja',
-        o.paymentMethod === 'CASH' ? 'Efectivo' : 'Tarjeta',
-        o.customerName,
-        fmtMoney(o.totalCents),
-      ]),
-    );
-  });
+      drawPaginatedTable(
+        doc,
+        'Listado de Pedidos del Periodo',
+        `Mostrando ${Math.min(data.rows.length, 150)} de ${data.rows.length} pedidos`,
+        [
+          { header: 'Folio', ratio: 0.13 },
+          { header: 'Creación', ratio: 0.17 },
+          { header: 'Estado', ratio: 0.16 },
+          { header: 'Canal', ratio: 0.1 },
+          { header: 'Método', ratio: 0.1 },
+          { header: 'Cliente', ratio: 0.18 },
+          { header: 'Importe', ratio: 0.16, align: 'right' },
+        ],
+        data.rows
+          .slice(0, 150)
+          .map((o) => [
+            o.folio,
+            o.createdAtLocal,
+            o.status,
+            o.source === 'MOBILE' ? 'Móvil' : 'Caja',
+            o.paymentMethod === 'CASH' ? 'Efectivo' : 'Tarjeta',
+            o.customerName,
+            fmtMoney(o.totalCents),
+          ]),
+      );
+    },
+  );
 }
 
 export function buildCashReportPdf(
@@ -1091,9 +1127,15 @@ export function buildCashReportPdf(
   const sub = `Periodo: ${fmtDateTime(period.from)} al ${fmtDateTime(period.to)} (${TIME_ZONE})`;
   return createStyledPdf('Reporte de Cortes de Caja', sub, actorName, generatedAt, (doc) => {
     const closedCount = sessions.filter((s) => s.closedAt !== null).length;
-    const withDiff = sessions.filter((s) => s.differenceCents !== null && Number(s.differenceCents) !== 0).length;
+    const withDiff = sessions.filter(
+      (s) => s.differenceCents !== null && Number(s.differenceCents) !== 0,
+    ).length;
     drawSimpleKpiStrip(doc, [
-      { label: 'SESIONES EN PERIODO', value: fmtInt(sessions.length), sub: `Cerradas: ${closedCount}` },
+      {
+        label: 'SESIONES EN PERIODO',
+        value: fmtInt(sessions.length),
+        sub: `Cerradas: ${closedCount}`,
+      },
       { label: 'ABIERTAS', value: fmtInt(sessions.length - closedCount), sub: 'En turno actual' },
       { label: 'CON DIFERENCIA', value: fmtInt(withDiff), sub: 'Faltante o sobrante' },
     ]);

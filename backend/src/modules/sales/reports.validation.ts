@@ -134,9 +134,7 @@ export function parseReportSections(raw: string | undefined): ReportSection[] {
   const requested = raw
     .split(',')
     .map((part) => part.trim().toLowerCase())
-    .filter((part): part is ReportSection =>
-      (REPORT_SECTIONS as readonly string[]).includes(part),
-    );
+    .filter((part): part is ReportSection => (REPORT_SECTIONS as readonly string[]).includes(part));
   const unique = Array.from(new Set(requested));
   return unique.length > 0 ? unique : [...REPORT_SECTIONS];
 }

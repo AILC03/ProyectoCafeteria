@@ -63,12 +63,7 @@ function formatPrepTime(seconds: number | null): string {
   return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
 }
 
-function styleBanner(
-  sheet: ExcelJS.Worksheet,
-  title: string,
-  subtitle: string,
-  colCount: number,
-) {
+function styleBanner(sheet: ExcelJS.Worksheet, title: string, subtitle: string, colCount: number) {
   sheet.mergeCells(1, 1, 1, colCount);
   const titleCell = sheet.getCell(1, 1);
   titleCell.value = `COFFEE'S POS — ${title}`;
@@ -131,7 +126,12 @@ function styleTotalsRow(row: ExcelJS.Row) {
   });
 }
 
-function styleSectionTitle(sheet: ExcelJS.Worksheet, rowNumber: number, label: string, cols: number) {
+function styleSectionTitle(
+  sheet: ExcelJS.Worksheet,
+  rowNumber: number,
+  label: string,
+  cols: number,
+) {
   sheet.mergeCells(rowNumber, 1, rowNumber, cols);
   const cell = sheet.getCell(rowNumber, 1);
   cell.value = label;
@@ -172,9 +172,24 @@ export async function buildExecutiveReportXlsx(
     // Filtros aplicados
     styleSectionTitle(ws, 4, 'Parámetros y Filtros Aplicados', 6);
     const metaPairs: [string, string, string, string][] = [
-      ['Método de pago', methodLabel(data.filters.method), 'Canal de venta', sourceLabel(data.filters.source)],
-      ['Categoría', data.filters.categoryName ?? 'Todas', 'Producto', data.filters.productName ?? 'Todos'],
-      ['Cajero / Staff', data.filters.cashierName ?? 'Todos', 'Granularidad', data.filters.granularity === 'hour' ? 'Por hora' : 'Por día'],
+      [
+        'Método de pago',
+        methodLabel(data.filters.method),
+        'Canal de venta',
+        sourceLabel(data.filters.source),
+      ],
+      [
+        'Categoría',
+        data.filters.categoryName ?? 'Todas',
+        'Producto',
+        data.filters.productName ?? 'Todos',
+      ],
+      [
+        'Cajero / Staff',
+        data.filters.cashierName ?? 'Todos',
+        'Granularidad',
+        data.filters.granularity === 'hour' ? 'Por hora' : 'Por día',
+      ],
       ['Emitido por', options.actorName, 'Moneda', data.currency],
     ];
     metaPairs.forEach((pair, idx) => {
@@ -344,10 +359,34 @@ export async function buildExecutiveReportXlsx(
     styleTableHeader(mixHeader);
 
     const mixData = [
-      ['Método de Pago', 'Efectivo', Number(data.paymentMix.cashCount), centsToPesos(data.paymentMix.cashCents), Number(data.paymentMix.cashSharePercent) / 100],
-      ['Método de Pago', 'Tarjeta (Stripe)', Number(data.paymentMix.stripeCount), centsToPesos(data.paymentMix.stripeCents), Number(data.paymentMix.stripeSharePercent) / 100],
-      ['Canal de Venta', 'Caja (POS)', Number(data.sourceMix.cashierCount), centsToPesos(data.sourceMix.cashierCents), Number(data.sourceMix.cashierSharePercent) / 100],
-      ['Canal de Venta', 'App Móvil', Number(data.sourceMix.mobileCount), centsToPesos(data.sourceMix.mobileCents), Number(data.sourceMix.mobileSharePercent) / 100],
+      [
+        'Método de Pago',
+        'Efectivo',
+        Number(data.paymentMix.cashCount),
+        centsToPesos(data.paymentMix.cashCents),
+        Number(data.paymentMix.cashSharePercent) / 100,
+      ],
+      [
+        'Método de Pago',
+        'Tarjeta (Stripe)',
+        Number(data.paymentMix.stripeCount),
+        centsToPesos(data.paymentMix.stripeCents),
+        Number(data.paymentMix.stripeSharePercent) / 100,
+      ],
+      [
+        'Canal de Venta',
+        'Caja (POS)',
+        Number(data.sourceMix.cashierCount),
+        centsToPesos(data.sourceMix.cashierCents),
+        Number(data.sourceMix.cashierSharePercent) / 100,
+      ],
+      [
+        'Canal de Venta',
+        'App Móvil',
+        Number(data.sourceMix.mobileCount),
+        centsToPesos(data.sourceMix.mobileCents),
+        Number(data.sourceMix.mobileSharePercent) / 100,
+      ],
     ];
     mixData.forEach((m, idx) => {
       const r = ws.getRow(24 + idx);
@@ -550,7 +589,14 @@ export async function buildExecutiveReportXlsx(
       styleSectionTitle(ws, cursor, 'Ranking de Productos Más Vendidos', 6);
       cursor += 1;
       const pHeader = ws.getRow(cursor);
-      pHeader.values = ['#', 'Producto', 'Categoría', 'Unidades', 'Importe (MXN)', '% Participación'];
+      pHeader.values = [
+        '#',
+        'Producto',
+        'Categoría',
+        'Unidades',
+        'Importe (MXN)',
+        '% Participación',
+      ];
       styleTableHeader(pHeader);
       cursor += 1;
 
@@ -645,7 +691,14 @@ export async function buildExecutiveReportXlsx(
       );
       cursor += 1;
       const nHeader = ws.getRow(cursor);
-      nHeader.values = ['#', 'Producto', 'Categoría', 'Disponibilidad', 'Precio Base (MXN)', 'Estado'];
+      nHeader.values = [
+        '#',
+        'Producto',
+        'Categoría',
+        'Disponibilidad',
+        'Precio Base (MXN)',
+        'Estado',
+      ];
       styleTableHeader(nHeader);
       cursor += 1;
 
@@ -848,13 +901,55 @@ export async function buildCustomersReportXlsx(
   styleTableHeader(kh);
 
   const kpiRows: Array<[string, number | string, string, string, string | null]> = [
-    ['Clientes Registrados Totales', Number(data.summary.totalRegisteredCustomers), 'Base histórica', 'Cuentas activas en el sistema', INT_FMT],
-    ['Nuevos Registros en Periodo', Number(data.summary.newCustomersInPeriod), 'Adquisición', 'Altas dentro del rango', INT_FMT],
-    ['Clientes Activos en Periodo', Number(data.summary.activeCustomersInPeriod), 'Con al menos 1 compra', 'Clientes registrados que compraron', INT_FMT],
-    ['Clientes Recurrentes', Number(data.summary.repeatCustomersInPeriod), `${data.summary.repeatRatePercent}% tasa recompra`, 'Más de 1 compra en el periodo', INT_FMT],
-    ['Consumo Clientes Registrados', centsToPesos(data.summary.registeredTotalCents), `${data.summary.registeredOrdersCount} órdenes`, 'Total facturado con cuenta', CURRENCY_FMT],
-    ['Consumo Invitados / Mostrador', centsToPesos(data.summary.guestTotalCents), `${data.summary.guestOrdersCount} órdenes`, 'Ventas sin cuenta vinculada', CURRENCY_FMT],
-    ['Gasto Promedio por Cliente', centsToPesos(data.summary.averageCustomerSpendCents), 'Ticket acumulado', 'Promedio por cliente activo', CURRENCY_FMT],
+    [
+      'Clientes Registrados Totales',
+      Number(data.summary.totalRegisteredCustomers),
+      'Base histórica',
+      'Cuentas activas en el sistema',
+      INT_FMT,
+    ],
+    [
+      'Nuevos Registros en Periodo',
+      Number(data.summary.newCustomersInPeriod),
+      'Adquisición',
+      'Altas dentro del rango',
+      INT_FMT,
+    ],
+    [
+      'Clientes Activos en Periodo',
+      Number(data.summary.activeCustomersInPeriod),
+      'Con al menos 1 compra',
+      'Clientes registrados que compraron',
+      INT_FMT,
+    ],
+    [
+      'Clientes Recurrentes',
+      Number(data.summary.repeatCustomersInPeriod),
+      `${data.summary.repeatRatePercent}% tasa recompra`,
+      'Más de 1 compra en el periodo',
+      INT_FMT,
+    ],
+    [
+      'Consumo Clientes Registrados',
+      centsToPesos(data.summary.registeredTotalCents),
+      `${data.summary.registeredOrdersCount} órdenes`,
+      'Total facturado con cuenta',
+      CURRENCY_FMT,
+    ],
+    [
+      'Consumo Invitados / Mostrador',
+      centsToPesos(data.summary.guestTotalCents),
+      `${data.summary.guestOrdersCount} órdenes`,
+      'Ventas sin cuenta vinculada',
+      CURRENCY_FMT,
+    ],
+    [
+      'Gasto Promedio por Cliente',
+      centsToPesos(data.summary.averageCustomerSpendCents),
+      'Ticket acumulado',
+      'Promedio por cliente activo',
+      CURRENCY_FMT,
+    ],
   ];
   kpiRows.forEach((item, idx) => {
     const r = ws1.getRow(6 + idx);
@@ -880,7 +975,17 @@ export async function buildCustomersReportXlsx(
   ];
   styleBanner(ws2, 'Ranking de Consumo por Cliente', sub, 9);
   const rh = ws2.getRow(4);
-  rh.values = ['#', 'Cliente', 'No. Cliente', 'Tipo', 'Órdenes', 'Unidades', 'Total Gastado', 'Método Pref.', 'Última Compra'];
+  rh.values = [
+    '#',
+    'Cliente',
+    'No. Cliente',
+    'Tipo',
+    'Órdenes',
+    'Unidades',
+    'Total Gastado',
+    'Método Pref.',
+    'Última Compra',
+  ];
   styleTableHeader(rh);
   data.ranking.forEach((c, idx) => {
     const r = ws2.getRow(5 + idx);
@@ -903,7 +1008,17 @@ export async function buildCustomersReportXlsx(
   if (data.ranking.length > 0) {
     const last = 4 + data.ranking.length;
     const tot = ws2.getRow(last + 1);
-    tot.values = ['', 'TOTALES', '', '', { formula: `SUM(E5:E${last})` }, { formula: `SUM(F5:F${last})` }, { formula: `SUM(G5:G${last})` }, '', ''];
+    tot.values = [
+      '',
+      'TOTALES',
+      '',
+      '',
+      { formula: `SUM(E5:E${last})` },
+      { formula: `SUM(F5:F${last})` },
+      { formula: `SUM(G5:G${last})` },
+      '',
+      '',
+    ];
     styleTotalsRow(tot);
     tot.getCell(5).numFmt = INT_FMT;
     tot.getCell(6).numFmt = INT_FMT;
@@ -921,7 +1036,12 @@ export async function buildCustomersReportXlsx(
   styleTableHeader(dh);
   data.dailyActivity.forEach((d, idx) => {
     const r = ws3.getRow(5 + idx);
-    r.values = [d.day, Number(d.newRegistrations), Number(d.activeCustomers), centsToPesos(d.totalCents)];
+    r.values = [
+      d.day,
+      Number(d.newRegistrations),
+      Number(d.activeCustomers),
+      centsToPesos(d.totalCents),
+    ];
     styleDataRow(r, idx % 2 === 1);
     r.getCell(2).numFmt = INT_FMT;
     r.getCell(3).numFmt = INT_FMT;
@@ -981,8 +1101,18 @@ export async function buildOrdersReportXlsx(
     ['En Preparación', data.summary.prepCount, 'Pagados en cocina', INT_FMT],
     ['Pendientes de Pago', data.summary.pendingCount, 'Esperando cobro', INT_FMT],
     ['Expirados', data.summary.expiredCount, 'No pagados a tiempo', INT_FMT],
-    ['Importe Total', centsToPesos(data.summary.totalCents), 'Suma de pedidos filtrados', CURRENCY_FMT],
-    ['Tiempo Prep. Promedio', formatPrepTime(data.summary.avgPrepSeconds), 'Pago confirmado a orden lista', null],
+    [
+      'Importe Total',
+      centsToPesos(data.summary.totalCents),
+      'Suma de pedidos filtrados',
+      CURRENCY_FMT,
+    ],
+    [
+      'Tiempo Prep. Promedio',
+      formatPrepTime(data.summary.avgPrepSeconds),
+      'Pago confirmado a orden lista',
+      null,
+    ],
   ];
   items.forEach((it, idx) => {
     const r = ws1.getRow(5 + idx);
@@ -1007,7 +1137,16 @@ export async function buildOrdersReportXlsx(
   ];
   styleBanner(ws2, 'Listado Detallado de Pedidos', sub, 8);
   const dh = ws2.getRow(4);
-  dh.values = ['Folio', 'Fecha Creación', 'Estado', 'Canal', 'Método', 'Cliente', 'Tiempo Prep.', 'Importe (MXN)'];
+  dh.values = [
+    'Folio',
+    'Fecha Creación',
+    'Estado',
+    'Canal',
+    'Método',
+    'Cliente',
+    'Tiempo Prep.',
+    'Importe (MXN)',
+  ];
   styleTableHeader(dh);
   data.rows.forEach((o, idx) => {
     const r = ws2.getRow(5 + idx);
@@ -1027,7 +1166,16 @@ export async function buildOrdersReportXlsx(
   if (data.rows.length > 0) {
     const last = 4 + data.rows.length;
     const tot = ws2.getRow(last + 1);
-    tot.values = ['TOTAL', `${data.rows.length} pedidos`, '', '', '', '', '', { formula: `SUM(H5:H${last})` }];
+    tot.values = [
+      'TOTAL',
+      `${data.rows.length} pedidos`,
+      '',
+      '',
+      '',
+      '',
+      '',
+      { formula: `SUM(H5:H${last})` },
+    ];
     styleTotalsRow(tot);
     tot.getCell(8).numFmt = CURRENCY_FMT;
     ws2.autoFilter = { from: 'A4', to: `H${last}` };
@@ -1085,8 +1233,17 @@ export async function buildCashReportXlsx(
       const cell = r.getCell(7);
       cell.numFmt = CURRENCY_FMT;
       const ok = Math.abs(diff) < 0.01;
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ok ? COLORS.positiveBg : COLORS.negativeBg } };
-      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: ok ? COLORS.positiveText : COLORS.negativeText } };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: ok ? COLORS.positiveBg : COLORS.negativeBg },
+      };
+      cell.font = {
+        name: 'Calibri',
+        size: 10,
+        bold: true,
+        color: { argb: ok ? COLORS.positiveText : COLORS.negativeText },
+      };
     }
   });
 

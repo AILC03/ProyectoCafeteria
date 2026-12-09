@@ -1,10 +1,12 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.15.0
+  version: 0.16.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
-    tickets, clientes, favoritos, ventas, supervisión administrativa de caja y worker. Registro
-    exclusivamente por QR pagado. La entrega del 2026-11-27 añade el historial administrativo de
+    tickets, clientes, favoritos, ventas, reportes administrativos, supervisión administrativa de
+    caja y worker. Registro exclusivamente por QR pagado. La entrega del 2026-12-09 documenta el
+    espacio de reportes ejecutivos (resumen, clientes, pedidos y caja) con exportación PDF/XLSX,
+    exclusivo de ADMINISTRADOR. La entrega del 2026-11-27 añade el historial administrativo de
     cajas, el listado administrativo de órdenes, la consulta mínima de clientes para corrección y
     reset de NIP, y exige caja propia abierta para tomar órdenes de caja; FIN-01 se verificó con
     proveedores simulados, sin llamadas reales autorizadas, despliegue ni certificación de
@@ -10542,6 +10544,686 @@ paths:
           $ref: '#/components/responses/DashboardCsvRateLimited'
         '500':
           $ref: '#/components/responses/DashboardCsvInternalError'
+  /api/v1/admin/reports/workspace:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: readAdministrativeReportWorkspace
+      operationId: readAdministrativeReportWorkspace
+      description: >-
+        ADMINISTRADOR con sesión vigente. Catálogos de apoyo del espacio de reportes:
+        categorías, productos, clientes, personal, cajas, órdenes y ventas recientes.
+        Solo lectura, sin body ni query contractual. Respuesta privada no-store.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      responses:
+        '200':
+          description: Catálogos del espacio de reportes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportWorkspaceResponse'
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/filters:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: readAdministrativeReportFilters
+      operationId: readAdministrativeReportFilters
+      description: >-
+        ADMINISTRADOR con sesión vigente. Opciones vigentes para los filtros de reportes:
+        categorías, productos y personal de caja. Solo lectura, sin body ni query contractual.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      responses:
+        '200':
+          description: Opciones de filtros.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportFiltersResponse'
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/overview:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: readAdministrativeReportOverview
+      operationId: readAdministrativeReportOverview
+      description: >-
+        ADMINISTRADOR con sesión vigente. Reporte ejecutivo de ventas pagadas para el
+        periodo UTC semiabierto [from,to): KPIs con comparación contra el periodo previo
+        de igual duración, mezcla por método y origen, serie, distribuciones, productos,
+        categorías, cajeros, cajas y ventas recientes. Entradas estrictas; rechaza campos
+        extra. Importes en centavos MXN como cadenas; IDs sin pérdida de precisión.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Inicio inclusivo en UTC.
+          schema:
+            $ref: '#/components/schemas/ReportInstant'
+        - name: to
+          in: query
+          required: true
+          description: Fin exclusivo en UTC, estrictamente posterior a from; máximo 366 días.
+          schema:
+            $ref: '#/components/schemas/ReportInstant'
+        - name: method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CASH, STRIPE]
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [MOBILE, CASHIER]
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReportIdString'
+        - name: productId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReportIdString'
+        - name: cashierId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReportIdString'
+        - name: granularity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [hour, day]
+        - name: compare
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'true'
+      responses:
+        '200':
+          description: Reporte ejecutivo completo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportOverviewResponse'
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/export.xlsx:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeReportXlsx
+      operationId: exportAdministrativeReportXlsx
+      description: >-
+        ADMINISTRADOR con sesión vigente. Libro XLSX multi-hoja del reporte ejecutivo.
+        Mismos filtros y datos que /admin/reports/overview; sections selecciona hojas y
+        title sustituye el título. Secciones: resumen, serie, ventas, productos,
+        categorias, caja. Hasta 5000 ventas de detalle. El archivo se construye completo
+        antes de responder; no hay archivo parcial ante error.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/ReportMethod'
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportCategoryId'
+        - $ref: '#/components/parameters/ReportProductId'
+        - $ref: '#/components/parameters/ReportCashierId'
+        - $ref: '#/components/parameters/ReportGranularity'
+        - $ref: '#/components/parameters/ReportCompare'
+        - name: sections
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: title
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+      responses:
+        '200':
+          description: Libro XLSX completo.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/export.pdf:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeReportPdf
+      operationId: exportAdministrativeReportPdf
+      description: >-
+        ADMINISTRADOR con sesión vigente. PDF del reporte ejecutivo con los mismos filtros
+        y secciones que export.xlsx; limita el detalle a 500 ventas y 25 productos.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/ReportMethod'
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportCategoryId'
+        - $ref: '#/components/parameters/ReportProductId'
+        - $ref: '#/components/parameters/ReportCashierId'
+        - $ref: '#/components/parameters/ReportGranularity'
+        - $ref: '#/components/parameters/ReportCompare'
+        - name: sections
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: title
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+      responses:
+        '200':
+          description: Documento PDF completo.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/customers:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: readAdministrativeCustomerReport
+      operationId: readAdministrativeCustomerReport
+      description: >-
+        ADMINISTRADOR con sesión vigente. Reporte de clientes registrados e invitados a
+        partir de ventas pagadas en [from,to): resumen, ranking de hasta 150 clientes y
+        actividad diaria. Incluye nombre y número visible de cliente para uso
+        administrativo; no expone NIP, correo, favoritos ni historial personal.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: customerType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [registered, guest]
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportMethod'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Reporte de clientes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportCustomersResponse'
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/customers/export.xlsx:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeCustomerReportXlsx
+      operationId: exportAdministrativeCustomerReportXlsx
+      description: >-
+        ADMINISTRADOR con sesión vigente. XLSX del reporte de clientes con los mismos
+        filtros y datos que /admin/reports/customers.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: customerType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [registered, guest]
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportMethod'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Libro XLSX del reporte de clientes.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/customers/export.pdf:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeCustomerReportPdf
+      operationId: exportAdministrativeCustomerReportPdf
+      description: >-
+        ADMINISTRADOR con sesión vigente. PDF del reporte de clientes con los mismos
+        filtros y datos que /admin/reports/customers.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: customerType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [registered, guest]
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportMethod'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Documento PDF del reporte de clientes.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/orders:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: readAdministrativeOrderReport
+      operationId: readAdministrativeOrderReport
+      description: >-
+        ADMINISTRADOR con sesión vigente. Reporte de órdenes del periodo, filtrable por
+        estado, origen y método; resumen y hasta 2000 filas. Solo lectura: no cobra,
+        cancela ni cambia estados.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDIENTE_PAGO, EN_PREPARACION, LISTO, EXPIRADA]
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportMethod'
+      responses:
+        '200':
+          description: Reporte de órdenes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportOrdersResponse'
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/orders/export.xlsx:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeOrderReportXlsx
+      operationId: exportAdministrativeOrderReportXlsx
+      description: >-
+        ADMINISTRADOR con sesión vigente. XLSX del reporte de órdenes con los mismos
+        filtros y datos que /admin/reports/orders.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDIENTE_PAGO, EN_PREPARACION, LISTO, EXPIRADA]
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportMethod'
+      responses:
+        '200':
+          description: Libro XLSX del reporte de órdenes.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/orders/export.pdf:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeOrderReportPdf
+      operationId: exportAdministrativeOrderReportPdf
+      description: >-
+        ADMINISTRADOR con sesión vigente. PDF del reporte de órdenes con los mismos
+        filtros y datos que /admin/reports/orders.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDIENTE_PAGO, EN_PREPARACION, LISTO, EXPIRADA]
+        - $ref: '#/components/parameters/ReportSource'
+        - $ref: '#/components/parameters/ReportMethod'
+      responses:
+        '200':
+          description: Documento PDF del reporte de órdenes.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/cash/export.xlsx:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeCashReportXlsx
+      operationId: exportAdministrativeCashReportXlsx
+      description: >-
+        ADMINISTRADOR con sesión vigente. XLSX del historial de cajas del periodo,
+        filtrable por estado y diferencia. Solo lectura; no abre, cierra ni modifica
+        importes.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [OPEN, CLOSED]
+        - name: difference
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [WITH_DIFFERENCE, SHORTAGE, SURPLUS, NONE]
+      responses:
+        '200':
+          description: Libro XLSX del reporte de cajas.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/admin/reports/cash/export.pdf:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - AdminReports
+      summary: exportAdministrativeCashReportPdf
+      operationId: exportAdministrativeCashReportPdf
+      description: >-
+        ADMINISTRADOR con sesión vigente. PDF del historial de cajas del periodo con los
+        mismos filtros y datos que export.xlsx. Solo lectura.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [OPEN, CLOSED]
+        - name: difference
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [WITH_DIFFERENCE, SHORTAGE, SURPLUS, NONE]
+      responses:
+        '200':
+          description: Documento PDF del reporte de cajas.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ReportBadRequest'
+        '401':
+          $ref: '#/components/responses/ReportUnauthorized'
+        '403':
+          $ref: '#/components/responses/ReportForbidden'
+        '429':
+          $ref: '#/components/responses/ReportRateLimited'
+        '500':
+          $ref: '#/components/responses/ReportInternalError'
+        '503':
+          $ref: '#/components/responses/ReportUnavailable'
 tags:
   - name: Auth
     description: Autenticación y recuperación.
@@ -10562,7 +11244,110 @@ tags:
   - name: DashboardAdmin
     description: Capacidades administrativas de Inicio DA-001 (E1/E2) y exportaciones CSV con contrato aceptado el 2026-11-25; la implementación y la verificación independiente se registran fuera de esta descripción.
 components:
+  parameters:
+    ReportFrom:
+      name: from
+      in: query
+      required: true
+      description: Inicio inclusivo en UTC.
+      schema:
+        $ref: '#/components/schemas/ReportInstant'
+    ReportTo:
+      name: to
+      in: query
+      required: true
+      description: Fin exclusivo en UTC, estrictamente posterior a from; máximo 366 días.
+      schema:
+        $ref: '#/components/schemas/ReportInstant'
+    ReportMethod:
+      name: method
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [CASH, STRIPE]
+    ReportSource:
+      name: source
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [MOBILE, CASHIER]
+    ReportCategoryId:
+      name: categoryId
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ReportIdString'
+    ReportProductId:
+      name: productId
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ReportIdString'
+    ReportCashierId:
+      name: cashierId
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ReportIdString'
+    ReportGranularity:
+      name: granularity
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [hour, day]
+    ReportCompare:
+      name: compare
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: ['true', 'false']
+        default: 'true'
   responses:
+    ReportBadRequest:
+      description: >-
+        VALIDATION_ERROR. Entrada estricta inválida: rango negativo o mayor a 366 días,
+        granularidad horaria mayor a 31 días, campos extra, body no vacío o sesión
+        inválida en la URL.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ReportUnauthorized:
+      description: UNAUTHENTICATED. Sin sesión vigente.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ReportForbidden:
+      description: >-
+        FORBIDDEN para roles distintos de ADMINISTRADOR; también PIN_CHANGE_REQUIRED u
+        ORIGIN_NOT_ALLOWED según el middleware existente. No se consultan los datos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ReportRateLimited:
+      description: RATE_LIMITED del limitador existente.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ReportInternalError:
+      description: INTERNAL_ERROR saneado; sin stack, SQL ni secretos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ReportUnavailable:
+      description: DEPENDENCY_UNAVAILABLE cuando el problemHandler reconoce un fallo de dependencia.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     ForbiddenOrigin:
       description: ORIGIN_NOT_ALLOWED. El origen no coincide con FRONTEND_ORIGIN.
       content:
@@ -10627,6 +11412,1121 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    ReportInstant:
+      type: string
+      format: date-time
+      pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$
+      description: >-
+        Instante UTC ISO 8601 con Z. Debe ser una fecha real, no anterior al dominio
+        aceptado de ventas y estrictamente anterior al fin del rango.
+      example: '2026-12-01T08:00:00.000Z'
+    ReportIdString:
+      type: string
+      pattern: ^[1-9][0-9]{0,18}$
+      example: '10'
+    ReportCountString:
+      type: string
+      pattern: ^[0-9]+$
+      example: '12'
+    ReportSignedString:
+      type: string
+      pattern: ^-?[0-9]+$
+      example: '12500'
+    ReportShareString:
+      type: string
+      pattern: ^-?[0-9]+\.[0-9]{2}$
+      example: '42.50'
+    ReportWorkspaceCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, isActive, createdAt, productCount]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          $ref: '#/components/schemas/ReportInstant'
+        productCount:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportWorkspaceProduct:
+      type: object
+      additionalProperties: false
+      required: [id, name, categoryId, categoryName, basePriceCents, isAvailable, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        categoryId:
+          $ref: '#/components/schemas/ReportIdString'
+        categoryName:
+          type: string
+        basePriceCents:
+          $ref: '#/components/schemas/ReportCountString'
+        isAvailable:
+          type: boolean
+        createdAt:
+          $ref: '#/components/schemas/ReportInstant'
+    ReportWorkspaceCustomer:
+      type: object
+      additionalProperties: false
+      required: [id, name, customerNumber, phone, isActive, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        customerNumber:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          $ref: '#/components/schemas/ReportInstant'
+    ReportWorkspaceStaff:
+      type: object
+      additionalProperties: false
+      required: [id, name, username, role, isActive, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        username:
+          type: string
+          nullable: true
+        role:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          $ref: '#/components/schemas/ReportInstant'
+    ReportWorkspaceOrder:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          folio,
+          status,
+          source,
+          paymentMethod,
+          totalCents,
+          customerId,
+          customerName,
+          staffId,
+          staffName,
+          createdAt,
+          prepSeconds,
+        ]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        folio:
+          type: string
+        status:
+          type: string
+          enum: [PENDIENTE_PAGO, EN_PREPARACION, LISTO, EXPIRADA]
+        source:
+          type: string
+          enum: [MOBILE, CASHIER]
+        paymentMethod:
+          type: string
+          enum: [CASH, STRIPE]
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        customerId:
+          type: string
+          nullable: true
+        customerName:
+          type: string
+        staffId:
+          type: string
+          nullable: true
+        staffName:
+          type: string
+        createdAt:
+          $ref: '#/components/schemas/ReportInstant'
+        prepSeconds:
+          type: string
+          nullable: true
+    ReportWorkspaceSaleItem:
+      type: object
+      additionalProperties: false
+      required: [productId, categoryId, quantity, lineTotalCents]
+      properties:
+        productId:
+          type: string
+        categoryId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        lineTotalCents:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportWorkspaceSale:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          saleNumber,
+          orderId,
+          folio,
+          soldAt,
+          method,
+          source,
+          orderStatus,
+          totalCents,
+          unitsSold,
+          customerId,
+          customerName,
+          cashierId,
+          cashierName,
+          ticketItems,
+          items,
+        ]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        saleNumber:
+          type: string
+        orderId:
+          $ref: '#/components/schemas/ReportIdString'
+        folio:
+          type: string
+        soldAt:
+          $ref: '#/components/schemas/ReportInstant'
+        method:
+          type: string
+          enum: [CASH, STRIPE]
+        source:
+          type: string
+          enum: [MOBILE, CASHIER]
+        orderStatus:
+          type: string
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        customerId:
+          type: string
+          nullable: true
+        customerName:
+          type: string
+        cashierId:
+          type: string
+          nullable: true
+        cashierName:
+          type: string
+        ticketItems:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportWorkspaceSaleItem'
+    ReportFilterCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, isActive]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        isActive:
+          type: boolean
+    ReportFilterProduct:
+      type: object
+      additionalProperties: false
+      required: [id, name, categoryId, isAvailable]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        categoryId:
+          $ref: '#/components/schemas/ReportIdString'
+        isAvailable:
+          type: boolean
+    ReportFilterCashier:
+      type: object
+      additionalProperties: false
+      required: [id, name, role]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        role:
+          type: string
+    ReportWorkspaceResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [categories, products, customers, staff, cashSessions, orders, sales]
+          properties:
+            categories:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportWorkspaceCategory'
+            products:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportWorkspaceProduct'
+            customers:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportWorkspaceCustomer'
+            staff:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportWorkspaceStaff'
+            cashSessions:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportCashSession'
+            orders:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportWorkspaceOrder'
+            sales:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportWorkspaceSale'
+    ReportFiltersResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [categories, products, cashiers]
+          properties:
+            categories:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportFilterCategory'
+            products:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportFilterProduct'
+            cashiers:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportFilterCashier'
+    ReportComparisonMetric:
+      type: object
+      additionalProperties: false
+      required: [previous, change, changePercent]
+      properties:
+        previous:
+          $ref: '#/components/schemas/ReportSignedString'
+        change:
+          $ref: '#/components/schemas/ReportSignedString'
+        changePercent:
+          type: string
+          nullable: true
+          pattern: ^-?[0-9]+\.[0-9]{2}$
+    ReportCashSession:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          employeeName,
+          closedByName,
+          openedAt,
+          closedAt,
+          openingAmountCents,
+          expectedCashCents,
+          countedCashCents,
+          differenceCents,
+          exceptionalCloseReason,
+        ]
+      properties:
+        id:
+          $ref: '#/components/schemas/ReportIdString'
+        employeeName:
+          type: string
+        closedByName:
+          type: string
+          nullable: true
+        openedAt:
+          $ref: '#/components/schemas/ReportInstant'
+        closedAt:
+          type: string
+          nullable: true
+        openingAmountCents:
+          $ref: '#/components/schemas/ReportSignedString'
+        expectedCashCents:
+          type: string
+          nullable: true
+        countedCashCents:
+          type: string
+          nullable: true
+        differenceCents:
+          type: string
+          nullable: true
+        exceptionalCloseReason:
+          type: string
+          nullable: true
+    ReportSaleDetail:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          saleId,
+          saleNumber,
+          orderId,
+          folio,
+          soldAtUtc,
+          soldAtLocal,
+          method,
+          source,
+          orderStatus,
+          cashierName,
+          customerName,
+          totalCents,
+          unitsSold,
+          ticketItems,
+        ]
+      properties:
+        saleId:
+          $ref: '#/components/schemas/ReportIdString'
+        saleNumber:
+          type: string
+        orderId:
+          $ref: '#/components/schemas/ReportIdString'
+        folio:
+          type: string
+        soldAtUtc:
+          $ref: '#/components/schemas/ReportInstant'
+        soldAtLocal:
+          type: string
+        method:
+          type: string
+          enum: [CASH, STRIPE]
+        source:
+          type: string
+          enum: [MOBILE, CASHIER]
+        orderStatus:
+          type: string
+        cashierName:
+          type: string
+        customerName:
+          type: string
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        ticketItems:
+          type: string
+    ReportProduct:
+      type: object
+      additionalProperties: false
+      required: [productId, name, categoryName, unitsSold, totalCents]
+      properties:
+        productId:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        categoryName:
+          type: string
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportTopProduct:
+      type: object
+      additionalProperties: false
+      required: [productId, name, categoryName, unitsSold, totalCents, sharePercent]
+      properties:
+        productId:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        categoryName:
+          type: string
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        sharePercent:
+          $ref: '#/components/schemas/ReportShareString'
+    ReportNoMovementProduct:
+      type: object
+      additionalProperties: false
+      required: [productId, name, categoryName, isAvailable, basePriceCents]
+      properties:
+        productId:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        categoryName:
+          type: string
+        isAvailable:
+          type: boolean
+        basePriceCents:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportCategoryRow:
+      type: object
+      additionalProperties: false
+      required: [categoryId, name, isActive, unitsSold, totalCents, ticketCount]
+      properties:
+        categoryId:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        isActive:
+          type: boolean
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportCategoryShare:
+      type: object
+      additionalProperties: false
+      required: [categoryId, name, isActive, unitsSold, totalCents, ticketCount, sharePercent]
+      properties:
+        categoryId:
+          $ref: '#/components/schemas/ReportIdString'
+        name:
+          type: string
+        isActive:
+          type: boolean
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+        sharePercent:
+          $ref: '#/components/schemas/ReportShareString'
+    ReportCashierRow:
+      type: object
+      additionalProperties: false
+      required: [cashierId, cashierName, ticketCount, totalCents, cashCents, stripeCents]
+      properties:
+        cashierId:
+          $ref: '#/components/schemas/ReportIdString'
+        cashierName:
+          type: string
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        cashCents:
+          $ref: '#/components/schemas/ReportCountString'
+        stripeCents:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportCashierShare:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          cashierId,
+          cashierName,
+          ticketCount,
+          totalCents,
+          cashCents,
+          stripeCents,
+          averageTicketCents,
+          sharePercent,
+        ]
+      properties:
+        cashierId:
+          $ref: '#/components/schemas/ReportIdString'
+        cashierName:
+          type: string
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        cashCents:
+          $ref: '#/components/schemas/ReportCountString'
+        stripeCents:
+          $ref: '#/components/schemas/ReportCountString'
+        averageTicketCents:
+          $ref: '#/components/schemas/ReportCountString'
+        sharePercent:
+          $ref: '#/components/schemas/ReportShareString'
+    ReportSeriesBucket:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          start,
+          end,
+          localStart,
+          partial,
+          totalCents,
+          ticketCount,
+          unitsSold,
+          previousTotalCents,
+          previousTicketCount,
+          previousUnitsSold,
+        ]
+      properties:
+        start:
+          $ref: '#/components/schemas/ReportInstant'
+        end:
+          $ref: '#/components/schemas/ReportInstant'
+        localStart:
+          type: string
+        partial:
+          type: boolean
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        previousTotalCents:
+          type: string
+          nullable: true
+        previousTicketCount:
+          type: string
+          nullable: true
+        previousUnitsSold:
+          type: string
+          nullable: true
+    ReportHourlyPoint:
+      type: object
+      additionalProperties: false
+      required: [hour, label, totalCents, ticketCount, unitsSold]
+      properties:
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        label:
+          type: string
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportWeekdayPoint:
+      type: object
+      additionalProperties: false
+      required: [weekday, label, totalCents, ticketCount]
+      properties:
+        weekday:
+          type: integer
+          minimum: 0
+          maximum: 6
+        label:
+          type: string
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        ticketCount:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportExecutiveData:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          generatedAt,
+          currency,
+          period,
+          filters,
+          kpis,
+          paymentMix,
+          sourceMix,
+          series,
+          hourlyDistribution,
+          weekdayDistribution,
+          topProducts,
+          noMovementProducts,
+          categoryParticipation,
+          cashierPerformance,
+          cashSessions,
+          recentSales,
+        ]
+      properties:
+        generatedAt:
+          $ref: '#/components/schemas/ReportInstant'
+        currency:
+          type: string
+          enum: [MXN]
+        period:
+          type: object
+          additionalProperties: false
+          required: [from, to, previousFrom, previousTo, timeZone]
+          properties:
+            from:
+              $ref: '#/components/schemas/ReportInstant'
+            to:
+              $ref: '#/components/schemas/ReportInstant'
+            previousFrom:
+              $ref: '#/components/schemas/ReportInstant'
+            previousTo:
+              $ref: '#/components/schemas/ReportInstant'
+            timeZone:
+              type: string
+              enum: [America/Tijuana]
+        filters:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              method,
+              source,
+              categoryId,
+              categoryName,
+              productId,
+              productName,
+              cashierId,
+              cashierName,
+              granularity,
+              compare,
+            ]
+          properties:
+            method:
+              type: string
+              nullable: true
+              enum: [CASH, STRIPE]
+            source:
+              type: string
+              nullable: true
+              enum: [MOBILE, CASHIER]
+            categoryId:
+              type: string
+              nullable: true
+            categoryName:
+              type: string
+              nullable: true
+            productId:
+              type: string
+              nullable: true
+            productName:
+              type: string
+              nullable: true
+            cashierId:
+              type: string
+              nullable: true
+            cashierName:
+              type: string
+              nullable: true
+            granularity:
+              type: string
+              enum: [hour, day]
+            compare:
+              type: boolean
+        kpis:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              grossSalesCents,
+              refundsCents,
+              netSalesCents,
+              ticketCount,
+              averageTicketCents,
+              unitsSold,
+              avgPrepSeconds,
+              expiredOrdersCount,
+              totalOrdersCount,
+              abandonedRatePercent,
+              comparison,
+            ]
+          properties:
+            grossSalesCents:
+              $ref: '#/components/schemas/ReportCountString'
+            refundsCents:
+              $ref: '#/components/schemas/ReportCountString'
+            netSalesCents:
+              $ref: '#/components/schemas/ReportCountString'
+            ticketCount:
+              $ref: '#/components/schemas/ReportCountString'
+            averageTicketCents:
+              $ref: '#/components/schemas/ReportCountString'
+            unitsSold:
+              $ref: '#/components/schemas/ReportCountString'
+            avgPrepSeconds:
+              type: integer
+              nullable: true
+            expiredOrdersCount:
+              $ref: '#/components/schemas/ReportCountString'
+            totalOrdersCount:
+              $ref: '#/components/schemas/ReportCountString'
+            abandonedRatePercent:
+              $ref: '#/components/schemas/ReportShareString'
+            comparison:
+              type: object
+              additionalProperties: false
+              required: [grossSalesCents, netSalesCents, ticketCount, averageTicketCents, unitsSold]
+              properties:
+                grossSalesCents:
+                  $ref: '#/components/schemas/ReportComparisonMetric'
+                netSalesCents:
+                  $ref: '#/components/schemas/ReportComparisonMetric'
+                ticketCount:
+                  $ref: '#/components/schemas/ReportComparisonMetric'
+                averageTicketCents:
+                  $ref: '#/components/schemas/ReportComparisonMetric'
+                unitsSold:
+                  $ref: '#/components/schemas/ReportComparisonMetric'
+        paymentMix:
+          type: object
+          additionalProperties: false
+          required:
+            [cashCents, cashCount, cashSharePercent, stripeCents, stripeCount, stripeSharePercent]
+          properties:
+            cashCents:
+              $ref: '#/components/schemas/ReportCountString'
+            cashCount:
+              $ref: '#/components/schemas/ReportCountString'
+            cashSharePercent:
+              $ref: '#/components/schemas/ReportShareString'
+            stripeCents:
+              $ref: '#/components/schemas/ReportCountString'
+            stripeCount:
+              $ref: '#/components/schemas/ReportCountString'
+            stripeSharePercent:
+              $ref: '#/components/schemas/ReportShareString'
+        sourceMix:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              mobileCents,
+              mobileCount,
+              mobileSharePercent,
+              cashierCents,
+              cashierCount,
+              cashierSharePercent,
+            ]
+          properties:
+            mobileCents:
+              $ref: '#/components/schemas/ReportCountString'
+            mobileCount:
+              $ref: '#/components/schemas/ReportCountString'
+            mobileSharePercent:
+              $ref: '#/components/schemas/ReportShareString'
+            cashierCents:
+              $ref: '#/components/schemas/ReportCountString'
+            cashierCount:
+              $ref: '#/components/schemas/ReportCountString'
+            cashierSharePercent:
+              $ref: '#/components/schemas/ReportShareString'
+        series:
+          type: object
+          additionalProperties: false
+          required: [granularity, buckets]
+          properties:
+            granularity:
+              type: string
+              enum: [hour, day]
+            buckets:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportSeriesBucket'
+        hourlyDistribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportHourlyPoint'
+        weekdayDistribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportWeekdayPoint'
+        topProducts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportTopProduct'
+        noMovementProducts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportNoMovementProduct'
+        categoryParticipation:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCategoryShare'
+        cashierPerformance:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCashierShare'
+        cashSessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCashSession'
+        recentSales:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSaleDetail'
+    ReportOverviewResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ReportExecutiveData'
+    ReportCustomerRankingRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          customerId,
+          customerNumber,
+          customerName,
+          customerType,
+          ordersCount,
+          unitsSold,
+          totalCents,
+          lastOrderAt,
+          preferredMethod,
+        ]
+      properties:
+        customerId:
+          type: string
+          nullable: true
+        customerNumber:
+          type: string
+          nullable: true
+        customerName:
+          type: string
+        customerType:
+          type: string
+          enum: [registered, guest]
+        ordersCount:
+          $ref: '#/components/schemas/ReportCountString'
+        unitsSold:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        lastOrderAt:
+          $ref: '#/components/schemas/ReportInstant'
+        preferredMethod:
+          type: string
+    ReportDailyActivityRow:
+      type: object
+      additionalProperties: false
+      required: [day, newRegistrations, activeCustomers, totalCents]
+      properties:
+        day:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        newRegistrations:
+          $ref: '#/components/schemas/ReportCountString'
+        activeCustomers:
+          $ref: '#/components/schemas/ReportCountString'
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+    ReportCustomersResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [period, generatedAt, filters, summary, ranking, dailyActivity]
+          properties:
+            period:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from:
+                  $ref: '#/components/schemas/ReportInstant'
+                to:
+                  $ref: '#/components/schemas/ReportInstant'
+            generatedAt:
+              $ref: '#/components/schemas/ReportInstant'
+            filters:
+              type: object
+              additionalProperties: false
+              required: [customerType, source, method, search]
+              properties:
+                customerType:
+                  type: string
+                  nullable: true
+                  enum: [registered, guest]
+                source:
+                  type: string
+                  nullable: true
+                  enum: [MOBILE, CASHIER]
+                method:
+                  type: string
+                  nullable: true
+                  enum: [CASH, STRIPE]
+                search:
+                  type: string
+                  nullable: true
+            summary:
+              type: object
+              additionalProperties: false
+              required:
+                [
+                  totalRegisteredCustomers,
+                  newCustomersInPeriod,
+                  activeCustomersInPeriod,
+                  repeatCustomersInPeriod,
+                  registeredOrdersCount,
+                  registeredTotalCents,
+                  guestOrdersCount,
+                  guestTotalCents,
+                  averageCustomerSpendCents,
+                  repeatRatePercent,
+                ]
+              properties:
+                totalRegisteredCustomers:
+                  $ref: '#/components/schemas/ReportCountString'
+                newCustomersInPeriod:
+                  $ref: '#/components/schemas/ReportCountString'
+                activeCustomersInPeriod:
+                  $ref: '#/components/schemas/ReportCountString'
+                repeatCustomersInPeriod:
+                  $ref: '#/components/schemas/ReportCountString'
+                registeredOrdersCount:
+                  $ref: '#/components/schemas/ReportCountString'
+                registeredTotalCents:
+                  $ref: '#/components/schemas/ReportCountString'
+                guestOrdersCount:
+                  $ref: '#/components/schemas/ReportCountString'
+                guestTotalCents:
+                  $ref: '#/components/schemas/ReportCountString'
+                averageCustomerSpendCents:
+                  $ref: '#/components/schemas/ReportCountString'
+                repeatRatePercent:
+                  $ref: '#/components/schemas/ReportShareString'
+            ranking:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportCustomerRankingRow'
+            dailyActivity:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportDailyActivityRow'
+    ReportOrderRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          orderId,
+          folio,
+          createdAtLocal,
+          status,
+          source,
+          paymentMethod,
+          customerName,
+          totalCents,
+          prepSeconds,
+        ]
+      properties:
+        orderId:
+          $ref: '#/components/schemas/ReportIdString'
+        folio:
+          type: string
+        createdAtLocal:
+          type: string
+        status:
+          type: string
+          enum: [PENDIENTE_PAGO, EN_PREPARACION, LISTO, EXPIRADA]
+        source:
+          type: string
+          enum: [MOBILE, CASHIER]
+        paymentMethod:
+          type: string
+          enum: [CASH, STRIPE]
+        customerName:
+          type: string
+        totalCents:
+          $ref: '#/components/schemas/ReportCountString'
+        prepSeconds:
+          type: string
+          nullable: true
+    ReportOrdersResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [period, generatedAt, filters, summary, rows]
+          properties:
+            period:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from:
+                  $ref: '#/components/schemas/ReportInstant'
+                to:
+                  $ref: '#/components/schemas/ReportInstant'
+            generatedAt:
+              $ref: '#/components/schemas/ReportInstant'
+            filters:
+              type: object
+              additionalProperties: false
+              required: [status, source, method]
+              properties:
+                status:
+                  type: string
+                  nullable: true
+                  enum: [PENDIENTE_PAGO, EN_PREPARACION, LISTO, EXPIRADA]
+                source:
+                  type: string
+                  nullable: true
+                  enum: [MOBILE, CASHIER]
+                method:
+                  type: string
+                  nullable: true
+                  enum: [CASH, STRIPE]
+            summary:
+              type: object
+              additionalProperties: false
+              required:
+                [
+                  totalOrders,
+                  readyCount,
+                  prepCount,
+                  pendingCount,
+                  expiredCount,
+                  totalCents,
+                  avgPrepSeconds,
+                ]
+              properties:
+                totalOrders:
+                  type: integer
+                  minimum: 0
+                readyCount:
+                  type: integer
+                  minimum: 0
+                prepCount:
+                  type: integer
+                  minimum: 0
+                pendingCount:
+                  type: integer
+                  minimum: 0
+                expiredCount:
+                  type: integer
+                  minimum: 0
+                totalCents:
+                  $ref: '#/components/schemas/ReportCountString'
+                avgPrepSeconds:
+                  type: integer
+                  nullable: true
+            rows:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReportOrderRow'
     DashboardSeriesInputInstant:
       type: string
       format: date-time
