@@ -414,7 +414,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   de Reportes/Cocina y se corrigió la codificación UTF-8 del CSS de cocina.
 
 ### T20 — Validación final RF/RNF y cierre documental
-- [ ] T20 completada
+- [x] T20 completada
 - **Objetivo:** Comprobar la matriz completa, criterios de aceptación y estado de la
   entrega.
 - **RF/RNF:** todos
@@ -428,6 +428,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Actualizar estado solo con evidencia; registrar pendientes reales.
 - **Hecho cuando:** cada requisito tiene evidencia o un bloqueo explícito y no quedan
   fallos bloqueantes sin resolver.
+- **Evidencia final 2026-12-09:** backend: `format:check`, `db:validate`, `typecheck`,
+  `lint`, `api:validate`, `test` 219/219, `build` e integración 230/230. Frontend:
+  `typecheck`, `lint`, 947/947 pruebas y `build`. Sin fallos bloqueantes. La migración
+  queda pendiente de aplicar a la base de desarrollo; se aplicará al levantar servicios.
 
 ## Matriz de cobertura
 
