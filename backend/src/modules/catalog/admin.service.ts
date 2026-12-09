@@ -167,6 +167,23 @@ export class AdminService {
       };
     });
   }
+  deletePreparationArea(actor: Principal, id: bigint) {
+    return this.write(actor, 'PREPARATION_AREA_DELETED', async (tx) => {
+      const area = await this.preparationArea(tx, id);
+      if (area.isActive) {
+        const enabled = await tx.preparationArea.count({ where: { isActive: true } });
+        if (enabled <= 1) throw conflict('Debe existir al menos un área habilitada');
+      }
+      const categories = await tx.category.count({ where: { preparationAreaId: id } });
+      if (categories > 0) throw conflict('El área conserva categorías asignadas');
+      const pending = await tx.orderPreparationPart.count({
+        where: { areaId: id, status: 'PENDING' },
+      });
+      if (pending > 0) throw conflict('El área tiene preparaciones pendientes');
+      await tx.preparationArea.delete({ where: { id } });
+      return { id: area.id.toString(), name: area.name };
+    });
+  }
   createCategory(actor: Principal, data: z.infer<typeof input.categoryCreate>) {
     return this.write(actor, 'CATEGORY_CREATED', (tx) =>
       tx.category.create({ data, select: categorySelect }),

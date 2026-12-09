@@ -69,6 +69,10 @@ export function adminRoutes(auth: AuthService, service: AdminService, images?: I
       ),
     ),
   );
+  router.delete(
+    '/preparation-areas/:id',
+    mutation((r, a) => service.deletePreparationArea(a, schema.dbId.parse(r.params.id))),
+  );
   router.post(
     '/categories',
     mutation((r, a) => service.createCategory(a, schema.categoryCreate.parse(r.body)), true),

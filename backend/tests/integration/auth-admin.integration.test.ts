@@ -552,6 +552,62 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
       isActive: true,
     });
   });
+  it('elimina áreas solo sin categorías ni pendientes y conserva el snapshot', async () => {
+    const owner = await login();
+    const created = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Borrar T5',
+    });
+    const areaId = BigInt(created.body.data.id);
+    const category = await db.category.create({
+      data: { name: 'Categoría T5', preparationAreaId: areaId },
+    });
+    expect(
+      (await mutate('delete', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar)).status,
+    ).toBe(409);
+    await db.category.update({
+      where: { id: category.id },
+      data: { preparationAreaId: null },
+    });
+
+    const order = await db.order.create({
+      data: {
+        folio: `T5-${Date.now()}`,
+        source: 'CASHIER',
+        paymentMethod: 'STRIPE',
+        totalCents: 100n,
+        paymentExpiresAt: new Date(Date.now() + 600000),
+        createdByEmployeeId: adminId,
+      },
+    });
+    const part = await db.orderPreparationPart.create({
+      data: { orderId: order.id, areaId, areaNameSnapshot: 'Borrar T5' },
+    });
+    await db.orderPreparationPart.update({
+      where: { id: part.id },
+      data: { status: 'READY', readyAt: new Date(), readyByEmployeeId: adminId },
+    });
+    expect(
+      (await mutate('delete', `/api/v1/admin/preparation-areas/${areaId}`, owner.jar)).status,
+    ).toBe(200);
+    const stored = await db.orderPreparationPart.findUniqueOrThrow({ where: { id: part.id } });
+    expect(stored.areaId).toBeNull();
+    expect(stored.areaNameSnapshot).toBe('Borrar T5');
+
+    const pendingArea = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Pendiente T5',
+    });
+    const pendingId = BigInt(pendingArea.body.data.id);
+    const pendingPart = await db.orderPreparationPart.create({
+      data: { orderId: order.id, areaId: pendingId, areaNameSnapshot: 'Pendiente T5' },
+    });
+    expect(
+      (await mutate('delete', `/api/v1/admin/preparation-areas/${pendingId}`, owner.jar)).status,
+    ).toBe(409);
+    await db.orderPreparationPart.delete({ where: { id: pendingPart.id } });
+    expect(
+      (await mutate('delete', `/api/v1/admin/preparation-areas/${pendingId}`, owner.jar)).status,
+    ).toBe(200);
+  });
   it('admin CRUD y cajero solo disponibilidad', async () => {
     const owner = await login(),
       cashier = await login('cashier.test'),

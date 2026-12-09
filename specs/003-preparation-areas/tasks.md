@@ -107,7 +107,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   integración. `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T5 — Eliminación permanente de áreas
-- [ ] T5 completada
+- [x] T5 completada
 - **Objetivo:** Eliminar solo áreas sin categorías ni partes pendientes y conservar
   snapshots de partes completadas.
 - **RF/RNF:** RF-6, RF-20, RN-16, CL-12, T-03, T-21
@@ -123,6 +123,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Regresión de última área habilitada y auditoría.
 - **Hecho cuando:** las restricciones devuelven 409 sin cambios y el borrado válido
   conserva el histórico visible esperado.
+- **Evidencia 2026-12-09:** integración real: 409 por categoría asignada y por parte
+  pendiente; borrado válido conserva `areaNameSnapshot` y deja `areaId` nulo. 23/23
+  pruebas de auth/admin y 224/224 de integración. `typecheck`, `lint`, `format:check` y
+  `build` correctos.
 
 ### T6 — Asignación única de área desde categoría
 - [ ] T6 completada
