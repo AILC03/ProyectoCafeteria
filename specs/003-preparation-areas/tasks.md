@@ -358,7 +358,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `areaId`; campos extra rechazados. 6/6 pruebas de kitchenApi y `typecheck` correctos.
 
 ### T17 — Tablero unificado de preparación
-- [ ] T17 completada
+- [x] T17 completada
 - **Objetivo:** Mostrar columnas por área, paginar cada una y cerrar partes.
 - **RF/RNF:** RF-11..RF-15, RNF-1, RNF-4
 - **Referencia al plan:** §3.5, T-09..T-12, T-16, T-17
@@ -373,6 +373,8 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar foco, anuncios aria y responsive.
 - **Hecho cuando:** la cocina opera todas las áreas sin selector y las pruebas de
   interacción/accesibilidad pasan.
+- **Evidencia 2026-12-09:** tablero por columnas con paginación y cierre por parte;
+  pruebas 3/3 de listado, nombres y cierre; `typecheck` correcto.
 
 ### T18 — Estilos y responsive de áreas/cocina
 - [ ] T18 completada

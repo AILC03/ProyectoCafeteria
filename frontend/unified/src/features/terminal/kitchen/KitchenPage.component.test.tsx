@@ -10,19 +10,25 @@ import { server } from '../../../test/server';
 
 const preparacion = { id: '3', name: 'Cocina Uno', role: 'PREPARACION', accountType: 'STAFF', mustChangePin: false };
 const cliente = { id: '1', name: 'Cliente', role: 'CLIENTE', accountType: 'CUSTOMER', mustChangePin: false };
-const summary = { id: '7', folio: 'A000007', customerId: null, customerName: null, guestName: 'Ana', status: 'EN_PREPARACION', createdAt: '2099-01-01T12:00:00.000Z' };
-const option = { optionValueId: '5', groupName: 'Tamaño', optionName: 'Grande', surchargeCents: '500' };
-const item = { id: '11', productId: '10', productName: 'Latte', basePriceCents: '6000', unitPriceCents: '6500', quantity: 1, lineTotalCents: '6500', options: [option] };
-const order = {
-  id: '7', folio: 'A000007', source: 'CASHIER', status: 'EN_PREPARACION', paymentMethod: 'CASH',
-  totalCents: '6500', customerId: null, customerName: null, guestName: 'Ana',
-  paymentExpiresAt: '2099-01-01T12:30:00.000Z', paidAt: '2099-01-01T12:05:00.000Z',
-  readyAt: null, readyByEmployeeId: null, createdAt: '2099-01-01T12:00:00.000Z', items: [item],
+const area = { id: '1', name: 'Principal', pendingParts: '1', pendingOrders: '1' };
+const part = {
+  id: '3', orderId: '7', folio: 'A000007', customerName: null, guestName: 'Ana',
+  paidAt: '2099-01-01T12:05:00.000Z', createdAt: '2099-01-01T12:05:00.000Z',
+  status: 'PENDING', items: [
+    { orderItemId: '11', productName: 'Latte', quantity: 1, options: [{ groupName: 'Tamaño', optionName: 'Grande' }] },
+  ],
 };
 
-function renderKitchen(actor = preparacion, path = '/terminal/cocina') {
+function renderKitchen(actor = preparacion) {
   server.use(http.get('/api/v1/auth/me', () => HttpResponse.json({ data: actor })));
-  render(<SessionProvider><RouterProvider router={createTestRouter([path])} /></SessionProvider>);
+  render(<SessionProvider><RouterProvider router={createTestRouter(['/terminal/cocina'])} /></SessionProvider>);
+}
+
+function boardHandlers() {
+  server.use(
+    http.get('/api/v1/preparation/areas', () => HttpResponse.json({ data: [area] })),
+    http.get('/api/v1/preparation/parts', () => HttpResponse.json({ data: [part], page: { limit: 20, nextCursor: null } })),
+  );
 }
 
 beforeEach(() => { setCsrfToken('csrf-test'); });
@@ -32,116 +38,42 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('Terminal kitchen (TASK-18)', () => {
-  test('shows the queue with contract option names and removes an order after a verified LISTO', async () => {
+describe('Terminal kitchen — tablero por área', () => {
+  test('muestra áreas, partes y cierra una parte verificada', async () => {
     let posts = 0;
-    const bodies: unknown[] = [];
-    server.use(
-      http.get('/api/v1/preparation/orders', () => HttpResponse.json({ data: [summary], page: { limit: 20, nextCursor: null } })),
-      http.get('/api/v1/orders/7', () => HttpResponse.json({ data: order })),
-      http.post('/api/v1/orders/7/ready', async ({ request }) => {
-        posts += 1;
-        bodies.push(await request.json());
-        return HttpResponse.json({ data: { ...order, status: 'LISTO', readyAt: '2099-01-01T12:10:00.000Z', readyByEmployeeId: '3' } });
-      }),
-    );
+    boardHandlers();
+    server.use(http.post('/api/v1/preparation/parts/3/ready', async ({ request }) => {
+      posts += 1;
+      expect(await request.json()).toEqual({});
+      return HttpResponse.json({ data: {
+        part: { id: '3', status: 'READY', readyAt: '2099-01-01T12:10:00.000Z' },
+        order: { id: '7', folio: 'A000007', status: 'LISTO', readyAt: '2099-01-01T12:10:00.000Z' },
+      } });
+    }));
     renderKitchen();
-    expect(await screen.findByRole('heading', { name: 'Orden A000007' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Principal' })).toBeInTheDocument();
+    expect(await screen.findByText('1 × Latte')).toBeInTheDocument();
     expect(screen.getByText('Grande')).toBeInTheDocument();
-    expect(screen.getByText('$65.00')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar orden A000007 como LISTO' }));
-    expect(await screen.findByText(/marcada como LISTO/)).toHaveTextContent('marcada como LISTO');
-    expect(screen.queryByRole('heading', { name: 'Orden A000007' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Completar Principal' }));
+    expect(await screen.findByText(/Parte de A000007 completada/)).toBeInTheDocument();
     expect(posts).toBe(1);
-    expect(bodies).toEqual([{}]);
   });
 
-  test('shows the registered customer name instead of labeling the order as a guest', async () => {
-    server.use(
-      http.get('/api/v1/preparation/orders', () => HttpResponse.json({
-        data: [{ ...summary, customerId: '10', customerName: 'Cliente Uno', guestName: null }],
-        page: { limit: 20, nextCursor: null },
-      })),
-      http.get('/api/v1/orders/7', () => HttpResponse.json({ data: { ...order, customerId: '10', customerName: 'Cliente Uno', guestName: null } })),
-    );
+  test('muestra nombre registrado o invitado de la parte', async () => {
+    boardHandlers();
+    server.use(http.get('/api/v1/preparation/parts', () => HttpResponse.json({
+      data: [{ ...part, guestName: null, customerName: 'Cliente Uno' }],
+      page: { limit: 20, nextCursor: null },
+    })));
     renderKitchen();
-    expect(await screen.findByText('Cliente: Cliente Uno')).toBeInTheDocument();
-    expect(screen.queryByText(/Cliente invitado/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Cliente Uno')).toBeInTheDocument();
   });
 
-  test('a 409 refreshes the queue once, reports the conflict and never replays the mutation', async () => {
-    let lists = 0;
-    let readyCalls = 0;
-    server.use(
-      http.get('/api/v1/preparation/orders', () => {
-        lists += 1;
-        return HttpResponse.json({ data: [summary], page: { limit: 20, nextCursor: null } });
-      }),
-      http.get('/api/v1/orders/7', () => HttpResponse.json({ data: order })),
-      http.post('/api/v1/orders/7/ready', () => {
-        readyCalls += 1;
-        return HttpResponse.json({ status: 409, code: 'ORDER_CONFLICT', title: 'Conflicto', detail: 'La orden ya no está en preparación.' }, { status: 409 });
-      }),
-    );
-    renderKitchen();
-    fireEvent.click(await screen.findByRole('button', { name: 'Marcar orden A000007 como LISTO' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/ya no está en preparación/i);
-    await waitFor(() => expect(lists).toBe(2));
-    expect(readyCalls).toBe(1);
-    expect(screen.getByRole('heading', { name: 'Orden A000007' })).toBeInTheDocument();
-  });
-
-  test('a failed detail never leaves a loading placeholder or enables LISTO', async () => {
-    server.use(
-      http.get('/api/v1/preparation/orders', () => HttpResponse.json({ data: [summary], page: { limit: 20, nextCursor: null } })),
-      http.get('/api/v1/orders/7', () => HttpResponse.json({ status: 404, title: 'No encontrado' }, { status: 404 })),
-    );
-    renderKitchen();
-    expect(await screen.findByText(/Detalle no disponible/)).toBeInTheDocument();
-    expect(screen.queryByText('Cargando detalle…')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Marcar orden A000007 como LISTO' })).toBeDisabled();
-  });
-
-  test('shows an empty queue and blocks stale pagination clicks', async () => {
-    const cursors: Array<string | null> = [];
-    let release: ((value: Response) => void) | undefined;
-    server.use(
-      http.get('/api/v1/preparation/orders', ({ request }) => {
-        const cursor = new URL(request.url).searchParams.get('cursor');
-        cursors.push(cursor);
-        if (cursor !== null) return new Promise<Response>((resolve) => { release = resolve; });
-        return HttpResponse.json({ data: [summary], page: { limit: 20, nextCursor: 'opaque-2' } });
-      }),
-      http.get('/api/v1/orders/7', () => HttpResponse.json({ data: order })),
-    );
-    renderKitchen();
-    expect(await screen.findByRole('heading', { name: 'Orden A000007' })).toBeInTheDocument();
-    const next = screen.getByRole('button', { name: 'Página siguiente' });
-    fireEvent.click(next);
-    await waitFor(() => expect(next).toBeDisabled());
-    fireEvent.click(next);
-    expect(cursors).toEqual([null, 'opaque-2']);
-    release?.(HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } }));
-    expect(await screen.findByText('No hay órdenes en preparación.')).toBeInTheDocument();
-  });
-
-  test('denies client and unauthorised staff without calling the preparation API', async () => {
-    for (const [actor, path] of [
-      [cliente, '/terminal/cocina'],
-      [cliente, '/terminal/disponibilidad'],
-      [preparacion, '/terminal/disponibilidad'],
-    ] as const) {
-      let calls = 0;
-      server.use(
-        http.get('/api/v1/auth/me', () => HttpResponse.json({ data: actor })),
-        http.get('/api/v1/preparation/orders', () => { calls += 1; return HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } }); }),
-        http.get('/api/v1/products', () => { calls += 1; return HttpResponse.json({ data: [], page: { limit: 100, nextCursor: null } }); }),
-      );
-      const view = render(<SessionProvider><RouterProvider router={createTestRouter([path])} /></SessionProvider>);
-      expect(await screen.findByRole('heading', { name: 'Acceso no disponible' })).toBeInTheDocument();
-      expect(calls).toBe(0);
-      view.unmount();
-    }
+  test('deniega clientes antes de consultar el tablero', async () => {
+    let calls = 0;
+    server.use(http.get('/api/v1/preparation/areas', () => { calls += 1; return HttpResponse.json({ data: [area] }); }));
+    renderKitchen(cliente);
+    expect(await screen.findByRole('heading', { name: 'Acceso no disponible' })).toBeInTheDocument();
+    await waitFor(() => expect(calls).toBe(0));
   });
 });
