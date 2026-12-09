@@ -114,7 +114,7 @@ describe('Inicio — resumen y gráficas ejecutivas', () => {
       screen.getByRole('link', { name: 'Ver analítica de ventas' }).getAttribute('href')!,
       'http://local',
     );
-    expect(ventas.pathname).toBe('/terminal/administracion/ventas');
+    expect(ventas.pathname).toBe('/terminal/reportes/ventas');
     expect(ventas.searchParams.get('vista')).toBe('analitica');
     expect(ventas.searchParams.get('from')).toBe('2026-11-24T08:00:00.000Z');
     expect(ventas.searchParams.get('to')).toBe('2026-11-25T08:00:00.000Z');

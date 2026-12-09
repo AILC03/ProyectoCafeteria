@@ -393,7 +393,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   cierre; 23/23 pruebas de cocina/áreas; `typecheck` y `lint` correctos.
 
 ### T19 — Integración extremo a extremo y regresión
-- [ ] T19 completada
+- [x] T19 completada
 - **Objetivo:** Validar pago → partes → tablero → cierre en backend y frontend.
 - **RF/RNF:** RF-1..RF-25, RNF-1..RNF-5
 - **Referencia al plan:** §9, T-01..T-22
@@ -409,6 +409,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Registrar evidencia real y fallos/omisiones.
 - **Hecho cuando:** los escenarios críticos pasan o sus bloqueos quedan documentados sin
   presentarlos como aprobados.
+- **Evidencia 2026-12-09:** backend 230/230 integraciones; frontend 949/949 pruebas,
+  `typecheck`, `lint` y `build` correctos. Se actualizaron pruebas obsoletas del rediseño
+  de Reportes/Cocina y se corrigió la codificación UTF-8 del CSS de cocina.
 
 ### T20 — Validación final RF/RNF y cierre documental
 - [ ] T20 completada

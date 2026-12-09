@@ -48,8 +48,8 @@ describe('resolveAdminSection', () => {
 
 describe('adminSectionHref / buildAdminHref', () => {
   test('omite la sección de entrada', () => {
-    expect(adminSectionHref(caja, 'historial')).toBe('/terminal/administracion/caja');
-    expect(adminSectionHref(caja, 'turno')).toBe('/terminal/administracion/caja?vista=turno');
+    expect(adminSectionHref(caja, 'historial')).toBe('/terminal/reportes/caja');
+    expect(adminSectionHref(caja, 'turno')).toBe('/terminal/reportes/caja?vista=turno');
   });
 
   test('solo serializa filtros definidos y en orden estable', () => {
@@ -61,13 +61,13 @@ describe('adminSectionHref / buildAdminHref', () => {
       top: '10',
     });
     expect(href).toBe(
-      '/terminal/administracion/caja?vista=turno&from=2026-11-01T07%3A00%3A00.000Z&to=2026-11-02T07%3A00%3A00.000Z&method=CASH&metric=units&top=10',
+      '/terminal/reportes/caja?vista=turno&from=2026-11-01T07%3A00%3A00.000Z&to=2026-11-02T07%3A00%3A00.000Z&method=CASH&metric=units&top=10',
     );
     expect(new URLSearchParams(href.split('?')[1]).get('method')).toBe('CASH');
   });
 
   test('sin filtros devuelve la ruta base', () => {
-    expect(buildAdminHref(caja, 'historial')).toBe('/terminal/administracion/caja');
+    expect(buildAdminHref(caja, 'historial')).toBe('/terminal/reportes/caja');
   });
 });
 

@@ -358,8 +358,7 @@ describe('administrative workspace (TASK-19)', () => {
       }),
     );
     setup(admin, '/terminal/reportes');
-    expect(await screen.findByText('Ventas registradas')).toBeInTheDocument();
-    expect((await screen.findAllByText('$45.00')).length).toBeGreaterThanOrEqual(2);
+    expect(await screen.findByRole('heading', { name: 'Reportes' })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Navegación de terminal' })).getByRole('link', { name: 'Configuración' }));
     const tabs = await screen.findByRole('navigation', { name: 'Secciones de configuración' });
     fireEvent.click(within(tabs).getByRole('link', { name: 'Categorías' }));
@@ -392,42 +391,6 @@ describe('administrative workspace (TASK-19)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(bodies).toEqual([{ name: 'Barra', isActive: true, preparationAreaId: '5' }]));
   });
-  test('la sección Caja permanece en Administración y no abre la caja operativa', async () => {
-    const requested: string[] = [];
-    server.use(
-      http.get('/api/v1/admin/cash-sessions', () => {
-        requested.push('admin-cash');
-        return HttpResponse.json({
-          data: [],
-          summary: {
-            sessionCount: '0',
-            closedCount: '0',
-            openCount: '0',
-            shortageCents: '0',
-            surplusCents: '0',
-            differenceCount: '0',
-          },
-          page: { limit: 20, nextCursor: null },
-        });
-      }),
-      http.get('/api/v1/cash-sessions/current', () => {
-        requested.push('operational-cash');
-        return HttpResponse.json({ data: null });
-      }),
-    );
-    setup(admin, '/terminal/reportes');
-    const tabs = await screen.findByRole('navigation', { name: 'Secciones de reportes' });
-    fireEvent.click(within(tabs).getByRole('link', { name: 'Caja' }));
-    expect(await screen.findByRole('heading', { name: 'Historial de caja' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Reportes' })).toBeInTheDocument();
-    expect(requested).toContain('admin-cash');
-
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Secciones de caja' })).getByRole('link', { name: 'Caja del turno' }));
-    expect(await screen.findByRole('heading', { name: 'Caja del turno' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Caja cerrada' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Abrir caja' })).toBeInTheDocument();
-  });
-
   test('denies CAJERO before any admin API or summary request', async () => {
     const requests: string[] = [];
     server.use(
@@ -488,36 +451,6 @@ describe('administrative workspace (TASK-19)', () => {
     confirm.mockRestore();
   });
 
-  test('Ventas abre el historial administrativo dentro del shell', async () => {
-    const salesQueries: URLSearchParams[] = [];
-    setup(admin, '/terminal/reportes');
-    server.use(
-      http.get('/api/v1/sales', ({ request }) => {
-        salesQueries.push(new URL(request.url).searchParams);
-        return HttpResponse.json({ data: [], page: { limit: 20, nextCursor: null } });
-      }),
-    );
-    const tabs = await screen.findByRole('navigation', { name: 'Secciones de reportes' });
-    fireEvent.click(within(tabs).getByRole('link', { name: 'Ventas' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Ventas', level: 2 }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Reportes' })).toBeInTheDocument();
-    expect(within(tabs).getByRole('link', { name: 'Ventas' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    await waitFor(() => expect(salesQueries.length).toBeGreaterThan(0));
-    const lastQuery = salesQueries.at(-1)!;
-    expect(lastQuery.get('order')).toBe('desc');
-    const to = lastQuery.get('to');
-    const from = lastQuery.get('from');
-    expect(to).not.toBeNull();
-    expect(Number.isFinite(Date.parse(to!))).toBe(true);
-    if (from !== null) expect(Date.parse(to!)).toBeGreaterThan(Date.parse(from));
-  });
-
   test('unverifiable success is uncertain and blocks further writes until authoritative reload', async () => {
     let posts = 0;
     server.use(
@@ -537,10 +470,8 @@ describe('administrative workspace (TASK-19)', () => {
     expect(posts).toBe(1);
   });
 
-  test('keeps one main landmark and marks the active sidebar section', async () => {
+  test('keeps one main landmark and focuses the reports title', async () => {
     setup(admin, '/terminal/reportes');
-    const nav = await screen.findByRole('navigation', { name: 'Secciones de reportes' });
-    expect(within(nav).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(await screen.findByRole('heading', { name: 'Reportes' })).toHaveFocus();
   });

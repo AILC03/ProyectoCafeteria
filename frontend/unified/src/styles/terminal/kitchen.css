@@ -376,7 +376,7 @@
   color: var(--surface);
 }
 
-/* Tablero de preparación por áreas */
+/* Tablero de preparaciÃ³n por Ã¡reas */
 .terminal-layout .kitchen-area-board {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));

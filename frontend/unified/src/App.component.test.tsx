@@ -38,7 +38,7 @@ describe('application routes', () => {
     ['/cliente/cuenta', 'Cuenta'],
     ['/terminal', 'Terminal'],
     ['/terminal/pos', 'Punto de venta'],
-    ['/terminal/cocina', 'Cola de cocina'],
+    ['/terminal/cocina', 'Tablero de preparación'],
     ['/terminal/disponibilidad', 'Disponibilidad'],
     ['/terminal/caja', 'Punto de venta'],
     ['/terminal/historial', 'Historial y ventas'],

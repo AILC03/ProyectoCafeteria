@@ -25,7 +25,7 @@ describe('staff access helpers', () => {
     expect(staffHomeLinks('CAJERO').map((link) => link.to)).toEqual(['/terminal/pos', '/terminal/cocina']);
     expect(staffHomeLinks('PREPARACION').map((link) => link.to)).toEqual(['/terminal/cocina']);
     expect(staffHomeLinks('ADMINISTRADOR').map((link) => link.to)).toEqual([
-      '/terminal/pos', '/terminal/cocina', '/terminal/administracion',
+      '/terminal/pos', '/terminal/cocina', '/terminal/administracion', '/terminal/reportes',
     ]);
     expect(staffHomeLinks('GERENTE')).toEqual([]);
     expect(staffHomeLinks('CLIENTE')).toEqual([]);

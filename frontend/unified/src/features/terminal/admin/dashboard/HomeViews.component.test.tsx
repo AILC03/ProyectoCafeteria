@@ -148,7 +148,7 @@ describe('Inicio — vistas gráficas', () => {
         .getAttribute('href')!,
       'http://local',
     );
-    expect(analitica.pathname).toBe('/terminal/administracion/ventas');
+    expect(analitica.pathname).toBe('/terminal/reportes/ventas');
     expect(analitica.searchParams.get('vista')).toBe('analitica');
     expect(analitica.searchParams.get('metric')).toBe('tickets');
     ventas.unmount();
