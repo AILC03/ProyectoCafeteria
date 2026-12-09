@@ -383,6 +383,53 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
     const user = await db.user.findUniqueOrThrow({ where: { username: 'change.test' } });
     expect(await verify(user.passwordHash!, 'ReplacementSecret42')).toBe(true);
   });
+  it('admin administra áreas de preparación y otros roles no acceden', async () => {
+    const owner = await login(),
+      cashier = await login('cashier.test'),
+      prep = await login('prep.test');
+    const initial = await request(app)
+      .get('/api/v1/admin/preparation-areas')
+      .set('Cookie', cookies(owner.jar));
+    expect(initial.status).toBe(200);
+    expect(initial.body.data.some((area: { name: string }) => area.name === 'Principal')).toBe(
+      true,
+    );
+
+    const created = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Barra API',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.data).toMatchObject({
+      name: 'Barra API',
+      isActive: true,
+      categoryCount: '0',
+    });
+    const id = created.body.data.id;
+
+    expect(
+      (await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, { name: ' barra api ' }))
+        .status,
+    ).toBe(409);
+    expect(
+      (await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, { name: '   ' })).status,
+    ).toBe(400);
+    const renamed = await mutate('patch', `/api/v1/admin/preparation-areas/${id}`, owner.jar, {
+      name: 'Barra principal',
+    });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.data).toMatchObject({ id, name: 'Barra principal' });
+    expect(
+      (
+        await mutate('post', '/api/v1/admin/preparation-areas', cashier.jar, {
+          name: 'Sin permiso',
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (await request(app).get('/api/v1/admin/preparation-areas').set('Cookie', cookies(prep.jar)))
+        .status,
+    ).toBe(403);
+  });
   it('admin CRUD y cajero solo disponibilidad', async () => {
     const owner = await login(),
       cashier = await login('cashier.test'),

@@ -54,6 +54,22 @@ export class AdminService {
       { timeout: 15000 },
     );
   }
+  private async preparationArea(tx: Tx, id: bigint) {
+    const row = await tx.preparationArea.findUnique({ where: { id } });
+    if (!row) throw notFound();
+    return row;
+  }
+  private async assertAreaName(tx: Tx, name: string, exceptId?: bigint) {
+    const rows = await tx.preparationArea.findMany({ select: { id: true, name: true } });
+    if (
+      rows.some(
+        (row) =>
+          row.id !== exceptId &&
+          row.name.toLocaleLowerCase('es-MX') === name.toLocaleLowerCase('es-MX'),
+      )
+    )
+      throw conflict('Ya existe un área de preparación con ese nombre');
+  }
   private async category(tx: Tx, id: bigint) {
     const row = await tx.category.findFirst({ where: { id, deletedAt: null } });
     if (!row) throw notFound();
@@ -76,6 +92,56 @@ export class AdminService {
   }
   availabilityCatalog() {
     return this.repository.availabilityCatalog();
+  }
+  listPreparationAreas() {
+    return this.repository.listPreparationAreas();
+  }
+  createPreparationArea(actor: Principal, data: z.infer<typeof input.preparationAreaCreate>) {
+    return this.write(actor, 'PREPARATION_AREA_CREATED', async (tx) => {
+      await this.assertAreaName(tx, data.name);
+      const area = await tx.preparationArea.create({ data });
+      return {
+        id: area.id.toString(),
+        name: area.name,
+        isActive: area.isActive,
+        categoryCount: '0',
+        categories: [],
+      };
+    });
+  }
+  updatePreparationArea(
+    actor: Principal,
+    id: bigint,
+    data: z.infer<typeof input.preparationAreaPatch>,
+  ) {
+    return this.write(actor, 'PREPARATION_AREA_UPDATED', async (tx) => {
+      await this.preparationArea(tx, id);
+      if (data.isActive !== undefined)
+        throw conflict('El estado del área se modifica desde su operación de habilitación');
+      if (data.name !== undefined) await this.assertAreaName(tx, data.name, id);
+      const area = await tx.preparationArea.update({
+        where: { id },
+        data: { ...(data.name !== undefined ? { name: data.name } : {}) },
+        include: {
+          categories: {
+            where: { deletedAt: null },
+            orderBy: { name: 'asc' },
+            select: { id: true, name: true, isActive: true },
+          },
+        },
+      });
+      return {
+        id: area.id.toString(),
+        name: area.name,
+        isActive: area.isActive,
+        categoryCount: String(area.categories.length),
+        categories: area.categories.map((category) => ({
+          id: category.id.toString(),
+          name: category.name,
+          isActive: category.isActive,
+        })),
+      };
+    });
   }
   createCategory(actor: Principal, data: z.infer<typeof input.categoryCreate>) {
     return this.write(actor, 'CATEGORY_CREATED', (tx) =>

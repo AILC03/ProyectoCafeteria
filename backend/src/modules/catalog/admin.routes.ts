@@ -33,6 +33,9 @@ export function adminRoutes(auth: AuthService, service: AdminService, images?: I
       ),
     );
   }
+  router.get('/preparation-areas', async (_request, response) =>
+    response.json(jsonValue({ data: await service.listPreparationAreas() })),
+  );
   const mutation =
     (
       fn: (
@@ -49,6 +52,23 @@ export function adminRoutes(auth: AuthService, service: AdminService, images?: I
       const result = await fn(request, principal(response));
       response.status(created ? 201 : 200).json(jsonValue({ data: result }));
     };
+  router.post(
+    '/preparation-areas',
+    mutation(
+      (r, a) => service.createPreparationArea(a, schema.preparationAreaCreate.parse(r.body)),
+      true,
+    ),
+  );
+  router.patch(
+    '/preparation-areas/:id',
+    mutation((r, a) =>
+      service.updatePreparationArea(
+        a,
+        schema.dbId.parse(r.params.id),
+        schema.preparationAreaPatch.parse(r.body),
+      ),
+    ),
+  );
   router.post(
     '/categories',
     mutation((r, a) => service.createCategory(a, schema.categoryCreate.parse(r.body)), true),

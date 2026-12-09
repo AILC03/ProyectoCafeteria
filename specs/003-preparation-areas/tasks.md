@@ -66,7 +66,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `typecheck`, `lint`, `format:check` y `build` ejecutados correctamente.
 
 ### T3 — CRUD base de áreas (listar, crear, renombrar)
-- [ ] T3 completada
+- [x] T3 completada
 - **Objetivo:** Exponer listado, alta y edición de nombre con auditoría.
 - **RF/RNF:** RF-1..RF-3, RF-18, RF-23, RNF-5
 - **Referencia al plan:** §3.4, §5.2, T-01, T-02
@@ -80,6 +80,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   2. Implementar repositorio/servicio/rutas con lock de catálogo y auditoría.
   3. Verificar 201/200, respuestas no-store y rechazo de roles no autorizados.
 - **Hecho cuando:** las pruebas de T3 pasan y cada escritura deja evidencia de auditoría.
+- **Evidencia 2026-12-09:** integración con PostgreSQL real: listado, alta, nombre
+  duplicado, nombre vacío, renombrado y 403 para CAJERO/PREPARACION; 21/21 pruebas de
+  la suite de auth/admin. `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T4 — Habilitar/deshabilitar áreas y categorías automáticas
 - [ ] T4 completada

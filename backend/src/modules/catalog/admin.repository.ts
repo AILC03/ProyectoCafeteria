@@ -36,6 +36,32 @@ function camel(row: Record<string, unknown>) {
 }
 export class AdminRepository {
   constructor(readonly db: PrismaClient) {}
+  async listPreparationAreas() {
+    const areas = await this.db.preparationArea.findMany({
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        isActive: true,
+        categories: {
+          where: { deletedAt: null },
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true, isActive: true },
+        },
+      },
+    });
+    return areas.map((area) => ({
+      id: area.id.toString(),
+      name: area.name,
+      isActive: area.isActive,
+      categoryCount: String(area.categories.length),
+      categories: area.categories.map((category) => ({
+        id: category.id.toString(),
+        name: category.name,
+        isActive: category.isActive,
+      })),
+    }));
+  }
   async list(
     resource: Resource,
     input: { limit: number; cursor?: string; includeDeleted: boolean; groupId?: string },
