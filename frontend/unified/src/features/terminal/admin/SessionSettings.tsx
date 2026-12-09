@@ -17,7 +17,7 @@ export function SessionSettings() {
 
   return (
     <section aria-labelledby="admin-settings-title" className="admin-settings">
-      <h2 id="admin-settings-title">Configuración de sesión</h2>
+      <h2 id="admin-settings-title">Info de sesión</h2>
       <p>
         Datos de la sesión resueltos por la API. Esta vista no cambia contraseña, NIP ni permisos.
         Para salir usa «Cerrar sesión» en la cabecera de la terminal.

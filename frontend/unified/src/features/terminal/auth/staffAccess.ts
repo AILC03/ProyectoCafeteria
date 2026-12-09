@@ -19,7 +19,10 @@ export function staffHomeLinks(role: string): { label: string; to: string }[] {
   if (role === 'PREPARACION') return [{ label: 'Cocina', to: '/terminal/cocina' }];
   const links = [{ label: 'Punto de venta', to: '/terminal/pos' }, { label: 'Cocina', to: '/terminal/cocina' }];
   if (role === 'ADMINISTRADOR') {
-    links.push({ label: 'Administración', to: '/terminal/administracion' });
+    links.push(
+      { label: 'Configuración', to: '/terminal/administracion' },
+      { label: 'Reportes', to: '/terminal/reportes' },
+    );
   }
   return links;
 }

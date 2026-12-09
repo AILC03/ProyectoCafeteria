@@ -29,6 +29,8 @@ import { accountsRoutes } from './modules/accounts/accounts.routes.js';
 import type { AccountsService } from './modules/accounts/accounts.service.js';
 import { salesRoutes } from './modules/sales/sales.routes.js';
 import type { SalesService } from './modules/sales/sales.service.js';
+import { reportsRoutes } from './modules/sales/reports.routes.js';
+import type { ReportsService } from './modules/sales/reports.service.js';
 import { stripeRoutes, stripeWebhook } from './modules/payments/stripe.routes.js';
 import type { StripeService } from './modules/payments/stripe.service.js';
 
@@ -49,6 +51,7 @@ type AppOptions = {
   customersService?: CustomersService;
   accountsService?: AccountsService;
   salesService?: SalesService;
+  reportsService?: ReportsService;
   stripeService?: StripeService;
 };
 
@@ -76,6 +79,7 @@ export function createApp(options: AppOptions = {}) {
       '/api/v1/admin/employees',
       '/api/v1/admin/customers',
       '/api/v1/admin/dashboard',
+      '/api/v1/admin/reports',
       '/api/v1/admin/orders',
       '/api/v1/admin/cash-sessions',
       '/api/v1/sales',
@@ -163,6 +167,8 @@ export function createApp(options: AppOptions = {}) {
     app.use('/api/v1', accountsRoutes(options.authService, options.accountsService));
   if (options.authService && options.salesService)
     app.use('/api/v1', salesRoutes(options.authService, options.salesService));
+  if (options.authService && options.reportsService)
+    app.use('/api/v1', reportsRoutes(options.authService, options.reportsService));
   if (options.authService && options.stripeService)
     app.use('/api/v1', stripeRoutes(options.authService, options.stripeService));
   if (options.authService && options.registrationService)

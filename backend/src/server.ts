@@ -25,6 +25,8 @@ import { CustomersService } from './modules/customers/customers.service.js';
 import { AccountsRepository } from './modules/accounts/accounts.repository.js';
 import { AccountsService } from './modules/accounts/accounts.service.js';
 import { SalesRepository, SalesService } from './modules/sales/sales.service.js';
+import { ReportsRepository } from './modules/sales/reports.repository.js';
+import { ReportsService } from './modules/sales/reports.service.js';
 import { StripeRepository } from './modules/payments/stripe.repository.js';
 import { StripeService } from './modules/payments/stripe.service.js';
 import { mailConfiguration } from './config/completion.js';
@@ -117,6 +119,7 @@ async function main() {
         )
       : undefined,
     salesService: new SalesService(new SalesRepository(database)),
+    reportsService: new ReportsService(new ReportsRepository(database)),
     stripeService: new StripeService(new StripeRepository(database), undefined, ticketCipher),
     imageService: cloud ? new ImageService(adminService, new CloudinaryProvider(cloud)) : undefined,
   });

@@ -11,6 +11,7 @@ import {
   resolveAdminSection,
 } from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
+import { SectionExportButtons } from '../reports/SectionExportButtons';
 import { AdminSalesAnalytics, type SeriesMetric } from './AdminSalesAnalytics';
 import { AdminSalesHistory, type SalesPageLimit } from './AdminSalesHistory';
 
@@ -61,17 +62,35 @@ export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } 
   const method = filter.method;
 
   return (
-    <section className="admin-panel admin-sales" aria-labelledby="admin-sales-title">
-      <header className="admin-sales-header">
+    <section className="admin-panel admin-sales report-section-panel" aria-labelledby="admin-sales-title">
+      <header className="admin-sales-header report-section-header">
         <div>
           <p className="admin-sales-eyebrow">Operación de ventas</p>
           <h2 id="admin-sales-title">Ventas</h2>
+          <p className="report-section-help">
+            Consulta el historial paginado o la analítica del mismo periodo. El detalle de una orden se abre en Pedidos.
+          </p>
         </div>
-        <p className="admin-sales-help">
-          Consulta el historial paginado o la analítica del mismo periodo. Consultar un ticket no
-          cobra ni emite un acceso nuevo; el detalle de una orden se abre en Pedidos.
-        </p>
+        <SectionExportButtons
+          pdfEndpoint="/admin/reports/export.pdf"
+          xlsxEndpoint="/admin/reports/export.xlsx"
+          query={`?${new URLSearchParams({
+            from: period.from,
+            to: period.to,
+            granularity: initialGranularity,
+            sections: 'resumen,serie,ventas',
+            title: 'Reporte de Ventas',
+            ...(method === 'ALL' ? {} : { method }),
+          }).toString()}`}
+          fallbackBase="reporte-ventas"
+        />
       </header>
+
+      <SectionNav
+        ariaLabel={VENTAS_SPACE.navLabel}
+        items={sectionItems}
+        activeId={section}
+      />
 
       <PeriodFilters
         period={filter.period}
@@ -86,12 +105,6 @@ export function AdminSalesPage({ now = () => new Date() }: { now?: () => Date } 
           filter.applyCustom();
         }}
         onMethodChange={filter.changeMethod}
-      />
-
-      <SectionNav
-        ariaLabel={VENTAS_SPACE.navLabel}
-        items={sectionItems}
-        activeId={section}
       />
 
       {section === 'analitica' ? (

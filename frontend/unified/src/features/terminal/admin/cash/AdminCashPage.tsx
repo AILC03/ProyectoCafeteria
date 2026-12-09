@@ -9,6 +9,9 @@ import {
 } from '../navigation/adminSections';
 import { SectionNav } from '../navigation/SectionNav';
 import { CashHistory } from './CashHistory';
+import { SectionExportButtons } from '../reports/SectionExportButtons';
+import { defaultPeriod, periodQuery } from '../dashboard/periods';
+import { buildCashReportQuery } from '../reports/reportsApi';
 
 const CAJA_SPACE = ADMIN_SPACES.caja;
 const CAJA_SECTION_ITEMS = CAJA_SPACE.sections.map((section) => ({
@@ -38,17 +41,25 @@ export function AdminCashPage({ now = () => new Date() }: { now?: () => Date } =
   }, [resolved.invalid, searchParams, setSearchParams]);
 
   return (
-    <section className="admin-panel admin-cash" aria-labelledby="admin-cash-title">
-      <header className="admin-cash-header">
+    <section className="admin-panel admin-cash report-section-panel" aria-labelledby="admin-cash-title">
+      <header className="admin-cash-header report-section-header">
         <div>
           <p className="admin-cash-eyebrow">Supervisión de efectivo</p>
           <h2 id="admin-cash-title">{isTurn ? 'Caja del turno' : 'Historial de caja'}</h2>
+          <p className="report-section-help">
+            {isTurn
+              ? 'Abre, consulta o cierra la caja activa. El servidor confirma cada importe.'
+              : 'Consulta cierres, faltantes y sobrantes. La operación de caja se realiza en «Caja del turno».'}
+          </p>
         </div>
-        <p className="admin-cash-help">
-          {isTurn
-            ? 'Abre, consulta o cierra la caja activa. El servidor confirma cada importe.'
-            : 'Consulta cierres, faltantes y sobrantes. La operación de caja se realiza en «Caja del turno».'}
-        </p>
+        {!isTurn && (
+          <SectionExportButtons
+            pdfEndpoint="/admin/reports/cash/export.pdf"
+            xlsxEndpoint="/admin/reports/cash/export.xlsx"
+            query={buildCashReportQuery(periodQuery(defaultPeriod(now())))}
+            fallbackBase="reporte-caja"
+          />
+        )}
       </header>
 
       <SectionNav ariaLabel={CAJA_SPACE.navLabel} items={CAJA_SECTION_ITEMS} activeId={section} />

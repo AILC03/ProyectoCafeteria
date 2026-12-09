@@ -121,7 +121,8 @@ describe('Terminal welcome and shell (HYB-05)', () => {
     expect(within(shellNav).queryByRole('link', { name: 'Caja' })).not.toBeInTheDocument();
     expect(within(shellNav).getByRole('link', { name: 'Disponibilidad' })).toHaveAttribute('href', '/terminal/disponibilidad');
     expect(within(shellNav).getByRole('link', { name: 'Historial' })).toHaveAttribute('href', '/terminal/historial');
-    expect(within(shellNav).queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument();
+    expect(within(shellNav).queryByRole('link', { name: 'Configuración' })).not.toBeInTheDocument();
+    expect(within(shellNav).queryByRole('link', { name: 'Reportes' })).not.toBeInTheDocument();
     expect(within(shellNav).getByRole('link', { name: 'Cliente' })).toHaveAttribute('href', '/cliente/iniciar-sesion');
   });
 
@@ -144,7 +145,8 @@ describe('Terminal welcome and shell (HYB-05)', () => {
     expect(within(shellNav).queryByRole('link', { name: 'Caja' })).not.toBeInTheDocument();
     expect(within(shellNav).queryByRole('link', { name: 'Disponibilidad' })).not.toBeInTheDocument();
     expect(within(shellNav).queryByRole('link', { name: 'Historial' })).not.toBeInTheDocument();
-    expect(within(shellNav).queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument();
+    expect(within(shellNav).queryByRole('link', { name: 'Configuración' })).not.toBeInTheDocument();
+    expect(within(shellNav).queryByRole('link', { name: 'Reportes' })).not.toBeInTheDocument();
   });
 
   test('filters welcome "Accesos de terminal" and shell nav links by ADMINISTRADOR role', async () => {
@@ -157,12 +159,14 @@ describe('Terminal welcome and shell (HYB-05)', () => {
     expect(within(shortcutsNav).getByRole('link', { name: 'Punto de venta' })).toHaveAttribute('href', '/terminal/pos');
     expect(within(shortcutsNav).getByRole('link', { name: 'Cocina' })).toHaveAttribute('href', '/terminal/cocina');
     expect(within(shortcutsNav).queryByRole('link', { name: 'Caja' })).not.toBeInTheDocument();
-    expect(within(shortcutsNav).getByRole('link', { name: 'Administración' })).toHaveAttribute('href', '/terminal/administracion');
+    expect(within(shortcutsNav).getByRole('link', { name: 'Configuración' })).toHaveAttribute('href', '/terminal/administracion');
+    expect(within(shortcutsNav).getByRole('link', { name: 'Reportes' })).toHaveAttribute('href', '/terminal/reportes');
 
     const shellNav = screen.getByRole('navigation', { name: 'Navegación de terminal' });
     expect(within(shellNav).getByRole('link', { name: 'Disponibilidad' })).toBeInTheDocument();
     expect(within(shellNav).getByRole('link', { name: 'Historial' })).toBeInTheDocument();
-    expect(within(shellNav).getByRole('link', { name: 'Administración' })).toBeInTheDocument();
+    expect(within(shellNav).getByRole('link', { name: 'Configuración' })).toBeInTheDocument();
+    expect(within(shellNav).getByRole('link', { name: 'Reportes' })).toBeInTheDocument();
   });
 
   test('shows session badge, handles logout failure alert, and succeeds on retry', async () => {

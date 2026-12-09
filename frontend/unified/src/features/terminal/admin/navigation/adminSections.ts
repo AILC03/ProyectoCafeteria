@@ -28,7 +28,7 @@ export type AdminSpaceDefinition = {
 export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
   inicio: {
     id: 'inicio',
-    path: '/terminal/administracion',
+    path: '/terminal/reportes',
     navLabel: 'Secciones de Inicio',
     sections: [
       { id: 'resumen', label: 'Resumen' },
@@ -40,7 +40,7 @@ export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
   },
   ventas: {
     id: 'ventas',
-    path: '/terminal/administracion/ventas',
+    path: '/terminal/reportes/ventas',
     navLabel: 'Secciones de ventas',
     sections: [
       { id: 'historial', label: 'Historial' },
@@ -54,8 +54,6 @@ export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
     navLabel: 'Secciones de productos',
     sections: [
       { id: 'catalogo', label: 'Catálogo' },
-      { id: 'ranking', label: 'Ranking' },
-      { id: 'sin-movimiento', label: 'Sin movimiento' },
     ],
     defaultSection: 'catalogo',
   },
@@ -65,13 +63,12 @@ export const ADMIN_SPACES: Record<AdminSpaceId, AdminSpaceDefinition> = {
     navLabel: 'Secciones de categorías',
     sections: [
       { id: 'catalogo', label: 'Catálogo' },
-      { id: 'participacion', label: 'Participación' },
     ],
     defaultSection: 'catalogo',
   },
   caja: {
     id: 'caja',
-    path: '/terminal/administracion/caja',
+    path: '/terminal/reportes/caja',
     navLabel: 'Secciones de caja',
     sections: [
       { id: 'historial', label: 'Historial de caja' },

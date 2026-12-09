@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import {
   createCustomPeriod,
@@ -159,6 +160,14 @@ export function CashHistory({ now = () => new Date() }: { now?: () => Date } = {
   }
 
   const summary = page?.summary ?? null;
+  const sessionChartData = useMemo(() => {
+    if (!page) return [];
+    return page.items.slice(0, 12).map((s) => ({
+      name: s.employeeName.split(' ')[0] ?? s.employeeName,
+      esperado: s.expectedCashCents !== null ? Number(s.expectedCashCents) / 100 : 0,
+      contado: s.countedCashCents !== null ? Number(s.countedCashCents) / 100 : 0,
+    }));
+  }, [page]);
 
   return (
     <div className="admin-cash-history">
@@ -262,7 +271,25 @@ export function CashHistory({ now = () => new Date() }: { now?: () => Date } = {
       )}
 
       {!loading && page !== null && page.items.length > 0 && (
-        <div className="admin-cash-table-wrap">
+        <>
+          <figure className="admin-chart-frame">
+            <figcaption className="admin-chart-heading">
+              <span className="admin-chart-title">Efectivo esperado vs contado por sesión</span>
+              <span className="admin-chart-description">Últimas sesiones visibles en el periodo (MXN).</span>
+            </figcaption>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={sessionChartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="esperado" name="Esperado ($)" fill="#64748b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="contado" name="Contado ($)" fill="#2563eb" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </figure>
+          <div className="admin-cash-table-wrap">
           <table className="admin-cash-table">
             <caption className="sr-only">Historial de cajas del periodo seleccionado</caption>
             <thead>
@@ -312,6 +339,7 @@ export function CashHistory({ now = () => new Date() }: { now?: () => Date } = {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {selected !== null && (

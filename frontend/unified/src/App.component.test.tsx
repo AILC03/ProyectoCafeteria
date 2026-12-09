@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 function renderRoute(path: string) {
-  const actor = path.startsWith('/terminal/administracion')
+  const actor = path.startsWith('/terminal/administracion') || path.startsWith('/terminal/reportes')
     ? { id: 'admin-1', name: 'Admin', role: 'ADMINISTRADOR', accountType: 'STAFF', mustChangePin: false }
     : path.startsWith('/terminal')
     ? { id: 'staff-1', name: 'Caja', role: 'CAJERO', accountType: 'STAFF', mustChangePin: false }
@@ -42,8 +42,9 @@ describe('application routes', () => {
     ['/terminal/disponibilidad', 'Disponibilidad'],
     ['/terminal/caja', 'Punto de venta'],
     ['/terminal/historial', 'Historial y ventas'],
-    ['/terminal/administracion/catalogo', 'Administración'],
-    ['/terminal/administracion/configuracion', 'Administración'],
+    ['/terminal/administracion/catalogo', 'Configuración'],
+    ['/terminal/administracion/configuracion', 'Configuración'],
+    ['/terminal/reportes', 'Reportes'],
   ])('renders %s', async (path, heading) => {
     renderRoute(path);
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();

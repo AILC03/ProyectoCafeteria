@@ -17,8 +17,6 @@ import { formatSeriesCount } from '../analytics/seriesCount';
 import { CsvDownloadButton } from '../downloads/CsvDownloadButton';
 import {
   buildSeriesReportCsvRequest,
-  buildSeriesReportPdfRequest,
-  buildSeriesXlsxRequest,
   canExportRange,
 } from '../downloads/csvDownload';
 import { BUSINESS_TIME_ZONE } from '../dashboard/periods';
@@ -132,12 +130,6 @@ export function AdminSalesAnalytics({
   const reportCsvRequest = canExportRange(from, to)
     ? buildSeriesReportCsvRequest({ from, to, granularity: activeGranularity, method })
     : null;
-  const reportPdfRequest = canExportRange(from, to)
-    ? buildSeriesReportPdfRequest({ from, to, granularity: activeGranularity, method })
-    : null;
-  const xlsxRequest = canExportRange(from, to)
-    ? buildSeriesXlsxRequest({ from, to, granularity: activeGranularity, method })
-    : null;
   const partialCount =
     series === null ? 0 : series.buckets.filter((bucket) => bucket.partial).length;
   const repeated = series === null ? new Set<string>() : repeatedHourKeys(series.buckets);
@@ -215,18 +207,6 @@ export function AdminSalesAnalytics({
           request={reportCsvRequest}
           buttonLabel="Descargar reporte (CSV)"
           panelLabel="el reporte de la serie"
-          formatError={formatSalesSeriesError}
-        />
-        <CsvDownloadButton
-          request={reportPdfRequest}
-          buttonLabel="Descargar reporte (PDF)"
-          panelLabel="el reporte de la serie en PDF"
-          formatError={formatSalesSeriesError}
-        />
-        <CsvDownloadButton
-          request={xlsxRequest}
-          buttonLabel="Descargar reporte (Excel)"
-          panelLabel="el reporte en Excel"
           formatError={formatSalesSeriesError}
         />
       </div>

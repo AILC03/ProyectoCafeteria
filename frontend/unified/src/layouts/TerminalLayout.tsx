@@ -20,6 +20,7 @@ import '../styles/terminal/admin-sales.css';
 import '../styles/terminal/admin-products.css';
 import '../styles/terminal/admin-categories.css';
 import '../styles/terminal/admin-dashboard-charts.css';
+import '../styles/terminal/admin-reports.css';
 import '../styles/terminal/admin-catalog.css';
 import '../styles/terminal/admin-options.css';
 import '../styles/terminal/admin-staff.css';
@@ -75,7 +76,8 @@ export function TerminalLayout() {
             {canSeeKitchen && <NavLink className={navTabClass} to="/terminal/cocina">Cocina</NavLink>}
             {canSeeAvailability && <NavLink className={navTabClass} to="/terminal/disponibilidad">Disponibilidad</NavLink>}
             {canSeeHistory && <NavLink className={navTabClass} to="/terminal/historial">Historial</NavLink>}
-            {canSeeAdmin && <NavLink className={navTabClass} to="/terminal/administracion">Administración</NavLink>}
+            {canSeeAdmin && <NavLink className={navTabClass} to="/terminal/administracion">Configuración</NavLink>}
+            {canSeeAdmin && <NavLink className={navTabClass} to="/terminal/reportes">Reportes</NavLink>}
             {!isDesktopTerminalOnly() && (
               <ActorAreaLink className="pos-view-tab" destination="client" to="/cliente/iniciar-sesion">
                 Cliente

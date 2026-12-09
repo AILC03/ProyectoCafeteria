@@ -12,6 +12,7 @@ import { HomeSalesView } from './HomeSalesView';
 import { HomeProductsView } from './HomeProductsView';
 import { HomeCategoriesView } from './HomeCategoriesView';
 import { useSearchParams } from 'react-router-dom';
+import { SectionExportButtons } from '../reports/SectionExportButtons';
 import {
   ADMIN_SECTION_PARAM,
   ADMIN_SPACES,
@@ -94,16 +95,33 @@ export function DashboardSummary({ now = () => new Date() }: { now?: () => Date 
   }
 
   return (
-    <section aria-labelledby="admin-dashboard-title" className="admin-dashboard">
-      <div className="dashboard-heading">
+    <section aria-labelledby="admin-dashboard-title" className="admin-panel admin-dashboard report-section-panel">
+      <div className="dashboard-heading report-section-header">
         <div>
+          <p className="report-section-eyebrow">Resumen ejecutivo</p>
           <h2 id="admin-dashboard-title">Resumen del periodo</h2>
-          <p>Ventas registradas de la API. Importe bruto; no descuenta reembolsos.</p>
+          <p className="report-section-help">
+            Ventas registradas de la API. Importe bruto; no descuenta reembolsos.
+          </p>
         </div>
-        <button type="button" onClick={() => setRefresh((value) => value + 1)} disabled={loading}>
-          {loading ? 'Consultando…' : 'Actualizar resumen'}
-        </button>
+        <div className="report-section-actions">
+          <button type="button" className="report-export-btn" onClick={() => setRefresh((value) => value + 1)} disabled={loading}>
+            {loading ? 'Consultando…' : 'Actualizar resumen'}
+          </button>
+          <SectionExportButtons
+            pdfEndpoint="/admin/reports/export.pdf"
+            xlsxEndpoint="/admin/reports/export.xlsx"
+            query={`?${new URLSearchParams({
+              from: period.from,
+              to: period.to,
+              ...(method === 'ALL' ? {} : { method }),
+            }).toString()}`}
+            fallbackBase="reporte-general"
+          />
+        </div>
       </div>
+
+      <SectionNav ariaLabel={INICIO_SPACE.navLabel} items={sectionItems} activeId={section} />
 
       <PeriodFilters
         period={filter.period}
@@ -135,7 +153,6 @@ export function DashboardSummary({ now = () => new Date() }: { now?: () => Date 
 
       {!loading && summary !== null && <SummaryCards summary={summary} />}
 
-      <SectionNav ariaLabel={INICIO_SPACE.navLabel} items={sectionItems} activeId={section} />
       {section === 'ventas' ? (
         <HomeSalesView from={period.from} to={period.to} method={method} summary={summary} refresh={refresh} />
       ) : section === 'productos' ? (

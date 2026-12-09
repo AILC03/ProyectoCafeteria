@@ -153,3 +153,145 @@
   .terminal-layout .admin-option-group-toggle { align-items: flex-start; flex-direction: column; }
   .admin-option-group-dialog .admin-option-dialog-grid { grid-template-columns: 1fr; }
 }
+
+/* Rediseño del modal Añadir / Editar producto al estilo de las demás secciones */
+.admin-product-dialog.pos-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+  max-width: 44rem;
+}
+
+.admin-product-dialog .admin-product-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.admin-product-dialog .admin-product-card,
+.admin-product-dialog .admin-product-options {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin-product-dialog .admin-product-section-title,
+.admin-product-dialog .admin-product-options > h4 {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #475569;
+}
+
+.admin-product-dialog .admin-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 0.85rem;
+  align-items: start;
+}
+
+.admin-product-dialog .admin-product-field-full {
+  grid-column: 1 / -1;
+}
+
+.admin-product-dialog label {
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.admin-product-dialog label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  align-self: end;
+}
+
+.admin-product-dialog input:not([type='checkbox']),
+.admin-product-dialog select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.admin-product-dialog .admin-product-options fieldset {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.terminal-layout .terminal-admin .admin-product-dialog .admin-form button:not([type='submit']),
+.terminal-layout .terminal-admin .admin-product-dialog .admin-form button[type='submit'],
+.admin-product-dialog .admin-form button:not([type='submit']),
+.admin-product-dialog .admin-form button[type='submit'] {
+  width: auto;
+  min-height: 40px;
+  padding: 0.45rem 1.05rem;
+  border: 1px solid #0f172a;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.terminal-layout .terminal-admin .admin-product-dialog .admin-form button:hover:not(:disabled),
+.admin-product-dialog .admin-form button:hover:not(:disabled) {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+
+.terminal-layout .terminal-admin .admin-product-dialog .admin-form button:disabled,
+.admin-product-dialog .admin-form button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-product-dialog .admin-product-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding-top: 0.25rem;
+}
+
+.admin-product-dialog:focus,
+.admin-product-dialog[tabindex='-1']:focus,
+.admin-product-dialog button:focus,
+.admin-product-dialog button:focus-visible,
+.admin-product-dialog input:focus-visible,
+.admin-product-dialog select:focus-visible {
+  outline: none;
+}
+
+.admin-product-dialog input:not([type='checkbox']):focus,
+.admin-product-dialog select:focus {
+  border-color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .admin-product-dialog .admin-product-grid {
+    grid-template-columns: 1fr;
+  }
+}

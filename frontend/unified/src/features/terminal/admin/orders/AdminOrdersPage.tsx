@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatMxnCents } from '../../../../shared/utils/money';
 import {
   BUSINESS_TIME_ZONE,
@@ -26,6 +27,8 @@ import {
 import { ProtectedTicket } from '../../payment/ProtectedTicket';
 import type { Ticket } from '../../payment/paymentApi';
 import { PosDialog } from '../../pos/PosDialog';
+import { buildOrdersReportQuery } from '../reports/reportsApi';
+import { SectionExportButtons } from '../reports/SectionExportButtons';
 
 type StatusFilter = '' | AdminOrderStatus;
 type SourceFilter = '' | AdminOrderSource;
@@ -238,17 +241,86 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
     }
   }
 
+  const exportQuery = useMemo(
+    () =>
+      buildOrdersReportQuery({
+        ...periodQuery(period),
+        ...(status === '' ? {} : { status }),
+        ...(source === '' ? {} : { source }),
+        ...(method === '' ? {} : { method }),
+      }),
+    [period, status, source, method],
+  );
+
+  const statusChartData = useMemo(() => {
+    if (!page) return [];
+    const counts: Record<AdminOrderStatus, number> = {
+      LISTO: 0,
+      EN_PREPARACION: 0,
+      PENDIENTE_PAGO: 0,
+      EXPIRADA: 0,
+    };
+    for (const o of page.items) counts[o.status] += 1;
+    return [
+      { name: 'Listo', cantidad: counts.LISTO },
+      { name: 'En preparación', cantidad: counts.EN_PREPARACION },
+      { name: 'Pendiente pago', cantidad: counts.PENDIENTE_PAGO },
+      { name: 'Expirada', cantidad: counts.EXPIRADA },
+    ].filter((x) => x.cantidad > 0);
+  }, [page]);
+
+  const sourceChartData = useMemo(() => {
+    if (!page) return [];
+    let mobile = 0;
+    let cashier = 0;
+    for (const o of page.items) {
+      if (o.source === 'MOBILE') mobile += 1;
+      else cashier += 1;
+    }
+    return [
+      { name: 'Caja (POS)', value: cashier },
+      { name: 'App Móvil', value: mobile },
+    ].filter((x) => x.value > 0);
+  }, [page]);
+
+  const ordersKpis = useMemo(() => {
+    if (!page) return null;
+    let ready = 0;
+    let prep = 0;
+    let expired = 0;
+    let totalCents = 0n;
+    for (const o of page.items) {
+      totalCents += BigInt(o.totalCents);
+      if (o.status === 'LISTO') ready += 1;
+      else if (o.status === 'EN_PREPARACION') prep += 1;
+      else if (o.status === 'EXPIRADA') expired += 1;
+    }
+    return {
+      total: page.items.length,
+      ready,
+      prep,
+      expired,
+      totalCents: totalCents.toString(),
+    };
+  }, [page]);
+
   return (
-    <section className="admin-panel admin-orders" aria-labelledby="admin-orders-title">
-      <header className="admin-orders-header">
+    <section className="admin-panel admin-orders report-section-panel" aria-labelledby="admin-orders-title">
+      <header className="admin-orders-header report-section-header">
         <div>
           <p className="admin-orders-eyebrow">Supervisión de pedidos</p>
           <h2 id="admin-orders-title">Pedidos</h2>
+          <p className="report-section-help">
+            Consulta las órdenes del periodo. Esta vista es de solo lectura: no cobra, cancela ni
+            modifica estados.
+          </p>
         </div>
-        <p className="admin-orders-help">
-          Consulta las órdenes del periodo. Esta vista es de solo lectura: no cobra, cancela ni
-          modifica estados.
-        </p>
+        <SectionExportButtons
+          pdfEndpoint="/admin/reports/orders/export.pdf"
+          xlsxEndpoint="/admin/reports/orders/export.xlsx"
+          query={exportQuery}
+          fallbackBase="reporte-pedidos"
+        />
       </header>
 
       <form
@@ -335,7 +407,74 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
       )}
 
       {!loading && error === null && page !== null && page.items.length > 0 && (
-        <div className="admin-orders-table-wrap">
+        <>
+          {ordersKpis !== null && (
+            <dl className="dashboard-cards" aria-label="Resumen de pedidos visibles">
+              <div className="dashboard-card">
+                <dt>Pedidos en vista</dt>
+                <dd>
+                  {ordersKpis.total}
+                  <span className="dashboard-comparison">Página actual</span>
+                </dd>
+              </div>
+              <div className="dashboard-card">
+                <dt>Listos</dt>
+                <dd>
+                  {ordersKpis.ready}
+                  <span className="dashboard-comparison">Completados</span>
+                </dd>
+              </div>
+              <div className="dashboard-card">
+                <dt>En preparación</dt>
+                <dd>
+                  {ordersKpis.prep}
+                  <span className="dashboard-comparison">Expirados: {ordersKpis.expired}</span>
+                </dd>
+              </div>
+              <div className="dashboard-card">
+                <dt>Importe acumulado</dt>
+                <dd>
+                  {formatMxnCents(ordersKpis.totalCents)}
+                  <span className="dashboard-comparison">Suma de pedidos listados</span>
+                </dd>
+              </div>
+            </dl>
+          )}
+          <div className="report-charts-grid">
+            <figure className="admin-chart-frame">
+              <figcaption className="admin-chart-heading">
+                <span className="admin-chart-title">Pedidos por estado</span>
+                <span className="admin-chart-description">Distribución de los pedidos visibles.</span>
+              </figcaption>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={statusChartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
+                  <Tooltip />
+                  <Bar dataKey="cantidad" name="Pedidos" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </figure>
+
+            <figure className="admin-chart-frame">
+              <figcaption className="admin-chart-heading">
+                <span className="admin-chart-title">Pedidos por canal</span>
+                <span className="admin-chart-description">App Móvil vs Caja (POS).</span>
+              </figcaption>
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie data={sourceChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={42} outerRadius={70}>
+                    <Cell fill="#0f766e" />
+                    <Cell fill="#2563eb" />
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </figure>
+          </div>
+          <div className="admin-orders-table-wrap">
           <table className="admin-orders-table">
             <caption className="sr-only">Pedidos del periodo seleccionado</caption>
             <thead>
@@ -375,6 +514,7 @@ export function AdminOrdersPage({ now = () => new Date() }: { now?: () => Date }
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {detailOpen && (
