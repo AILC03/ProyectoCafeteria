@@ -61,7 +61,17 @@
 .admin-options-dialog h4 { margin: 0; }
 
 /* FE-OPTION-GROUPS-MERGE: groups own their values; scoped to this page. */
-.terminal-layout .admin-option-groups-page { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.terminal-layout .admin-option-groups-page {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--term-border-light);
+  border-radius: 16px;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  box-shadow: var(--term-shadow-sm);
+}
 .terminal-layout .admin-option-groups-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1rem; }
 .terminal-layout .admin-option-groups-heading { display: grid; gap: .25rem; min-width: 0; }
 .terminal-layout .admin-option-groups-heading h2 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a; }
@@ -88,16 +98,14 @@
 .terminal-layout .admin-option-pill-muted { color: #9a3412; border-color: #fed7aa; background: #fff7ed; }
 .terminal-layout .admin-option-group-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .terminal-layout .admin-option-group-actions button,
-.terminal-layout .admin-option-value-actions button { min-height: 44px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 700; }
-.terminal-layout .admin-option-group-actions .admin-option-danger,
-.terminal-layout .admin-option-value-actions .admin-option-danger { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
-.terminal-layout .admin-option-group-actions .admin-option-danger:hover:not(:disabled),
-.terminal-layout .admin-option-value-actions .admin-option-danger:hover:not(:disabled) { border-color: #ef4444; background: #fee2e2; }
+.terminal-layout .admin-option-value-actions button { min-height: 44px; padding: .5rem .85rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; }
+.terminal-layout .admin-option-group-actions button:hover:not(:disabled),
+.terminal-layout .admin-option-value-actions button:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
 .terminal-layout .admin-option-group-panel { display: grid; gap: .75rem; padding: .85rem 1rem 1rem; border-top: 1px solid var(--term-border-light); background: #fbfdff; }
 .terminal-layout .admin-option-group-panel[hidden] { display: none; }
 .terminal-layout .admin-option-group-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; padding: .9rem; border: 1px dashed #cbd5e1; border-radius: 12px; background: #fff; }
 .terminal-layout .admin-option-group-empty p { margin: 0; color: #475569; }
-.terminal-layout .admin-option-group-add-value { min-height: 44px; padding: .55rem 1rem; border-radius: 10px; border: 1px solid #0f172a; background: #0f172a; color: #fff; font-weight: 700; }
+.terminal-layout .admin-option-group-add-value { min-height: 44px; padding: .55rem 1.1rem; border-radius: 999px; border: 1px solid #0f172a; background: #0f172a; color: #fff; font-weight: 700; cursor: pointer; }
 .terminal-layout .admin-option-value-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .terminal-layout .admin-option-value { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .7rem .75rem; border: 1px solid var(--term-border-light); border-radius: 12px; background: #fff; }
 .terminal-layout .admin-option-value-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; flex: 1 1 16rem; min-width: 0; }
@@ -134,9 +142,11 @@
 .admin-option-group-dialog .admin-option-dialog-footer,
 .admin-option-value-dialog .admin-option-dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; flex: 0 0 auto; padding-top: .75rem; border-top: 1px solid #e2e8f0; }
 .admin-option-group-dialog button,
-.admin-option-value-dialog button { min-height: 44px; padding: .6rem .85rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; color: #334155; font: inherit; font-weight: 700; }
+.admin-option-value-dialog button { min-height: 40px; padding: .45rem 1rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #ffffff; color: #0f172a; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
 .admin-option-group-dialog button[type='submit'],
 .admin-option-value-dialog button[type='submit'] { background: #0f172a; border-color: #0f172a; color: #fff; }
+.admin-option-group-dialog:focus,
+.admin-option-value-dialog:focus { outline: none; }
 .admin-option-group-dialog button:disabled,
 .admin-option-value-dialog button:disabled { opacity: .65; }
 

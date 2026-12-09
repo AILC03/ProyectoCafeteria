@@ -82,9 +82,8 @@
 
 .terminal-layout .admin-customers input:focus-visible,
 .terminal-layout .admin-customers textarea:focus-visible {
-  outline: 3px solid #93c5fd;
-  outline-offset: 1px;
-  border-color: var(--term-color-accent, #2563eb);
+  outline: none;
+  border-color: #64748b;
 }
 
 .terminal-layout .admin-customers-hint {
@@ -121,17 +120,18 @@
 
 .terminal-layout .admin-customers-card-header button {
   min-height: 44px;
-  border: 1px solid #fcd34d;
-  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
   padding: .55rem .9rem;
-  background: #fffbeb;
-  color: #92400e;
+  background: #f8fafc;
+  color: #334155;
   font-weight: 700;
   cursor: pointer;
 }
 
 .terminal-layout .admin-customers-card-header button:hover:not(:disabled) {
-  background: #fef3c7;
+  background: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 .terminal-layout .admin-customers-muted {
@@ -251,9 +251,8 @@
 }
 
 .admin-customer-reset-dialog .admin-customers-form input:focus-visible {
-  outline: 3px solid #93c5fd;
-  outline-offset: 1px;
-  border-color: var(--term-color-accent, #2563eb);
+  outline: none;
+  border-color: #64748b;
 }
 
 .admin-customer-reset-dialog .admin-customers-hint {
@@ -286,13 +285,14 @@
 }
 
 .admin-customer-reset-actions button {
-  min-height: 44px;
+  min-height: 40px;
   border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: .6rem .95rem;
-  background: #f8fafc;
-  color: #334155;
+  border-radius: 999px;
+  padding: .45rem 1rem;
+  background: #ffffff;
+  color: #0f172a;
   font: inherit;
+  font-size: .84rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -354,9 +354,9 @@
 .terminal-layout .admin-customers-search button {
   justify-self: start;
   min-height: 44px;
-  border: 0;
-  border-radius: 10px;
-  padding: .6rem 1rem;
+  border: 1px solid #0f172a;
+  border-radius: 999px;
+  padding: .6rem 1.15rem;
   background: #0f172a;
   color: #fff;
   font-weight: 700;
@@ -374,6 +374,11 @@
   gap: 1rem;
   align-content: start;
   min-width: 0;
+  background: #fff;
+  border: 1px solid var(--term-border-light, #e2e8f0);
+  border-radius: 16px;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  box-shadow: var(--term-shadow-sm, 0 1px 2px rgb(15 23 42 / 8%));
 }
 
 .terminal-layout .admin-customers-toolbar {
@@ -384,7 +389,7 @@
   padding: .85rem;
   border: 1px solid var(--term-border-light, #e2e8f0);
   border-radius: 16px;
-  background: #f8fafc;
+  background: #fff;
 }
 
 .terminal-layout .admin-customers-search-field {
@@ -544,16 +549,17 @@
 .terminal-layout .admin-customer-actions button {
   min-height: 44px;
   border-radius: 8px;
-  border: 1px solid #fcd34d;
+  border: 1px solid #cbd5e1;
   padding: .5rem .9rem;
-  background: #fffbeb;
-  color: #92400e;
+  background: #f8fafc;
+  color: #334155;
   font-weight: 700;
   cursor: pointer;
 }
 
 .terminal-layout .admin-customer-actions button:hover:not(:disabled) {
-  background: #fef3c7;
+  background: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 .terminal-layout .admin-customer-inline-notice {
@@ -580,24 +586,26 @@
 .terminal-layout .admin-customers-pagination {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: .75rem;
   font-size: .85rem;
   color: #475569;
 }
 
 .terminal-layout .admin-customers-pagination button {
-  min-height: 38px;
+  min-height: 44px;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: .4rem .8rem;
+  border-radius: 999px;
+  padding: .45rem 1rem;
   background: #fff;
-  color: #0f172a;
-  font-weight: 600;
+  color: #334155;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .terminal-layout .admin-customers-pagination button:disabled {
-  opacity: .5;
+  background: #f1f5f9;
+  color: #475569;
+  opacity: .7;
   cursor: not-allowed;
 }

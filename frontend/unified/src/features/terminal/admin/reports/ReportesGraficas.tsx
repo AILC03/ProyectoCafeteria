@@ -428,9 +428,9 @@ export const ReportesGraficas: React.FC<ReportesGraficasProps> = ({
                   </Pie>
                   <Tooltip
                     formatter={(val, name) => [
-                      graficaDef.medida === 'monto'
+                      graficaDef.medida === 'monto' || graficaDef.medida === 'cantidad_y_monto'
                         ? formatearMonedaMXN(Number(val || 0))
-                        : String(val ?? 0),
+                        : formatearNumero(Number(val ?? 0)),
                       String(name ?? ''),
                     ]}
                   />

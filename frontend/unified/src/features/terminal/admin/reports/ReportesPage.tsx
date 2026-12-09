@@ -33,13 +33,10 @@ import {
   esValorFiltroActivo,
   filtrarFilasReporte,
   LISTA_REPORTES_ORDEN,
-  OPCIONES_DIAS_SEMANA,
-  OPCIONES_MESES,
   OPCIONES_PDF_DEFAULT,
   OPCIONES_PERIODO_RAPIDO,
   ordenarFilasReporte,
   validarRangosFiltros,
-  type CoincidenciaTexto,
   type CompararCon,
   type ConfiguracionGuardadaReporte,
   type DefinicionFiltroAvanzado,
@@ -187,6 +184,7 @@ export const ReportesPage: React.FC = () => {
     setCompararCon('ninguno');
     setPageIndex(0);
     setConfigSeleccionadaId('');
+    if (nextCfg.filtrosAvanzados.length === 0) setAvanzadosAbiertos(false);
     const first = nextCfg.grupos[0];
     setGruposAbiertos(first ? { [first]: true } : {});
   };
@@ -219,23 +217,12 @@ export const ReportesPage: React.FC = () => {
   const opcionesDinamicas = useMemo<Record<string, OpcionItem[]>>(
     () => ({
       categorias: catalogos.categories.map((c) => ({ value: c.id, label: c.name })),
-      cajeros: catalogos.staff.map((u) => ({ value: u.id, label: `${u.name} (${u.role})` })),
+      cajeros: catalogos.staff
+        .filter((u) => u.role !== 'PREPARACION')
+        .map((u) => ({ value: u.id, label: `${u.name} (${u.role})` })),
     }),
     [catalogos],
   );
-
-  const aniosDisponibles = useMemo(() => {
-    if (!cfg.tieneFecha) return [];
-    const campo = filtros.campoFecha || cfg.camposFecha?.[0]?.value || '';
-    const set = new Set<string>();
-    filasEnriquecidas.forEach((r) => {
-      const f = new Date(String(r[campo] || ''));
-      if (!Number.isNaN(f.getTime())) set.add(String(f.getFullYear()));
-    });
-    return Array.from(set)
-      .sort((a, b) => b.localeCompare(a))
-      .map((y) => ({ value: y, label: y }));
-  }, [cfg, filasEnriquecidas, filtros.campoFecha]);
 
   const erroresRangos = useMemo(
     () => validarRangosFiltros(tipoReporte, filtros),
@@ -432,7 +419,7 @@ export const ReportesPage: React.FC = () => {
         key: 'meses',
         grupo: 'Fechas',
         etiqueta: 'Mes',
-        valor: filtros.meses.map((m) => OPCIONES_MESES.find((o) => o.value === m)?.label || m).join(', '),
+        valor: filtros.meses.join(', '),
         onRemove: () => setFiltros((p) => ({ ...p, meses: [] })),
       });
     }
@@ -441,7 +428,7 @@ export const ReportesPage: React.FC = () => {
         key: 'dias',
         grupo: 'Fechas',
         etiqueta: 'Día',
-        valor: filtros.diasSemana.map((d) => OPCIONES_DIAS_SEMANA.find((o) => o.value === d)?.label || d).join(', '),
+        valor: filtros.diasSemana.join(', '),
         onRemove: () => setFiltros((p) => ({ ...p, diasSemana: [] })),
       });
     }
@@ -910,7 +897,7 @@ export const ReportesPage: React.FC = () => {
           {/* 3. Barra de filtros base + fechas */}
           <section aria-label="Filtros de búsqueda" className="rep-filter-box rep-stack">
             <div className="rep-grid-12">
-              <div className="rep-col-4">
+              <div className={cfg.desplegablePrincipal ? 'rep-col-8' : 'rep-col-12'}>
                 <label htmlFor="rep-buscar" className="rep-label">
                   Buscar
                 </label>
@@ -927,58 +914,8 @@ export const ReportesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rep-col-2">
-                <label htmlFor="rep-buscar-en" className="rep-label">
-                  Buscar en
-                </label>
-                <select
-                  id="rep-buscar-en"
-                  value={filtros.buscarEn}
-                  onChange={(e) => setFiltros((p) => ({ ...p, buscarEn: e.target.value }))}
-                  className="rep-ctrl"
-                >
-                  {cfg.camposBusqueda.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="rep-col-2">
-                <label htmlFor="rep-coincidencia" className="rep-label">
-                  Coincidencia
-                </label>
-                <select
-                  id="rep-coincidencia"
-                  value={filtros.coincidencia}
-                  onChange={(e) =>
-                    setFiltros((p) => ({ ...p, coincidencia: e.target.value as CoincidenciaTexto }))
-                  }
-                  className="rep-ctrl"
-                >
-                  <option value="contiene">Contiene</option>
-                  <option value="empieza">Empieza con</option>
-                  <option value="exacto">Coincide exacto</option>
-                </select>
-              </div>
-
-              <div className="rep-col-2">
-                <label htmlFor="rep-excluir" className="rep-label">
-                  Excluir texto
-                </label>
-                <input
-                  id="rep-excluir"
-                  type="text"
-                  value={filtros.excluirTexto}
-                  onChange={(e) => setFiltros((p) => ({ ...p, excluirTexto: e.target.value }))}
-                  placeholder="No contiene…"
-                  className="rep-ctrl"
-                />
-              </div>
-
               {cfg.desplegablePrincipal && (
-                <div className="rep-col-2">
+                <div className="rep-col-4">
                   {cfg.desplegablePrincipal.multiple ? (
                     <MultiSelectDropdown
                       label={cfg.desplegablePrincipal.label}
@@ -1017,7 +954,7 @@ export const ReportesPage: React.FC = () => {
 
             {cfg.tieneFecha && (
               <div className="rep-grid-12 rep-divider-top">
-                <div className="rep-col-2">
+                <div className="rep-col-4">
                   <label htmlFor="rep-periodo" className="rep-label">
                     Periodo rápido
                   </label>
@@ -1048,7 +985,7 @@ export const ReportesPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="rep-col-2">
+                <div className="rep-col-4">
                   <label htmlFor="rep-desde" className="rep-label">
                     Desde
                   </label>
@@ -1067,7 +1004,7 @@ export const ReportesPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="rep-col-2">
+                <div className="rep-col-4">
                   <label htmlFor="rep-hasta" className="rep-label">
                     Hasta
                   </label>
@@ -1091,60 +1028,25 @@ export const ReportesPage: React.FC = () => {
                     </p>
                   )}
                 </div>
-
-                <div className="rep-col-2">
-                  <label htmlFor="rep-anio" className="rep-label">
-                    Año
-                  </label>
-                  <select
-                    id="rep-anio"
-                    value={filtros.anio}
-                    onChange={(e) => setFiltros((p) => ({ ...p, anio: e.target.value }))}
-                    className="rep-ctrl"
-                  >
-                    <option value="">Todos</option>
-                    {aniosDisponibles.map((a) => (
-                      <option key={a.value} value={a.value}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="rep-col-2">
-                  <MultiSelectDropdown
-                    label="Mes"
-                    values={filtros.meses}
-                    onChange={(v) => setFiltros((p) => ({ ...p, meses: v }))}
-                    options={OPCIONES_MESES}
-                  />
-                </div>
-
-                <div className="rep-col-2">
-                  <MultiSelectDropdown
-                    label="Día de la semana"
-                    values={filtros.diasSemana}
-                    onChange={(v) => setFiltros((p) => ({ ...p, diasSemana: v }))}
-                    options={OPCIONES_DIAS_SEMANA}
-                  />
-                </div>
               </div>
             )}
 
             <div className="rep-filter-footer">
               <div className="rep-inline-row">
-                <button
-                  type="button"
-                  onClick={() => setAvanzadosAbiertos((p) => !p)}
-                  aria-expanded={avanzadosAbiertos}
-                  className={`rep-btn rep-btn-outline${
-                    avanzadosAbiertos || totalAvanzadosActivos > 0 ? ' rep-btn-active' : ''
-                  }`}
-                >
-                  <Filter size={14} aria-hidden="true" />
-                  <span>Filtros avanzados ({totalAvanzadosActivos})</span>
-                  {avanzadosAbiertos ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                </button>
+                {cfg.filtrosAvanzados.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAvanzadosAbiertos((p) => !p)}
+                    aria-expanded={avanzadosAbiertos}
+                    className={`rep-btn rep-btn-outline${
+                      avanzadosAbiertos || totalAvanzadosActivos > 0 ? ' rep-btn-active' : ''
+                    }`}
+                  >
+                    <Filter size={14} aria-hidden="true" />
+                    <span>Filtros avanzados ({totalAvanzadosActivos})</span>
+                    {avanzadosAbiertos ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                )}
                 <span aria-live="polite" className="rep-count-text">
                   {filasFinales.length} {filasFinales.length === 1 ? 'resultado' : 'resultados'}
                 </span>
@@ -1160,7 +1062,7 @@ export const ReportesPage: React.FC = () => {
           </section>
 
           {/* 4. Acordeón de Filtros Avanzados */}
-          {avanzadosAbiertos && (
+          {avanzadosAbiertos && cfg.filtrosAvanzados.length > 0 && (
             <section className="rep-filter-box rep-stack">
               <div className="rep-adv-header">
                 <span className="rep-adv-title">Filtros avanzados de {cfg.label}</span>
@@ -1235,8 +1137,8 @@ export const ReportesPage: React.FC = () => {
           )}
 
           {/* 6. Personalización del reporte */}
-          <section className="rep-filter-box rep-grid-12">
-            <div className="rep-col-2">
+          <section className="rep-filter-box rep-auto-grid">
+            <div className="rep-field">
               <label htmlFor="rep-ord1" className="rep-label">
                 Ordenar por
               </label>
@@ -1265,118 +1167,96 @@ export const ReportesPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="rep-col-2">
-              <label htmlFor="rep-ord2" className="rep-label">
-                Orden secundario
-              </label>
-              <div className="rep-inline-row">
+            {cfg.opcionesAgrupar.length > 0 && (
+              <div className="rep-field">
+                <label htmlFor="rep-agrupar" className="rep-label">
+                  Agrupar por
+                </label>
                 <select
-                  id="rep-ord2"
-                  value={ordenSecundario}
-                  disabled={!ordenPrincipal}
-                  onChange={(e) => setOrdenSecundario(e.target.value)}
+                  id="rep-agrupar"
+                  value={agruparPor}
+                  onChange={(e) => setAgruparPor(e.target.value)}
                   className="rep-ctrl"
                 >
-                  <option value="">Ninguno</option>
-                  {cfg.columnas
-                    .filter((c) => c.id !== ordenPrincipal)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.header}
-                      </option>
-                    ))}
+                  <option value="">Sin agrupación</option>
+                  {cfg.opcionesAgrupar.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.label}
+                    </option>
+                  ))}
                 </select>
-                <button
-                  type="button"
-                  disabled={!ordenSecundario}
-                  onClick={() => setOrdenSecundarioDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-                  className="rep-icon-btn"
-                >
-                  {ordenSecundarioDir === 'asc' ? <ArrowUp size={15} /> : <ArrowDown size={15} />}
-                </button>
               </div>
-            </div>
+            )}
 
-            <div className="rep-col-2">
-              <label htmlFor="rep-agrupar" className="rep-label">
-                Agrupar por
-              </label>
-              <select
-                id="rep-agrupar"
-                value={agruparPor}
-                onChange={(e) => setAgruparPor(e.target.value)}
-                className="rep-ctrl"
-              >
-                <option value="">Sin agrupación</option>
-                {cfg.opcionesAgrupar.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {cfg.permiteTopN && (
+              <div className="rep-field">
+                <label htmlFor="rep-topn" className="rep-label">
+                  Primeros
+                </label>
+                <select
+                  id="rep-topn"
+                  value={topN}
+                  onChange={(e) => setTopN(e.target.value as TopNValor)}
+                  className="rep-ctrl"
+                >
+                  <option value="todos">Todos</option>
+                  <option value="5">5</option>
+                  <option value="10">10</option>
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
+            )}
 
-            <div className="rep-col-1">
-              <label htmlFor="rep-topn" className="rep-label">
-                Primeros
-              </label>
-              <select
-                id="rep-topn"
-                value={topN}
-                onChange={(e) => setTopN(e.target.value as TopNValor)}
-                className="rep-ctrl"
-              >
-                <option value="todos">Todos</option>
-                <option value="5">5</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
-            </div>
+            {cfg.opcionesGrafica.length > 1 && (
+              <div className="rep-field">
+                <label htmlFor="rep-grafica" className="rep-label">
+                  Gráfica por
+                </label>
+                <select
+                  id="rep-grafica"
+                  value={graficaPor}
+                  onChange={(e) => setGraficaPor(e.target.value)}
+                  className="rep-ctrl"
+                >
+                  {cfg.opcionesGrafica.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-            <div className="rep-col-2">
-              <label htmlFor="rep-grafica" className="rep-label">
-                Gráfica por
-              </label>
-              <select
-                id="rep-grafica"
-                value={graficaPor}
-                onChange={(e) => setGraficaPor(e.target.value)}
-                className="rep-ctrl"
-              >
-                {cfg.opcionesGrafica.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {cfg.permiteColumnas && (
+              <div className="rep-field">
+                <ColumnasSelectorMenu
+                  columnas={cfg.columnas}
+                  seleccionadas={columnasVisiblesIds}
+                  onChange={setColumnasVisiblesIds}
+                />
+              </div>
+            )}
 
-            <div className="rep-col-1">
-              <ColumnasSelectorMenu
-                columnas={cfg.columnas}
-                seleccionadas={columnasVisiblesIds}
-                onChange={setColumnasVisiblesIds}
-              />
-            </div>
-
-            <div className="rep-col-2">
-              <label htmlFor="rep-comparar" className="rep-label">
-                Comparar con
-              </label>
-              <select
-                id="rep-comparar"
-                value={compararCon}
-                disabled={!cfg.tieneFecha || !filtros.desde || !filtros.hasta}
-                onChange={(e) => setCompararCon(e.target.value as CompararCon)}
-                className="rep-ctrl"
-              >
-                <option value="ninguno">Sin comparación</option>
-                <option value="periodo_anterior">Periodo anterior</option>
-                <option value="anio_anterior">Año anterior</option>
-              </select>
-            </div>
+            {cfg.permiteComparar && (
+              <div className="rep-field">
+                <label htmlFor="rep-comparar" className="rep-label">
+                  Comparar con
+                </label>
+                <select
+                  id="rep-comparar"
+                  value={compararCon}
+                  disabled={!cfg.tieneFecha || !filtros.desde || !filtros.hasta}
+                  onChange={(e) => setCompararCon(e.target.value as CompararCon)}
+                  className="rep-ctrl"
+                >
+                  <option value="ninguno">Sin comparación</option>
+                  <option value="periodo_anterior">Periodo anterior</option>
+                  <option value="anio_anterior">Año anterior</option>
+                </select>
+              </div>
+            )}
           </section>
 
           {loading ? (

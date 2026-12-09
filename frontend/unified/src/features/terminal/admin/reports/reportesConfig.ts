@@ -75,7 +75,6 @@ export interface EstadoFiltrosReporte {
   periodoRapido: PeriodoRapido;
   desde: string;
   hasta: string;
-  campoFecha: string;
   anio: string;
   meses: string[];
   diasSemana: string[];
@@ -104,7 +103,7 @@ export const OPCIONES_PDF_DEFAULT: OpcionesPdf = {
   incluirDesglose: true,
   incluirDetalle: true,
   tamanoPapel: 'letter',
-  orientacion: 'auto',
+  orientacion: 'portrait',
   incluirHojaFiltros: true,
   incluirGraficaExcel: true,
 };
@@ -291,7 +290,11 @@ export interface ConfigReporteAvanzado {
   label: string;
   fileSlug: string;
   tieneFecha: boolean;
-  camposFecha?: OpcionItem[];
+  esAgregadoPorPeriodo?: boolean;
+  permiteTopN?: boolean;
+  permiteColumnas?: boolean;
+  permiteComparar?: boolean;
+  campoFecha?: string;
   camposBusqueda: OpcionItem[];
   placeholderBuscador: string;
   desplegablePrincipal?: {
@@ -471,8 +474,7 @@ export function calcularRangoComparacion(
   };
 }
 
-export function crearEstadoFiltrosInicial(tipo: TipoReporte): EstadoFiltrosReporte {
-  const cfg = CONFIG_REPORTES_AVANZADOS[tipo];
+export function crearEstadoFiltrosInicial(_tipo: TipoReporte): EstadoFiltrosReporte {
   return {
     busqueda: '',
     buscarEn: 'todos',
@@ -481,7 +483,6 @@ export function crearEstadoFiltrosInicial(tipo: TipoReporte): EstadoFiltrosRepor
     periodoRapido: '',
     desde: '',
     hasta: '',
-    campoFecha: cfg.camposFecha?.[0]?.value || '',
     anio: '',
     meses: [],
     diasSemana: [],
@@ -580,8 +581,21 @@ export function construirFilasEnriquecidas(
   cat: WorkspaceCatalogs,
   periodoDesde = '',
   periodoHasta = '',
+  anio = '',
+  meses: string[] = [],
+  diasSemana: string[] = [],
 ): FilaEnriquecida[] {
-  const enPeriodo = (iso: string) => matchFechaRango(iso, { desde: periodoDesde, hasta: periodoHasta });
+  const enPeriodo = (iso: string) => {
+    if (!matchFechaRango(iso, { desde: periodoDesde, hasta: periodoHasta })) return false;
+    if (anio || meses.length > 0 || diasSemana.length > 0) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return false;
+      if (anio && String(d.getFullYear()) !== anio) return false;
+      if (meses.length > 0 && !meses.includes(String(d.getMonth()))) return false;
+      if (diasSemana.length > 0 && !diasSemana.includes(String(d.getDay()))) return false;
+    }
+    return true;
+  };
 
   const prodUnits = new Map<string, number>();
   const prodCents = new Map<string, number>();
@@ -732,6 +746,7 @@ export function construirFilasEnriquecidas(
           tarjetaPesos: tarj,
           totalCobrado: total,
           ticketPromedio: tickets > 0 ? total / tickets : 0,
+          conCobros: tickets > 0,
           estadoLabel: st.isActive ? 'Activo' : 'Inactivo',
         };
       });
@@ -802,8 +817,8 @@ export function filtrarFilasReporte(
       if (!cfg.desplegablePrincipal.match(row, filtros.principal)) return false;
     }
 
-    if (cfg.tieneFecha && !errores.__fecha_base__) {
-      const campo = filtros.campoFecha || cfg.camposFecha?.[0]?.value || '';
+    if (cfg.tieneFecha && !cfg.esAgregadoPorPeriodo && !errores.__fecha_base__) {
+      const campo = cfg.campoFecha || '';
       const rawDate = row[campo];
       if ((filtros.desde || filtros.hasta) && !matchFechaRango(rawDate, { desde: filtros.desde, hasta: filtros.hasta })) {
         return false;
@@ -970,7 +985,9 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     label: 'Ventas',
     fileSlug: 'Ventas',
     tieneFecha: true,
-    camposFecha: [{ value: 'soldAt', label: 'Fecha de venta' }],
+    permiteColumnas: true,
+    permiteComparar: true,
+    campoFecha: 'soldAt',
     camposBusqueda: [
       { value: 'todos', label: 'Todos los campos' },
       { value: 'saleNumber', label: 'No. Venta' },
@@ -1073,7 +1090,9 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     label: 'Productos',
     fileSlug: 'Productos',
     tieneFecha: true,
-    camposFecha: [{ value: 'createdAt', label: 'Fecha de alta' }],
+    esAgregadoPorPeriodo: true,
+    permiteTopN: true,
+    permiteComparar: true,
     camposBusqueda: [
       { value: 'todos', label: 'Todos los campos' },
       { value: 'name', label: 'Producto' },
@@ -1127,13 +1146,22 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     id: 'categorias',
     label: 'Categorías',
     fileSlug: 'Categorias',
-    tieneFecha: false,
-    camposBusqueda: [{ value: 'todos', label: 'Nombre de categoría' }, { value: 'name', label: 'Categoría' }],
+    tieneFecha: true,
+    esAgregadoPorPeriodo: true,
+    permiteComparar: true,
+    camposBusqueda: [{ value: 'name', label: 'Categoría' }],
     placeholderBuscador: 'Buscar categoría…',
-    grupos: ['Estado'],
-    filtrosAvanzados: [
-      { id: 'isActive', label: 'Activa', grupo: 'Estado', tipo: 'boolean', match: (r, v) => matchBool(r.isActive, v) },
-    ],
+    desplegablePrincipal: {
+      label: 'Estado',
+      multiple: false,
+      opciones: [
+        { value: 'si', label: 'Activa' },
+        { value: 'no', label: 'Inactiva' },
+      ],
+      match: (r, vals) => matchBool(r.isActive, vals[0]),
+    },
+    grupos: [],
+    filtrosAvanzados: [],
     columnas: [
       { id: 'name', header: 'Categoría', sortType: 'text', getRaw: (r) => String(r.name ?? '') },
       { id: 'estadoLabel', header: 'Estado', sortType: 'text', getRaw: (r) => String(r.estadoLabel ?? '') },
@@ -1141,10 +1169,9 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
       { id: 'unidadesVendidas', header: 'Unidades vendidas', align: 'right', sortType: 'number', totalTipo: 'sum_number', getRaw: (r) => Number(r.unidadesVendidas ?? 0), format: (r) => formatearNumero(Number(r.unidadesVendidas ?? 0)) },
       { id: 'importeVendido', header: 'Importe vendido', align: 'right', sortType: 'number', totalTipo: 'sum_currency', isCurrency: true, getRaw: (r) => Number(r.importeVendido ?? 0), format: (r) => formatearMonedaMXN(Number(r.importeVendido ?? 0)) },
     ],
-    opcionesAgrupar: [{ id: 'estadoLabel', label: 'Estado', getKey: (r) => String(r.estadoLabel ?? '') }],
+    opcionesAgrupar: [],
     opcionesGrafica: [
       { id: 'importe', label: 'Participación por importe (MXN)', usaColoresEstado: false, medida: 'cantidad_y_monto', construir: (rows) => groupSlices(rows.filter((r) => Number(r.importeVendido) > 0), (r) => String(r.name), (r) => Number(r.importeVendido || 0)) },
-      { id: 'estado', label: 'Por estado', usaColoresEstado: true, medida: 'cantidad', construir: (rows) => groupSlices(rows, (r) => String(r.estadoLabel)) },
     ],
     calcularIndicadores: (rows) => {
       const units = rows.reduce((s, r) => s + Number(r.unidadesVendidas || 0), 0);
@@ -1162,7 +1189,9 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     label: 'Pedidos',
     fileSlug: 'Pedidos',
     tieneFecha: true,
-    camposFecha: [{ value: 'createdAt', label: 'Fecha de creación' }],
+    permiteColumnas: true,
+    permiteComparar: true,
+    campoFecha: 'createdAt',
     camposBusqueda: [
       { value: 'todos', label: 'Todos los campos' },
       { value: 'folio', label: 'Folio' },
@@ -1195,6 +1224,7 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
       { id: 'sourceLabel', header: 'Canal', sortType: 'text', getRaw: (r) => String(r.sourceLabel ?? '') },
       { id: 'methodLabel', header: 'Pago', sortType: 'text', getRaw: (r) => String(r.methodLabel ?? '') },
       { id: 'customerName', header: 'Cliente', sortType: 'text', getRaw: (r) => String(r.customerName ?? '') },
+      { id: 'staffName', header: 'Atendido por', sortType: 'text', getRaw: (r) => String(r.staffName ?? '') },
       { id: 'prepMin', header: 'Prep. (min)', align: 'right', sortType: 'number', getRaw: (r) => (r.prepMin !== null && r.prepMin !== undefined ? Number(r.prepMin) : null), format: (r) => (r.prepMin !== null && r.prepMin !== undefined ? `${r.prepMin} min` : '—') },
       { id: 'importePesos', header: 'Importe', align: 'right', sortType: 'number', totalTipo: 'sum_currency', isCurrency: true, getRaw: (r) => Number(r.importePesos ?? 0), format: (r) => formatearMonedaMXN(Number(r.importePesos ?? 0)) },
     ],
@@ -1225,7 +1255,8 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     label: 'Clientes',
     fileSlug: 'Clientes',
     tieneFecha: true,
-    camposFecha: [{ value: 'createdAt', label: 'Fecha de registro' }],
+    esAgregadoPorPeriodo: true,
+    permiteTopN: true,
     camposBusqueda: [
       { value: 'todos', label: 'Todos los campos' },
       { value: 'name', label: 'Nombre' },
@@ -1233,10 +1264,18 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
       { value: 'phoneLabel', label: 'Teléfono' },
     ],
     placeholderBuscador: 'Buscar por nombre, número de cliente o teléfono…',
+    desplegablePrincipal: {
+      label: 'Compras en periodo',
+      multiple: false,
+      opciones: [
+        { value: 'si', label: 'Con compras' },
+        { value: 'no', label: 'Sin compras' },
+      ],
+      match: (r, vals) => matchBool(r.conCompras, vals[0]),
+    },
     grupos: ['Actividad y Estado', 'Consumo'],
     filtrosAvanzados: [
       { id: 'isActive', label: 'Cuenta activa', grupo: 'Actividad y Estado', tipo: 'boolean', match: (r, v) => matchBool(r.isActive, v) },
-      { id: 'conCompras', label: 'Con compras en periodo', grupo: 'Actividad y Estado', tipo: 'boolean', match: (r, v) => matchBool(r.conCompras, v) },
       { id: 'recurrente', label: 'Cliente recurrente (>1 orden)', grupo: 'Actividad y Estado', tipo: 'boolean', match: (r, v) => matchBool(r.recurrente, v) },
       { id: 'gastoPeriodo', label: 'Consumo en periodo', grupo: 'Consumo', tipo: 'number_range', isCurrency: true, match: (r, v) => matchNumeroRango(r.gastoPeriodo, v) },
     ],
@@ -1250,9 +1289,7 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
       { id: 'gastoPeriodo', header: 'Consumo (MXN)', align: 'right', sortType: 'number', totalTipo: 'sum_currency', isCurrency: true, getRaw: (r) => Number(r.gastoPeriodo ?? 0), format: (r) => formatearMonedaMXN(Number(r.gastoPeriodo ?? 0)) },
       { id: 'ultimaCompra', header: 'Última compra', sortType: 'date', getRaw: (r) => (r.ultimaCompra ? String(r.ultimaCompra) : ''), format: (r) => (r.ultimaCompra ? formatearFechaHora(String(r.ultimaCompra)) : '—') },
     ],
-    opcionesAgrupar: [
-      { id: 'estadoLabel', label: 'Estado de cuenta', getKey: (r) => String(r.estadoLabel ?? '') },
-    ],
+    opcionesAgrupar: [],
     opcionesGrafica: [
       { id: 'consumo', label: 'Top clientes por consumo (MXN)', usaColoresEstado: false, medida: 'cantidad_y_monto', construir: (rows) => groupSlices(rows.filter((r) => Number(r.gastoPeriodo) > 0), (r) => String(r.name), (r) => Number(r.gastoPeriodo || 0)) },
       { id: 'actividad', label: 'Con compras vs Sin compras', usaColoresEstado: false, medida: 'cantidad', construir: (rows) => groupSlices(rows, (r) => (r.conCompras ? 'Con compras' : 'Sin compras')) },
@@ -1275,9 +1312,14 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     label: 'Cortes de Caja',
     fileSlug: 'Cortes_Caja',
     tieneFecha: true,
-    camposFecha: [{ value: 'openedAt', label: 'Fecha de apertura' }],
-    camposBusqueda: [{ value: 'todos', label: 'Todos' }, { value: 'employeeName', label: 'Cajero' }],
-    placeholderBuscador: 'Buscar por nombre de cajero…',
+    campoFecha: 'openedAt',
+    camposBusqueda: [
+      { value: 'todos', label: 'Todos los campos' },
+      { value: 'id', label: 'No. Sesión' },
+      { value: 'employeeName', label: 'Cajero' },
+      { value: 'closedByName', label: 'Cerrada por' },
+    ],
+    placeholderBuscador: 'Buscar por sesión, cajero o quien cerró…',
     desplegablePrincipal: {
       label: 'Estado de diferencia',
       multiple: true,
@@ -1289,9 +1331,10 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
       ],
       match: (r, vals) => matchMulti(r.diffEstado, vals),
     },
-    grupos: ['Estado y Diferencias'],
+    grupos: ['Montos del corte'],
     filtrosAvanzados: [
-      { id: 'cerrada', label: 'Sesión cerrada', grupo: 'Estado y Diferencias', tipo: 'boolean', match: (r, v) => matchBool(r.cerrada, v) },
+      { id: 'fondoPesos', label: 'Fondo inicial', grupo: 'Montos del corte', tipo: 'number_range', isCurrency: true, match: (r, v) => matchNumeroRango(r.fondoPesos, v) },
+      { id: 'diferenciaPesos', label: 'Diferencia', grupo: 'Montos del corte', tipo: 'number_range', isCurrency: true, match: (r, v) => matchNumeroRango(r.diferenciaPesos, v) },
     ],
     columnas: [
       { id: 'id', header: 'Sesión', sortType: 'text', getRaw: (r) => `#${r.id}` },
@@ -1328,17 +1371,28 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
     id: 'personal',
     label: 'Personal / Cajeros',
     fileSlug: 'Personal',
-    tieneFecha: false,
+    tieneFecha: true,
+    esAgregadoPorPeriodo: true,
     camposBusqueda: [
       { value: 'todos', label: 'Todos' },
       { value: 'name', label: 'Nombre' },
       { value: 'usernameLabel', label: 'Usuario' },
-      { value: 'role', label: 'Rol' },
     ],
-    placeholderBuscador: 'Buscar por nombre, usuario o rol…',
-    grupos: ['Estado y Rol'],
+    placeholderBuscador: 'Buscar por nombre o usuario…',
+    desplegablePrincipal: {
+      label: 'Rol',
+      multiple: true,
+      opciones: [
+        { value: 'ADMINISTRADOR', label: 'Administrador' },
+        { value: 'CAJERO', label: 'Cajero' },
+        { value: 'PREPARACION', label: 'Preparación' },
+      ],
+      match: (r, vals) => matchMulti(r.role, vals),
+    },
+    grupos: ['Estado y Actividad'],
     filtrosAvanzados: [
-      { id: 'isActive', label: 'Activo', grupo: 'Estado y Rol', tipo: 'boolean', match: (r, v) => matchBool(r.isActive, v) },
+      { id: 'isActive', label: 'Cuenta activa', grupo: 'Estado y Actividad', tipo: 'boolean', match: (r, v) => matchBool(r.isActive, v) },
+      { id: 'conCobros', label: 'Con cobros en periodo', grupo: 'Estado y Actividad', tipo: 'boolean', match: (r, v) => matchBool(r.conCobros, v) },
     ],
     columnas: [
       { id: 'name', header: 'Nombre', sortType: 'text', getRaw: (r) => String(r.name ?? '') },
@@ -1350,10 +1404,9 @@ export const CONFIG_REPORTES_AVANZADOS: Record<TipoReporte, ConfigReporteAvanzad
       { id: 'tarjetaPesos', header: 'Tarjeta', align: 'right', sortType: 'number', totalTipo: 'sum_currency', isCurrency: true, getRaw: (r) => Number(r.tarjetaPesos ?? 0), format: (r) => formatearMonedaMXN(Number(r.tarjetaPesos ?? 0)) },
       { id: 'totalCobrado', header: 'Total cobrado', align: 'right', sortType: 'number', totalTipo: 'sum_currency', isCurrency: true, getRaw: (r) => Number(r.totalCobrado ?? 0), format: (r) => formatearMonedaMXN(Number(r.totalCobrado ?? 0)) },
     ],
-    opcionesAgrupar: [{ id: 'role', label: 'Rol', getKey: (r) => String(r.role ?? '') }],
+    opcionesAgrupar: [],
     opcionesGrafica: [
       { id: 'cobrado', label: 'Por total cobrado (MXN)', usaColoresEstado: false, medida: 'cantidad_y_monto', construir: (rows) => groupSlices(rows.filter((r) => Number(r.totalCobrado) > 0), (r) => String(r.name), (r) => Number(r.totalCobrado || 0)) },
-      { id: 'rol', label: 'Por rol', usaColoresEstado: false, medida: 'cantidad', construir: (rows) => groupSlices(rows, (r) => String(r.role)) },
     ],
     calcularIndicadores: (rows) => {
       const tickets = rows.reduce((s, r) => s + Number(r.ticketsCobrados || 0), 0);

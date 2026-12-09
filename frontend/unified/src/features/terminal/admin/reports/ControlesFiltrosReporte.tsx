@@ -470,16 +470,15 @@ export const OpcionesPdfMenu: React.FC<{
                 <label className="rep-field">
                   <span className="rep-label">Orientación</span>
                   <select
-                    value={opciones.orientacion}
+                    value={opciones.orientacion === 'auto' ? 'portrait' : opciones.orientacion}
                     onChange={(e) =>
                       onChange({
                         ...opciones,
-                        orientacion: e.target.value as 'auto' | 'portrait' | 'landscape',
+                        orientacion: e.target.value as 'portrait' | 'landscape',
                       })
                     }
                     className="rep-ctrl"
                   >
-                    <option value="auto">Automática (Vertical)</option>
                     <option value="portrait">Vertical</option>
                     <option value="landscape">Horizontal</option>
                   </select>
