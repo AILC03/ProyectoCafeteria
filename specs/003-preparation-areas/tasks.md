@@ -214,7 +214,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   integración; `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T10 — Endpoints del tablero por área
-- [ ] T10 completada
+- [x] T10 completada
 - **Objetivo:** Listar áreas habilitadas con pendientes y partes paginadas por área.
 - **RF/RNF:** RF-11, RF-17, RF-23, RNF-3, D5
 - **Referencia al plan:** §5.3, T-09, T-14, T-18
@@ -230,6 +230,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar cursores ligados a área y orden estable.
 - **Hecho cuando:** el tablero devuelve solo áreas habilitadas y partes PENDING de
   cada área, con contrato estricto.
+- **Evidencia 2026-12-09:** integración real verifica conteos por área, parte con su
+  item, paginación por área, 403 para CLIENTE y que el detalle de orden no expone la
+  distribución. 229/229 pruebas de integración; `typecheck`, `lint`, `format:check` y
+  `build` correctos.
 
 ### T11 — Cierre de parte e idempotencia
 - [ ] T11 completada

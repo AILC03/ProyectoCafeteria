@@ -5,6 +5,7 @@ import { principal } from '../auth/auth.http.js';
 import type { Principal } from '../auth/auth.types.js';
 import type { OrdersService } from './orders.service.js';
 import * as input from './orders.validation.js';
+import { preparationPartsQuery } from './preparation.validation.js';
 
 export function ordersController(service: OrdersService) {
   const createMobile: RequestHandler = async (request, response) => {
@@ -58,6 +59,20 @@ export function ordersController(service: OrdersService) {
     response.json(
       jsonValue(
         await service.preparation(principal(response), pageQuerySchema.parse(request.query)),
+      ),
+    );
+  };
+  const preparationAreas: RequestHandler = async (request, response) => {
+    input.emptyInput.parse(request.query);
+    response.json(jsonValue(await service.preparationAreas(principal(response))));
+  };
+  const preparationPartList: RequestHandler = async (request, response) => {
+    response.json(
+      jsonValue(
+        await service.preparationParts(
+          principal(response),
+          preparationPartsQuery.parse(request.query),
+        ),
       ),
     );
   };
@@ -121,6 +136,8 @@ export function ordersController(service: OrdersService) {
     get,
     adminList,
     preparation,
+    preparationAreas,
+    preparationPartList,
     kitchenHistory,
     searchCustomer,
     listCustomers,

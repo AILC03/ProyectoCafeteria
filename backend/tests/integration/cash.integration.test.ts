@@ -855,6 +855,32 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     expect(stored.readyByEmployeeId).toBeNull();
     expect(await db.orderPreparationPart.count({ where: { orderId: stored.id } })).toBe(0);
   });
+  it('T10 expone el tablero por área sin filtrar la distribución al detalle de orden', async () => {
+    const session = await open(),
+      order = await newOrder();
+    expect((await charge(session.id, order)).status).toBe(201);
+    const principal = await db.preparationArea.findFirstOrThrow({ where: { name: 'Principal' } });
+    const areas = await get('/api/v1/preparation/areas', who('prep'));
+    expect(areas.status).toBe(200);
+    const principalView = areas.body.data.find(
+      (area: { id: string }) => area.id === principal.id.toString(),
+    );
+    expect(Number(principalView.pendingParts)).toBeGreaterThanOrEqual(1);
+    expect(Number(principalView.pendingOrders)).toBeGreaterThanOrEqual(1);
+    const parts = await get(
+      `/api/v1/preparation/parts?areaId=${principal.id}&limit=20`,
+      who('prep'),
+    );
+    expect(parts.status).toBe(200);
+    const part = parts.body.data.find((row: { orderId: string }) => row.orderId === order.id);
+    expect(part).toMatchObject({ status: 'PENDING' });
+    expect(part.items[0]).toMatchObject({ productName: 'Agua (demo)', quantity: 1 });
+    const detail = await get(`/api/v1/orders/${order.id}`, who('prep'));
+    expect(detail.status).toBe(200);
+    expect(detail.body.data).not.toHaveProperty('preparationParts');
+    expect(detail.body.data).not.toHaveProperty('areas');
+    expect((await get('/api/v1/preparation/areas', who('client'))).status).toBe(403);
+  });
   it('efectivo insuficiente, cambio incorrecto, extras y claves inválidas: sin efectos parciales', async () => {
     const session = await open(),
       order = await newOrder(),

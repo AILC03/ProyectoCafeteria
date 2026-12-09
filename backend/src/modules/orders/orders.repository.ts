@@ -405,6 +405,79 @@ export class OrdersTransaction {
       }),
     );
   }
+  async preparationAreas() {
+    return this.tx.$queryRaw<
+      { id: string; name: string; pendingParts: string; pendingOrders: string }[]
+    >(Prisma.sql`
+      SELECT a.id::text AS id, a.name,
+        COUNT(p.id) FILTER (WHERE p.status='PENDING')::text AS "pendingParts",
+        COUNT(DISTINCT p.order_id) FILTER (WHERE p.status='PENDING')::text AS "pendingOrders"
+      FROM preparation_areas a
+      LEFT JOIN order_preparation_parts p ON p.area_id=a.id AND p.status='PENDING'
+      WHERE a.is_active=true
+      GROUP BY a.id,a.name
+      ORDER BY lower(a.name),a.id`);
+  }
+  async preparationParts(areaId: bigint, limit: number, after?: Position) {
+    const rows = await this.tx.$queryRaw<
+      {
+        id: bigint;
+        orderId: bigint;
+        folio: string;
+        customerName: string | null;
+        guestName: string | null;
+        paidAt: string;
+        createdAt: string;
+        positionTime: string;
+      }[]
+    >(Prisma.sql`
+      SELECT p.id,p.order_id AS "orderId",o.folio,o.customer_name_snapshot AS "customerName",
+        o.guest_name AS "guestName",
+        to_char(o.paid_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "paidAt",
+        to_char(p.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt",
+        to_char(p.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "positionTime"
+      FROM order_preparation_parts p JOIN orders o ON o.id=p.order_id
+      WHERE p.area_id=${areaId} AND p.status='PENDING' AND o.status='EN_PREPARACION'
+      ${after ? Prisma.sql`AND (p.created_at,p.id)>(${after.createdAt}::timestamptz,${BigInt(after.id)})` : Prisma.empty}
+      ORDER BY p.created_at,p.id LIMIT ${limit + 1}`);
+    const itemRows = rows.length
+      ? await this.tx.orderPreparationPartItem.findMany({
+          where: { partId: { in: rows.map((row) => row.id) } },
+          include: {
+            orderItem: {
+              select: {
+                productNameSnapshot: true,
+                quantity: true,
+                order_item_option_orderItemId: {
+                  orderBy: { id: 'asc' },
+                  select: { groupNameSnapshot: true, optionNameSnapshot: true },
+                },
+              },
+            },
+          },
+        })
+      : [];
+    return rows.map(({ positionTime, ...row }) => ({
+      data: {
+        ...row,
+        id: row.id.toString(),
+        orderId: row.orderId.toString(),
+        status: 'PENDING' as const,
+        items: itemRows
+          .filter((item) => item.partId === row.id)
+          .map((item) => ({
+            orderItemId: item.orderItemId.toString(),
+            productName: item.orderItem.productNameSnapshot,
+            quantity: item.orderItem.quantity,
+            options: item.orderItem.order_item_option_orderItemId.map((option) => ({
+              groupName: option.groupNameSnapshot,
+              optionName: option.optionNameSnapshot,
+            })),
+          })),
+      },
+      position: { id: row.id.toString(), createdAt: positionTime },
+    }));
+  }
   async preparation(limit: number, after?: Position) {
     const rows = await this.tx.$queryRaw<
       {

@@ -9,6 +9,7 @@ import { OrdersRepository, orderDto, type OrdersTransaction } from './orders.rep
 import type { TicketCipher } from '../tickets/tickets.cipher.js';
 import { orderConflict, priceOrder } from './orders.pricing.js';
 import type { AdminOrdersQuery, CustomerSelection, OrderInput } from './orders.validation.js';
+import type { PreparationPartsQuery } from './preparation.validation.js';
 
 const digest = (input: string) => createHash('sha256').update(input).digest('hex');
 function canonical(input: unknown): string {
@@ -292,6 +293,27 @@ export class OrdersService {
         input.limit,
         'kitchen-history',
         'LISTO:2h',
+      );
+    });
+  }
+  preparationAreas(actor: Principal) {
+    return this.repository.transaction(async (tx) => {
+      const role = await tx.actor(actor, this.now());
+      if (!staff(role) && role !== 'PREPARACION') throw forbidden();
+      return { data: await tx.preparationAreas() };
+    });
+  }
+  preparationParts(actor: Principal, input: PreparationPartsQuery) {
+    const filters = JSON.stringify({ areaId: input.areaId.toString() });
+    const after = decodeCursor(input.cursor, 'preparation-parts', filters);
+    return this.repository.transaction(async (tx) => {
+      const role = await tx.actor(actor, this.now());
+      if (!staff(role) && role !== 'PREPARACION') throw forbidden();
+      return paginate(
+        await tx.preparationParts(input.areaId, input.limit, after),
+        input.limit,
+        'preparation-parts',
+        filters,
       );
     });
   }

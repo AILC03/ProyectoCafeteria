@@ -67,6 +67,20 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     controller.kitchenHistory,
   );
   router.get(
+    '/preparation/areas',
+    noStore,
+    signedIn,
+    authorize('PREPARACION', 'CAJERO'),
+    controller.preparationAreas,
+  );
+  router.get(
+    '/preparation/parts',
+    noStore,
+    signedIn,
+    authorize('PREPARACION', 'CAJERO'),
+    controller.preparationPartList,
+  );
+  router.get(
     '/preparation/orders',
     noStore,
     signedIn,
