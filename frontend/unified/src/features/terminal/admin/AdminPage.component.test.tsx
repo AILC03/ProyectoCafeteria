@@ -361,8 +361,12 @@ describe('administrative workspace (TASK-19)', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Secciones de configuración' });
     fireEvent.click(within(tabs).getByRole('link', { name: 'Categorías' }));
     expect(await screen.findByText('Bebidas')).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Comida' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(screen.queryByRole('textbox', { name: 'Nombre' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir categoría' }));
+    const categoryDialog = await screen.findByRole('dialog', { name: 'Añadir categoría' });
+    fireEvent.change(within(categoryDialog).getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Comida' } });
+    fireEvent.click(within(categoryDialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Añadir categoría' })).not.toBeInTheDocument());
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent('guardado');
     expect(bodies).toEqual([{ name: 'Comida', isActive: true }]);
   });
@@ -424,9 +428,11 @@ describe('administrative workspace (TASK-19)', () => {
     setup();
     fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Categorías' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Nuevo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cambió o ya existe/);
+    const dialog = await screen.findByRole('dialog', { name: 'Editar Bebidas' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Nuevo' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/cambió o ya existe/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.getByText('Bebidas')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Actualizar lista' })).toBeEnabled();
   });
@@ -499,6 +505,7 @@ describe('administrative workspace (TASK-19)', () => {
     );
     setup();
     fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Categorías' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir categoría' }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Nombre' }), { target: { value: 'Comida' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/puede haberse aplicado/);

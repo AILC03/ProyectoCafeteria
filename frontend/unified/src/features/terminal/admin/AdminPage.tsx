@@ -257,12 +257,12 @@ function Collection({ kind }: { kind: AdminKind }) {
     setRefresh((value) => value + 1);
   }
 
-  function openProductForm(entity: AdminEntity | null): void {
+  function openForm(entity: AdminEntity | null): void {
     edit(entity);
     setFormOpen(true);
   }
 
-  function closeProductForm(): void {
+  function closeForm(): void {
     if (busy || quickBusy) return;
     setFormOpen(false);
     edit(null);
@@ -342,7 +342,7 @@ function Collection({ kind }: { kind: AdminKind }) {
       }
       setNotice(`${saved.name} guardado en el servidor.`);
       edit(null);
-      if (kind === 'products') setFormOpen(false);
+      if (kind === 'products' || kind === 'categories') setFormOpen(false);
       resetAfterMutation();
     } catch (reason) {
       if (isUncertainAdminMutation(reason)) setUncertain(true);
@@ -454,7 +454,7 @@ function Collection({ kind }: { kind: AdminKind }) {
       </section>
       {editing === null && <ProductOptionsFields key={optionsVersion} value={newOptions} onChange={setNewOptions} onBlocked={setOptionsBlocked} disabled={busy || uncertain} />}
       <div className="admin-product-dialog-footer">
-        {formOpen && <button type="button" className="admin-product-btn-cancel" disabled={busy} onClick={closeProductForm}>Cancelar</button>}
+        {formOpen && <button type="button" className="admin-product-btn-cancel" disabled={busy} onClick={closeForm}>Cancelar</button>}
         <button type="submit" className="admin-product-btn-submit" disabled={busy || uncertain || loading || quickBusy || (editing === null && optionsBlocked)}>
           {busy ? 'Guardando…' : 'Guardar'}
         </button>
@@ -462,7 +462,8 @@ function Collection({ kind }: { kind: AdminKind }) {
     </>
   ) : (
     <>
-      <h3>{editing === null ? `Crear ${LABELS[kind].toLowerCase()}` : `Editar ${editing.name}`}</h3>
+      {actionError !== null && formOpen && <p role="alert">{actionError}</p>}
+      {kind !== 'categories' && <h3>{editing === null ? `Crear ${LABELS[kind].toLowerCase()}` : `Editar ${editing.name}`}</h3>}
       {kind === 'option-values' && editing === null && <>
         <label>Grupo de opciones
           <select value={groupId} required disabled={referencesLoading}
@@ -510,8 +511,20 @@ function Collection({ kind }: { kind: AdminKind }) {
                 onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))} />}
           {field.hint !== undefined && <span className="field-hint">{field.hint}</span>}
         </label>)}
-      <button type="submit" disabled={busy || uncertain || loading || quickBusy}>{busy ? 'Guardando…' : 'Guardar'}</button>
-      {editing !== null && <button type="button" disabled={busy} onClick={() => edit(null)}>Cancelar edición</button>}
+      {kind === 'categories' ? (
+        <>
+          <div className="admin-product-dialog-footer">
+            <button type="button" className="admin-product-btn-cancel" disabled={busy} onClick={closeForm}>Cancelar</button>
+            <button type="submit" className="admin-product-btn-submit" disabled={busy || uncertain || loading || quickBusy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+          </div>
+          {uncertain && <button type="button" disabled={loading} onClick={reload}>Consultar lista antes de continuar</button>}
+        </>
+      ) : (
+        <>
+          <button type="submit" disabled={busy || uncertain || loading || quickBusy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+          {editing !== null && <button type="button" disabled={busy} onClick={() => edit(null)}>Cancelar edición</button>}
+        </>
+      )}
     </>
   );
 
@@ -519,12 +532,14 @@ function Collection({ kind }: { kind: AdminKind }) {
     <h2 id="admin-collection-title">{LABELS[kind]}</h2>
     <p>Los cambios se confirman únicamente con la respuesta de la API. No se habilitan servicios externos ni restablecimiento de NIP.</p>
     {kind === 'products' && <button type="button" className="admin-add-product" disabled={busy || loading}
-      onClick={() => openProductForm(null)}>Añadir producto</button>}
+      onClick={() => openForm(null)}>Añadir producto</button>}
+    {kind === 'categories' && <button type="button" className="admin-add-product" disabled={busy || loading}
+      onClick={() => openForm(null)}>Añadir categoría</button>}
     {kind !== 'employees' && <label className="admin-inline"><input type="checkbox" checked={includeDeleted}
       onChange={(event) => { setIncludeDeleted(event.target.checked); setIndex(0); setCursors([null]); }} /> Mostrar dados de baja</label>}
-    <button type="button" disabled={busy || loading} onClick={reload}>{uncertain ? 'Consultar lista antes de continuar' : 'Actualizar lista'}</button>
+    {!formOpen && <button type="button" disabled={busy || loading} onClick={reload}>{uncertain ? 'Consultar lista antes de continuar' : 'Actualizar lista'}</button>}
     {error !== null && <p role="alert">{error}</p>}
-    {actionError !== null && !(kind === 'products' && formOpen) && <p role="alert">{actionError}</p>}
+    {actionError !== null && !formOpen && <p role="alert">{actionError}</p>}
     {notice !== null && <p role="status">{notice}</p>}
     {!loading && items.length === 0 && error === null && <p role="status">No hay registros en esta página.</p>}
     <ul className="admin-list">
@@ -537,7 +552,7 @@ function Collection({ kind }: { kind: AdminKind }) {
         {'role' in item && <><span className="admin-employee-role">{item.role}</span><span className={`admin-employee-state${item.isActive ? '' : ' admin-employee-state-inactive'}`}>{item.isActive ? 'Activo' : 'Inactivo'}</span></>}
         {'deletedAt' in item && item.deletedAt !== null && <span> · Baja registrada</span>}
         <button type="button" disabled={busy || uncertain || 'deletedAt' in item && item.deletedAt !== null}
-          onClick={() => kind === 'products' ? openProductForm(item) : edit(item)}>Editar</button>
+          onClick={() => kind === 'products' || kind === 'categories' ? openForm(item) : edit(item)}>Editar</button>
         {kind === 'products' && 'basePriceCents' in item && <button type="button" disabled={busy}
           onClick={() => {
             if (configuration?.id !== item.id) { setPendingConfiguration(undefined); setConfiguration(item); }
@@ -558,9 +573,23 @@ function Collection({ kind }: { kind: AdminKind }) {
         title={editing === null ? 'Añadir producto' : `Editar ${editing.name}`}
         description="Completa los datos y, si quieres, asigna grupos y valores. La configuración se guarda después del alta."
         className="admin-options-dialog admin-product-dialog"
-        onClose={closeProductForm}
+        onClose={closeForm}
         hideClose={busy || quickBusy}
         dismissible={!busy && !quickBusy}
+      >
+        <div className="admin-options-dialog-content">
+          <form className="admin-form admin-product-form" onSubmit={(event) => { void submit(event); }}>{formContent}</form>
+        </div>
+      </PosDialog>
+    ) : kind === 'categories' ? (
+      formOpen && <PosDialog
+        titleId="category-form-title"
+        title={editing === null ? 'Añadir categoría' : `Editar ${editing.name}`}
+        description="Escribe el nombre y define si la categoría está activa. Los cambios se guardan al confirmar."
+        className="admin-options-dialog admin-product-dialog"
+        onClose={closeForm}
+        hideClose={busy}
+        dismissible={!busy}
       >
         <div className="admin-options-dialog-content">
           <form className="admin-form admin-product-form" onSubmit={(event) => { void submit(event); }}>{formContent}</form>
