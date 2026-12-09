@@ -318,7 +318,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   listado, alta en diálogo, deshabilitado y eliminación. `typecheck` y `lint` correctos.
 
 ### T15 — Selector de área en categorías
-- [ ] T15 completada
+- [x] T15 completada
 - **Objetivo:** Asignar o retirar área desde el alta/edición de categoría y mostrarla
   en el listado.
 - **RF/RNF:** RF-7..RF-9, RF-21, D8
@@ -334,6 +334,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar que categorías nuevas nacen sin área.
 - **Hecho cuando:** la categoría se puede asignar desde el formulario y el listado
   refleja el área o “Entrega inmediata”.
+- **Evidencia 2026-12-09:** selector añadido al alta/edición, opción “Sin área” y
+  listado con nombre de área; prueba de componente del envío de `preparationAreaId`.
+  `typecheck` y `lint` correctos.
 
 ### T16 — Cliente y parseo del tablero de cocina
 - [ ] T16 completada

@@ -11,6 +11,7 @@ import { AdminPreparationAreasPage } from './preparation-areas/AdminPreparationA
 import { SessionSettings } from './SessionSettings';
 import { ProductOptionsFields } from './ProductOptionsFields';
 import { listAllAdmin } from './adminReferences';
+import { listPreparationAreas, type PreparationArea } from './preparation-areas/preparationAreasApi';
 import { PosDialog } from '../pos/PosDialog';
 import {
   deleteAdmin, formatAdminError, formatAdminMutationError, getConfiguration, isUncertainAdminMutation,
@@ -23,7 +24,11 @@ const LABELS: Record<AdminKind, string> = {
   'option-values': 'Valores de opciones', employees: 'Personal',
 };
 const FIELDS: Record<AdminKind, Array<{ key: string; label: string; type?: string; required?: boolean; hint?: string }>> = {
-  categories: [{ key: 'name', label: 'Nombre', required: true }, { key: 'isActive', label: 'Activa', type: 'checkbox' }],
+  categories: [
+    { key: 'name', label: 'Nombre', required: true },
+    { key: 'isActive', label: 'Activa', type: 'checkbox' },
+    { key: 'preparationAreaId', label: 'Área de preparación', type: 'area' },
+  ],
   products: [
     { key: 'name', label: 'Nombre', required: true },
     { key: 'categoryId', label: 'Categoría', type: 'category', required: true },
@@ -171,6 +176,7 @@ function Collection({ kind }: { kind: AdminKind }) {
   const [form, setForm] = useState<Record<string, string | boolean>>(asForm());
   const [groupId, setGroupId] = useState('');
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [preparationAreas, setPreparationAreas] = useState<PreparationArea[]>([]);
   const [groups, setGroups] = useState<AdminGroup[]>([]);
   const [referencesLoading, setReferencesLoading] = useState(false);
   const [quickName, setQuickName] = useState('');
@@ -202,6 +208,15 @@ function Collection({ kind }: { kind: AdminKind }) {
     }).finally(() => {
       if (!controller.signal.aborted) setReferencesLoading(false);
     });
+    return () => controller.abort();
+  }, [kind, refresh]);
+
+  useEffect(() => {
+    if (kind !== 'categories') return;
+    const controller = new AbortController();
+    listPreparationAreas(controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setPreparationAreas(result); })
+      .catch(() => { if (!controller.signal.aborted) setQuickError('No se pudieron consultar las áreas de preparación.'); });
     return () => controller.abort();
   }, [kind, refresh]);
 
@@ -499,6 +514,12 @@ function Collection({ kind }: { kind: AdminKind }) {
         .map((field) => <label key={field.key}>{field.label}
           {field.type === 'checkbox' ? <input type="checkbox" checked={form[field.key] === true}
             onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.checked }))} />
+            : field.type === 'area' ? <select value={String(form[field.key] ?? '')}
+              disabled={referencesLoading}
+              onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))}>
+              <option value="">Sin área (entrega inmediata)</option>
+              {preparationAreas.map((area) => <option key={area.id} value={area.id}>{area.name}{area.isActive ? '' : ' (deshabilitada)'}</option>)}
+            </select>
             : field.type === 'role' ? <select value={String(form[field.key] ?? '')}
               onChange={(event) => setForm((previous) => ({ ...previous, [field.key]: event.target.value }))}>
               {form.role === 'GERENTE' && <option value="GERENTE" disabled>GERENTE (legado, no asignable)</option>}
@@ -550,6 +571,9 @@ function Collection({ kind }: { kind: AdminKind }) {
         {kind === 'products' && 'imageUrl' in item && item.imageUrl === null && <span className="admin-no-image">Sin imagen</span>}
         {'basePriceCents' in item && <span>{formatMxnCents(item.basePriceCents)}</span>}
         {kind === 'products' && 'isAvailable' in item && <span className={`admin-product-state${item.isAvailable ? '' : ' admin-product-state-soldout'}`}>{item.isAvailable ? 'Disponible' : 'Agotado'}</span>}
+        {kind === 'categories' && 'preparationAreaName' in item && (
+          <span>{item.preparationAreaName ?? 'Entrega inmediata'}</span>
+        )}
         {'role' in item && <><span className="admin-employee-role">{item.role}</span><span className={`admin-employee-state${item.isActive ? '' : ' admin-employee-state-inactive'}`}>{item.isActive ? 'Activo' : 'Inactivo'}</span></>}
         {'deletedAt' in item && item.deletedAt !== null && <span> · Baja registrada</span>}
         <button type="button" disabled={busy || uncertain || 'deletedAt' in item && item.deletedAt !== null}

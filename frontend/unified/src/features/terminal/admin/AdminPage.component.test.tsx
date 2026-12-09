@@ -50,6 +50,9 @@ function setup(actor = admin, path = '/terminal/administracion') {
       HttpResponse.json({ data: dashboardSummary(request.url) }),
     ),
     http.get('/api/v1/cash-sessions/current', () => HttpResponse.json({ data: null })),
+    http.get('/api/v1/admin/preparation-areas', () => HttpResponse.json({
+      data: [{ id: '5', name: 'Principal', isActive: true, categoryCount: '0', categories: [] }],
+    })),
     http.get('/api/v1/sales', () =>
       HttpResponse.json({ data: [], page: { limit: 5, nextCursor: null } }),
     ),
@@ -371,6 +374,24 @@ describe('administrative workspace (TASK-19)', () => {
     expect(bodies).toEqual([{ name: 'Comida', isActive: true }]);
   });
 
+  test('asigna el área de preparación desde el formulario de categoría', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get('/api/v1/admin/categories', () => HttpResponse.json({ data: [category], page: { limit: 20, nextCursor: null } })),
+      http.post('/api/v1/admin/categories', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ data: { ...category, id: '7', name: 'Barra', preparationAreaId: '5', preparationAreaName: 'Principal' } }, { status: 201 });
+      }),
+    );
+    setup();
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Secciones de configuración' })).getByRole('link', { name: 'Categorías' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir categoría' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Añadir categoría' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Barra' } });
+    fireEvent.change(within(dialog).getByLabelText('Área de preparación'), { target: { value: '5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(bodies).toEqual([{ name: 'Barra', isActive: true, preparationAreaId: '5' }]));
+  });
   test('la sección Caja permanece en Administración y no abre la caja operativa', async () => {
     const requested: string[] = [];
     server.use(
