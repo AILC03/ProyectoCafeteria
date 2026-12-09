@@ -151,7 +151,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `format:check` y `build` correctos.
 
 ### T7 — Contrato OpenAPI administrativo
-- [ ] T7 completada
+- [x] T7 completada
 - **Objetivo:** Documentar áreas, campos de categoría y errores en OpenAPI 0.17.0.
 - **RF/RNF:** RF-1..RF-9, RF-18..RF-21
 - **Referencia al plan:** §5.2, D11, T-22
@@ -165,6 +165,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Revisar que no se documenten rutas aún no implementadas.
 - **Hecho cuando:** `api:validate` pasa y el contrato administrativo coincide con las
   respuestas implementadas.
+- **Evidencia 2026-12-09:** OpenAPI 0.17.0 documenta listado, alta, edición y borrado de
+  áreas, campos de área en categorías y errores; `api:validate` pasa con 88 ejemplos y
+  `format:check` está limpio.
 
 ### T8 — Distribución en pago CASH
 - [ ] T8 completada

@@ -1,5 +1,16 @@
 # Estado del contrato y operaciones por completar
 
+## Áreas de preparación — 2026-12-09
+
+OpenAPI **0.17.0** documenta la administración de áreas de preparación y la asignación
+única de categoría. `GET/POST /admin/preparation-areas` y
+`PATCH/DELETE /admin/preparation-areas/{id}` son exclusivos de ADMINISTRADOR; las
+categorías exponen `preparationAreaId` y `preparationAreaName`. Deshabilitar un área
+deshabilita sus categorías; habilitar solo reactiva las deshabilitadas automáticamente.
+No se puede deshabilitar o eliminar la última área habilitada, ni eliminar un área con
+categorías o partes pendientes. [Spec](../../specs/003-preparation-areas/spec.md) y
+[plan](../../specs/003-preparation-areas/plan.md).
+
 ## Reportes administrativos — 2026-12-09
 
 OpenAPI **0.16.0** documenta el espacio de reportes administrativos implementado en

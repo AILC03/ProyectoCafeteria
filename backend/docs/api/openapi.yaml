@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.16.0
+  version: 0.17.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
     tickets, clientes, favoritos, ventas, reportes administrativos, supervisión administrativa de
     caja y worker. Registro exclusivamente por QR pagado. La entrega del 2026-12-09 documenta el
@@ -1192,6 +1192,219 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PasswordChange'
+  /api/v1/admin/preparation-areas:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Admin
+      operationId: listAdminPreparationAreas
+      summary: 'Solo ADMINISTRADOR: listar áreas de preparación.'
+      description: >-
+        Áreas con su estado y categorías asignadas. Solo lectura; cualquier rol distinto
+        de ADMINISTRADOR recibe 403. Respuesta privada no-store.
+      security: *a9
+      parameters: []
+      responses:
+        '200':
+          description: Áreas de preparación.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminPreparationArea'
+                required:
+                  - data
+        '400': &prepArea400
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401': &prepArea401
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403': &prepArea403
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': &prepArea429
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500': &prepArea500
+          description: INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503': &prepArea503
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Admin
+      operationId: createAdminPreparationArea
+      summary: 'Solo ADMINISTRADOR: crear área de preparación.'
+      security: *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreparationAreaCreate'
+      responses:
+        '201':
+          description: Área creada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminPreparationArea'
+                required:
+                  - data
+        '400': *prepArea400
+        '401': *prepArea401
+        '403': *prepArea403
+        '409':
+          description: CATALOG_CONFLICT por nombre duplicado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': *prepArea429
+        '500': *prepArea500
+        '503': *prepArea503
+  /api/v1/admin/preparation-areas/{id}:
+    patch:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Admin
+      operationId: updateAdminPreparationArea
+      summary: 'Solo ADMINISTRADOR: renombrar, habilitar o deshabilitar un área.'
+      description: >-
+        Deshabilitar exige otra área habilitada y cero partes pendientes; deshabilita
+        automáticamente sus categorías. Habilitar reactiva solo las categorías deshabilitadas
+        automáticamente con el área. No se puede deshabilitar la última área habilitada.
+      security: *a9
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreparationAreaPatch'
+      responses:
+        '200':
+          description: Área actualizada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminPreparationArea'
+                required:
+                  - data
+        '400': *prepArea400
+        '401': *prepArea401
+        '403': *prepArea403
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: CATALOG_CONFLICT por nombre, última área o partes pendientes.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': *prepArea429
+        '500': *prepArea500
+        '503': *prepArea503
+    delete:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Admin
+      operationId: deleteAdminPreparationArea
+      summary: 'Solo ADMINISTRADOR: eliminar un área sin categorías ni pendientes.'
+      description: >-
+        El borrado es permanente. Rechaza 409 si conserva categorías, partes pendientes o
+        es la última área habilitada. Las partes completadas conservan el snapshot del área.
+      security: *a9
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+            example: {}
+      responses:
+        '200':
+          description: Área eliminada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PreparationAreaDeleted'
+                required:
+                  - data
+        '400': *prepArea400
+        '401': *prepArea401
+        '403': *prepArea403
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: CATALOG_CONFLICT por categorías, pendientes o última área.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': *prepArea429
+        '500': *prepArea500
+        '503': *prepArea503
   /api/v1/admin/categories:
     get:
       tags:
@@ -13683,6 +13896,76 @@ components:
               - values
       required:
         - groups
+    PreparationAreaCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+        - name
+    PreparationAreaPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive:
+          type: boolean
+    PreparationAreaDeleted:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+        - id
+        - name
+    PreparationAreaCategory:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive: *a73
+      required:
+        - id
+        - name
+        - isActive
+    AdminPreparationArea:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        isActive: *a73
+        categoryCount:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreparationAreaCategory'
+      required:
+        - id
+        - name
+        - isActive
+        - categoryCount
+        - categories
     AdminCategory:
       type: object
       additionalProperties: false
