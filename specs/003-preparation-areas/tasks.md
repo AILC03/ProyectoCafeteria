@@ -22,7 +22,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
 ## Tareas
 
 ### T1 — Esquema Prisma y migración aditiva
-- [ ] T1 completada
+- [x] T1 completada
 - **Objetivo:** Persistir áreas, asignación única de categoría, partes e items, con
   Área Principal y asignación inicial de categorías existentes.
 - **RF/RNF:** RF-1..RF-7, RF-10, RN-2, RN-3, RN-12, RN-16
@@ -40,6 +40,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
      pagos, ventas ni categorías históricas.
 - **Hecho cuando:** `db:validate` pasa y la migración se aplica limpia en base vacía y
   en base con datos; Principal existe con las categorías iniciales esperadas.
+- **Evidencia 2026-12-09:** `db:validate`, `typecheck`, `lint`, `build`, `test`
+  (216/216) y `test:integration` (12 suites/224) pasaron. En base temporal con una
+  categoría previa, la migración creó Principal y asignó la categoría; la base se
+  eliminó al terminar.
 
 ### T2 — Validaciones y DTOs de dominio
 - [ ] T2 completada

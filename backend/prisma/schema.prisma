@@ -68,6 +68,11 @@ enum JobStatus {
   FAILED
 }
 
+enum PreparationPartStatus {
+  PENDING
+  READY
+}
+
 enum IncidentStatus {
   OPEN
   REVIEWING
@@ -115,6 +120,7 @@ model User {
   email_verification_token_customerId          EmailVerificationToken[]
   audit_event_actorId                          AuditEvent[]                @relation("AuditActor")
   audit_event_customerId                       AuditEvent[]                @relation("AuditCustomer")
+  preparation_part_readyByEmployeeId           OrderPreparationPart[]      @relation("PreparationPartReadyBy")
 
   @@map("users")
 }
@@ -144,14 +150,30 @@ model PinRecoveryToken {
   @@map("pin_recovery_tokens")
 }
 
+model PreparationArea {
+  id                    BigInt                 @id @default(autoincrement())
+  name                  String                 @db.VarChar(120)
+  isActive              Boolean                @default(true) @map("is_active")
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  categories            Category[]
+  orderPreparationParts OrderPreparationPart[]
+
+  @@map("preparation_areas")
+}
+
 model Category {
-  id                 BigInt    @id @default(autoincrement())
-  name               String    @db.VarChar(120)
-  isActive           Boolean   @default(true) @map("is_active")
-  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                 BigInt           @id @default(autoincrement())
+  name               String           @db.VarChar(120)
+  isActive           Boolean          @default(true) @map("is_active")
+  preparationAreaId  BigInt?          @map("preparation_area_id")
+  autoDisabledByArea Boolean          @default(false) @map("auto_disabled_by_area")
+  deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  preparationArea    PreparationArea? @relation(fields: [preparationAreaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   product_categoryId Product[]
 
+  @@index([preparationAreaId], map: "categories_preparation_area_id_idx")
   @@index([createdAt, id], map: "categories_created_at_id_idx")
   @@map("categories")
 }
@@ -232,36 +254,37 @@ model ProductOptionValue {
 }
 
 model Order {
-  id                       BigInt            @id @default(autoincrement())
-  folio                    String            @unique @db.VarChar(32)
-  customerId               BigInt?           @map("customer_id")
-  customerNameSnapshot     String?           @map("customer_name_snapshot") @db.VarChar(120)
-  createdByEmployeeId      BigInt?           @map("created_by_employee_id")
-  guestName                String?           @map("guest_name") @db.VarChar(120)
+  id                       BigInt                 @id @default(autoincrement())
+  folio                    String                 @unique @db.VarChar(32)
+  customerId               BigInt?                @map("customer_id")
+  customerNameSnapshot     String?                @map("customer_name_snapshot") @db.VarChar(120)
+  createdByEmployeeId      BigInt?                @map("created_by_employee_id")
+  guestName                String?                @map("guest_name") @db.VarChar(120)
   source                   OrderSource
-  status                   OrderStatus       @default(PENDIENTE_PAGO)
-  paymentMethod            PaymentMethod     @map("payment_method")
-  totalCents               BigInt            @map("total_cents")
-  paymentExpiresAt         DateTime          @map("payment_expires_at") @db.Timestamptz(6)
-  cashQrTokenHash          String?           @unique @map("cash_qr_token_hash") @db.Char(64)
-  cashQrEncryptedPayload   String?           @map("cash_qr_encrypted_payload")
-  cashQrKeyVersion         String?           @map("cash_qr_key_version") @db.VarChar(32)
-  checkoutTokenHash        String?           @unique @map("checkout_token_hash") @db.Char(64)
-  checkoutEncryptedPayload String?           @map("checkout_encrypted_payload")
-  checkoutKeyVersion       String?           @map("checkout_key_version") @db.VarChar(32)
-  paidAt                   DateTime?         @map("paid_at") @db.Timestamptz(6)
-  readyAt                  DateTime?         @map("ready_at") @db.Timestamptz(6)
-  readyByEmployeeId        BigInt?           @map("ready_by_employee_id")
-  expiredAt                DateTime?         @map("expired_at") @db.Timestamptz(6)
-  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt                DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  customer                 User?             @relation("OrderCustomer", fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdByEmployee        User?             @relation("OrderCreator", fields: [createdByEmployeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  readyByEmployee          User?             @relation("OrderReadyBy", fields: [readyByEmployeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  status                   OrderStatus            @default(PENDIENTE_PAGO)
+  paymentMethod            PaymentMethod          @map("payment_method")
+  totalCents               BigInt                 @map("total_cents")
+  paymentExpiresAt         DateTime               @map("payment_expires_at") @db.Timestamptz(6)
+  cashQrTokenHash          String?                @unique @map("cash_qr_token_hash") @db.Char(64)
+  cashQrEncryptedPayload   String?                @map("cash_qr_encrypted_payload")
+  cashQrKeyVersion         String?                @map("cash_qr_key_version") @db.VarChar(32)
+  checkoutTokenHash        String?                @unique @map("checkout_token_hash") @db.Char(64)
+  checkoutEncryptedPayload String?                @map("checkout_encrypted_payload")
+  checkoutKeyVersion       String?                @map("checkout_key_version") @db.VarChar(32)
+  paidAt                   DateTime?              @map("paid_at") @db.Timestamptz(6)
+  readyAt                  DateTime?              @map("ready_at") @db.Timestamptz(6)
+  readyByEmployeeId        BigInt?                @map("ready_by_employee_id")
+  expiredAt                DateTime?              @map("expired_at") @db.Timestamptz(6)
+  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer                 User?                  @relation("OrderCustomer", fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdByEmployee        User?                  @relation("OrderCreator", fields: [createdByEmployeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  readyByEmployee          User?                  @relation("OrderReadyBy", fields: [readyByEmployeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   order_item_orderId       OrderItem[]
   payment_orderId          Payment[]
   sale                     Sale?
   payment_incident_orderId PaymentIncident[]
+  preparation_part_orderId OrderPreparationPart[]
 
   @@index([customerId], map: "orders_customer_id_idx")
   @@index([status], map: "orders_status_idx")
@@ -269,20 +292,54 @@ model Order {
 }
 
 model OrderItem {
-  id                            BigInt            @id @default(autoincrement())
-  orderId                       BigInt            @map("order_id")
-  productId                     BigInt            @map("product_id")
-  productNameSnapshot           String            @map("product_name_snapshot") @db.VarChar(160)
-  basePriceCentsSnapshot        BigInt            @map("base_price_cents_snapshot")
-  unitPriceCents                BigInt            @map("unit_price_cents")
-  quantity                      Int
-  lineTotalCents                BigInt            @map("line_total_cents")
-  order                         Order             @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  product                       Product           @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  order_item_option_orderItemId OrderItemOption[]
+  id                                BigInt                     @id @default(autoincrement())
+  orderId                           BigInt                     @map("order_id")
+  productId                         BigInt                     @map("product_id")
+  productNameSnapshot               String                     @map("product_name_snapshot") @db.VarChar(160)
+  basePriceCentsSnapshot            BigInt                     @map("base_price_cents_snapshot")
+  unitPriceCents                    BigInt                     @map("unit_price_cents")
+  quantity                          Int
+  lineTotalCents                    BigInt                     @map("line_total_cents")
+  order                             Order                      @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  product                           Product                    @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  order_item_option_orderItemId     OrderItemOption[]
+  preparation_part_item_orderItemId OrderPreparationPartItem[]
 
   @@index([orderId], map: "order_items_order_id_idx")
   @@map("order_items")
+}
+
+model OrderPreparationPart {
+  id                BigInt                     @id @default(autoincrement())
+  orderId           BigInt                     @map("order_id")
+  areaId            BigInt?                    @map("area_id")
+  areaNameSnapshot  String                     @map("area_name_snapshot") @db.VarChar(120)
+  status            PreparationPartStatus      @default(PENDING)
+  readyAt           DateTime?                  @map("ready_at") @db.Timestamptz(6)
+  readyByEmployeeId BigInt?                    @map("ready_by_employee_id")
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  order             Order                      @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  area              PreparationArea?           @relation(fields: [areaId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  readyByEmployee   User?                      @relation("PreparationPartReadyBy", fields: [readyByEmployeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  items             OrderPreparationPartItem[]
+
+  @@unique([orderId, areaNameSnapshot], map: "order_preparation_parts_order_area_uq")
+  @@index([orderId], map: "order_preparation_parts_order_id_idx")
+  @@index([areaId, status], map: "order_preparation_parts_area_status_idx")
+  @@index([status, createdAt], map: "order_preparation_parts_status_created_idx")
+  @@map("order_preparation_parts")
+}
+
+model OrderPreparationPartItem {
+  id          BigInt               @id @default(autoincrement())
+  partId      BigInt               @map("part_id")
+  orderItemId BigInt               @unique @map("order_item_id")
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  part        OrderPreparationPart @relation(fields: [partId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  orderItem   OrderItem            @relation(fields: [orderItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([partId], map: "order_preparation_part_items_part_id_idx")
+  @@map("order_preparation_part_items")
 }
 
 model OrderItemOption {
@@ -369,15 +426,15 @@ model CashSession {
 }
 
 model PaymentEvent {
-  id               BigInt      @id @default(autoincrement())
-  paymentId        BigInt?     @map("payment_id")
-  providerEventId  String      @unique @map("provider_event_id") @db.VarChar(255)
-  eventType        String      @map("event_type") @db.VarChar(80)
-  processingStatus EventStatus @default(RECEIVED) @map("processing_status")
-  receivedAt       DateTime    @default(now()) @map("received_at") @db.Timestamptz(6)
-  processedAt      DateTime?   @map("processed_at") @db.Timestamptz(6)
-  checkoutSessionId String?    @map("checkout_session_id") @db.VarChar(255)
-  payment          Payment?    @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  id                BigInt      @id @default(autoincrement())
+  paymentId         BigInt?     @map("payment_id")
+  providerEventId   String      @unique @map("provider_event_id") @db.VarChar(255)
+  eventType         String      @map("event_type") @db.VarChar(80)
+  processingStatus  EventStatus @default(RECEIVED) @map("processing_status")
+  receivedAt        DateTime    @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt       DateTime?   @map("processed_at") @db.Timestamptz(6)
+  checkoutSessionId String?     @map("checkout_session_id") @db.VarChar(255)
+  payment           Payment?    @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([paymentId], map: "payment_events_payment_id_idx")
   @@map("payment_events")

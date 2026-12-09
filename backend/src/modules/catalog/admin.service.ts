@@ -7,6 +7,13 @@ import { AdminRepository } from './admin.repository.js';
 import * as input from './admin.validation.js';
 
 type Tx = Prisma.TransactionClient;
+const categorySelect = {
+  id: true,
+  name: true,
+  isActive: true,
+  deletedAt: true,
+  createdAt: true,
+} as const;
 export const conflict = (detail = 'La operación dejaría una configuración inválida') =>
   new HttpProblem(409, 'CATALOG_CONFLICT', 'Conflicto de catálogo', detail);
 export class AdminService {
@@ -71,12 +78,14 @@ export class AdminService {
     return this.repository.availabilityCatalog();
   }
   createCategory(actor: Principal, data: z.infer<typeof input.categoryCreate>) {
-    return this.write(actor, 'CATEGORY_CREATED', (tx) => tx.category.create({ data }));
+    return this.write(actor, 'CATEGORY_CREATED', (tx) =>
+      tx.category.create({ data, select: categorySelect }),
+    );
   }
   updateCategory(actor: Principal, id: bigint, data: z.infer<typeof input.categoryPatch>) {
     return this.write(actor, 'CATEGORY_UPDATED', async (tx) => {
       await this.category(tx, id);
-      return tx.category.update({ where: { id }, data });
+      return tx.category.update({ where: { id }, data, select: categorySelect });
     });
   }
   deleteCategory(actor: Principal, id: bigint) {
@@ -87,6 +96,7 @@ export class AdminService {
       return tx.category.update({
         where: { id },
         data: { deletedAt: new Date(), isActive: false },
+        select: categorySelect,
       });
     });
   }

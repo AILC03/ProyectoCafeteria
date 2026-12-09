@@ -7,10 +7,22 @@ export async function seedDemo(database: PrismaClient) {
     for (const name of ['CLIENTE', 'CAJERO', 'PREPARACION', 'ADMINISTRADOR', 'GERENTE']) {
       await tx.role.upsert({ where: { name }, create: { name }, update: {} });
     }
+    const areas = await tx.preparationArea.findMany({ where: { name: 'Principal' } });
+    if (areas.length > 1) throw new Error('Área Principal ambigua; revisar sin sobrescribir.');
+    const principal =
+      areas[0] ?? (await tx.preparationArea.create({ data: { name: 'Principal' } }));
     const category = async (name: string) => {
       const found = await tx.category.findMany({ where: { name } });
       if (found.length > 1) throw new Error('Categoría demo ambigua; revisar sin sobrescribir.');
-      return found[0] ?? tx.category.create({ data: { name } });
+      if (found[0]) {
+        return found[0].preparationAreaId === null
+          ? tx.category.update({
+              where: { id: found[0].id },
+              data: { preparationAreaId: principal.id },
+            })
+          : found[0];
+      }
+      return tx.category.create({ data: { name, preparationAreaId: principal.id } });
     };
     const coffee = await category('Café (demo)');
     const drinks = await category('Bebidas (demo)');
