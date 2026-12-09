@@ -11,7 +11,7 @@ import { salesSeriesForUrl } from '../../../test/seriesFixture';
 
 const admin = { id: '1', name: 'Administrador', role: 'ADMINISTRADOR', accountType: 'STAFF', mustChangePin: false };
 const cashier = { id: '2', name: 'Caja', role: 'CAJERO', accountType: 'STAFF', mustChangePin: false };
-const category = { id: '1', name: 'Bebidas', isActive: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z' };
+const category = { id: '1', name: 'Bebidas', isActive: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z', preparationAreaId: null, preparationAreaName: null };
 
 function dashboardSummary(url: string) {
   const query = new URL(url).searchParams;

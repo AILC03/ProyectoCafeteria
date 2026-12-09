@@ -279,7 +279,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `lint`, `format:check`, `build` y 230/230 integraciones correctos.
 
 ### T13 — Cliente API administrativo de áreas
-- [ ] T13 completada
+- [x] T13 completada
 - **Objetivo:** Añadir tipos, validación estricta y llamadas del frontend para áreas y
   categoría con área.
 - **RF/RNF:** RF-1..RF-9
@@ -293,6 +293,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   2. Implementar cliente y tipos.
   3. Verificar que respuestas no conformes no se renderizan como éxito.
 - **Hecho cuando:** el cliente rechaza contratos inválidos y expone operaciones CRUD.
+- **Evidencia 2026-12-09:** cliente estricto de áreas creado; categorías administrativas
+  aceptan y validan `preparationAreaId`/`preparationAreaName`. `typecheck` y 5/5 pruebas
+  unitarias de adminApi correctos.
 
 ### T14 — Pantalla Configuración → Áreas de Preparación
 - [ ] T14 completada

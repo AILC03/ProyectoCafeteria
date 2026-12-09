@@ -4,7 +4,7 @@ import { setCsrfToken } from '../../../shared/api/client';
 import { server } from '../../../test/server';
 import { UnverifiableAdminResponseError, adminQuery, deleteAdmin, getConfiguration, listAdmin, putConfiguration, writeAdmin } from './adminApi';
 
-const category = { id: '1', name: 'Bebidas', isActive: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z' };
+const category = { id: '1', name: 'Bebidas', isActive: true, deletedAt: null, createdAt: '2026-01-01T12:00:00.000Z', preparationAreaId: null, preparationAreaName: null };
 const product = {
   id: '2', categoryId: '1', name: 'Café', description: null, basePriceCents: '4500', imageUrl: null,
   imagePublicId: null, imageVersion: null, isAvailable: true, deletedAt: null,

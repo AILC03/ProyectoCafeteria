@@ -7,7 +7,10 @@ const USERNAME = /^[A-Za-z0-9_]{3,24}$/;
 const ROLES = ['CAJERO', 'PREPARACION', 'ADMINISTRADOR'] as const;
 const LEGACY_ROLES = [...ROLES, 'GERENTE'] as const;
 
-export type AdminCategory = { id: string; name: string; isActive: boolean; deletedAt: string | null; createdAt: string };
+export type AdminCategory = {
+  id: string; name: string; isActive: boolean; deletedAt: string | null; createdAt: string;
+  preparationAreaId: string | null; preparationAreaName: string | null;
+};
 export type AdminProduct = {
   id: string; categoryId: string; name: string; description: string | null; basePriceCents: string;
   imageUrl: string | null; imagePublicId: string | null; imageVersion: string | null;
@@ -51,7 +54,7 @@ function uri(value: unknown): boolean {
 }
 
 const fields: Record<AdminKind, string[]> = {
-  categories: ['id', 'name', 'isActive', 'deletedAt', 'createdAt'],
+  categories: ['id', 'name', 'isActive', 'deletedAt', 'createdAt', 'preparationAreaId', 'preparationAreaName'],
   products: ['id', 'categoryId', 'name', 'description', 'basePriceCents', 'imageUrl', 'imagePublicId', 'imageVersion', 'isAvailable', 'deletedAt', 'createdAt', 'updatedAt'],
   'option-groups': ['id', 'name', 'pricingScope', 'deletedAt'],
   'option-values': ['id', 'optionGroupId', 'name', 'globalSurchargeCents', 'isAvailable', 'deletedAt'],
@@ -62,7 +65,9 @@ function parseEntity<K extends AdminKind>(kind: K, value: unknown): ExtractEntit
   if (!record(value) || !keys(value, fields[kind]) || !positiveId(value.id)) throw new UnverifiableAdminResponseError();
   let valid = false;
   switch (kind) {
-    case 'categories': valid = text(value.name, 120) && typeof value.isActive === 'boolean' && nullableDate(value.deletedAt) && date(value.createdAt); break;
+    case 'categories': valid = text(value.name, 120) && typeof value.isActive === 'boolean' && nullableDate(value.deletedAt) && date(value.createdAt)
+      && (value.preparationAreaId === null || positiveId(value.preparationAreaId))
+      && nullableText(value.preparationAreaName, 120); break;
     case 'products': valid = positiveId(value.categoryId) && text(value.name, 160) && nullableText(value.description, 1500)
       && cents(value.basePriceCents) && uri(value.imageUrl)
       && (value.imagePublicId === null || text(value.imagePublicId, 255))
@@ -111,7 +116,7 @@ export async function listAdmin<K extends AdminKind>(kind: K, cursor?: string, i
 }
 
 const writeFields: Record<AdminKind, string[]> = {
-  categories: ['name', 'isActive'],
+  categories: ['name', 'isActive', 'preparationAreaId'],
   products: ['name', 'categoryId', 'description', 'basePriceCents', 'isAvailable'],
   'option-groups': ['name', 'pricingScope'],
   'option-values': ['name', 'globalSurchargeCents', 'isAvailable'],
