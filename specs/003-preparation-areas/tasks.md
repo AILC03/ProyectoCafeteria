@@ -193,7 +193,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   integración; `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T9 — Distribución y auto-cierre en Stripe
-- [ ] T9 completada
+- [x] T9 completada
 - **Objetivo:** Aplicar la misma distribución en la confirmación Stripe y auto-LISTO
   sin actor cuando corresponda.
 - **RF/RNF:** RF-10, RF-14, RN-18, D3, D7
@@ -209,6 +209,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Regresión de expiración, refund e incidentes.
 - **Hecho cuando:** Stripe y CASH producen la misma distribución y los duplicados son
   idempotentes.
+- **Evidencia 2026-12-09:** webhook Stripe pagado crea una parte con su item; eventos y
+  procesamiento duplicados conservan una sola venta y una sola parte. 229/229 pruebas de
+  integración; `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T10 — Endpoints del tablero por área
 - [ ] T10 completada

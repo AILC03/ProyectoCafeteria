@@ -580,6 +580,12 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
     expect((await db.order.findUniqueOrThrow({ where: { id: c.orderId } })).status).toBe(
       'EN_PREPARACION',
     );
+    const parts = await db.orderPreparationPart.findMany({
+      where: { orderId: c.orderId },
+      include: { items: true },
+    });
+    expect(parts).toHaveLength(1);
+    expect(parts[0]!.items).toHaveLength(1);
     const receipt = await request(app)
       .get(`/api/v1/customers/me/orders/${c.orderId}/ticket`)
       .set('Cookie', alice.cookie);

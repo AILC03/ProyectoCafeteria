@@ -6,6 +6,7 @@ import type { Principal } from '../auth/auth.types.js';
 import { digest, forbidden, opaque } from '../auth/auth.tokens.js';
 import { HttpProblem, invalidInput, notFound, unavailable } from '../../shared/http/problem.js';
 import { OrdersTransaction } from '../orders/orders.repository.js';
+import { PreparationTransaction } from '../orders/preparation.repository.js';
 import { SalesTransaction } from '../sales/sales.repository.js';
 import type { TicketCipher } from '../tickets/tickets.cipher.js';
 import type { CheckoutState, StripeProvider } from './stripe.provider.js';
@@ -328,10 +329,7 @@ export class StripeService {
             },
           });
         }
-        await tx.order.update({
-          where: { id: orderId },
-          data: { status: 'EN_PREPARACION', paidAt: result.paidAt },
-        });
+        await new PreparationTransaction(tx).distribute(orderId, result.paidAt!);
       } else if (result.status === 'expired') {
         await tx.payment.update({ where: { id: p.id }, data: { status: 'EXPIRED' } });
         if (current.status === 'PENDIENTE_PAGO')
