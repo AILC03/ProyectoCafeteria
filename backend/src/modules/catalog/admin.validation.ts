@@ -10,9 +10,18 @@ export const money = z
 const name = (max: number) => z.string().trim().min(1).max(max);
 const notEmpty = (object: object) => Object.keys(object).length > 0;
 export const categoryCreate = z
-  .object({ name: name(120), isActive: z.boolean().optional() })
+  .object({
+    name: name(120),
+    isActive: z.boolean().optional(),
+    preparationAreaId: dbId.nullable().optional(),
+  })
   .strict();
 export const categoryPatch = categoryCreate.partial().refine(notEmpty);
+export const preparationAreaCreate = z.object({ name: name(120) }).strict();
+export const preparationAreaPatch = z
+  .object({ name: name(120).optional(), isActive: z.boolean().optional() })
+  .strict()
+  .refine(notEmpty);
 export const productCreate = z
   .object({
     name: name(160),

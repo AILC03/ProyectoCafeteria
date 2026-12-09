@@ -46,7 +46,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   eliminó al terminar.
 
 ### T2 — Validaciones y DTOs de dominio
-- [ ] T2 completada
+- [x] T2 completada
 - **Objetivo:** Definir entradas/salidas estrictas de áreas, categoría con área y partes.
 - **RF/RNF:** RF-2, RF-3, RF-7..RF-9, RF-18, RF-21
 - **Referencia al plan:** §3.4, §5.2, §5.3, D1
@@ -62,6 +62,8 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Ejecutar pruebas unitarias y `typecheck`.
 - **Hecho cuando:** entradas válidas pasan, extras/formatos inválidos fallan y los
   DTOs no exponen campos internos ni datos personales adicionales.
+- **Evidencia 2026-12-09:** pruebas `tests/preparation-areas.test.ts` 3/3,
+  `typecheck`, `lint`, `format:check` y `build` ejecutados correctamente.
 
 ### T3 — CRUD base de áreas (listar, crear, renombrar)
 - [ ] T3 completada
