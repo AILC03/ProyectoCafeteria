@@ -317,6 +317,76 @@ export class OrdersService {
       );
     });
   }
+  readyPreparationPart(actor: Principal, id: bigint) {
+    return this.repository.transaction(async (tx) => {
+      const role = await tx.actor(actor, this.now());
+      if (!staff(role) && role !== 'PREPARACION') throw forbidden();
+      const found = await tx.preparationPart(id);
+      if (!found) throw notFound();
+      await tx.lockOrder(found.orderId);
+      await tx.lockPreparationPart(id);
+      const part = await tx.preparationPart(id);
+      if (!part) throw notFound();
+      const order = await tx.get(part.orderId);
+      if (!order) throw notFound();
+      if (part.status === 'READY') {
+        return {
+          data: {
+            part: {
+              id: part.id.toString(),
+              status: 'READY',
+              readyAt: part.readyAt!.toISOString(),
+            },
+            order: {
+              id: order.id.toString(),
+              folio: order.folio,
+              status: order.status,
+              readyAt: order.readyAt?.toISOString() ?? null,
+            },
+          },
+        };
+      }
+      if (order.status !== 'EN_PREPARACION' || !order.paidAt)
+        throw orderConflict('La orden ya no está en preparación');
+      const now = this.now();
+      const closed = await tx.readyPreparationPart(id, actor.userId, now);
+      await tx.audit(actor.userId, 'PREPARATION_PART_READY', part.orderId, now);
+      if ((await tx.pendingPreparationParts(part.orderId)) === 0) {
+        const ready = await tx.ready(part.orderId, actor.userId, now);
+        await tx.audit(actor.userId, 'ORDER_READY', part.orderId, now);
+        return {
+          data: {
+            part: {
+              id: closed.id.toString(),
+              status: 'READY',
+              readyAt: closed.readyAt!.toISOString(),
+            },
+            order: {
+              id: ready.id.toString(),
+              folio: ready.folio,
+              status: ready.status,
+              readyAt: ready.readyAt?.toISOString() ?? null,
+            },
+          },
+        };
+      }
+      return {
+        data: {
+          part: {
+            id: closed.id.toString(),
+            status: 'READY',
+            readyAt: closed.readyAt!.toISOString(),
+          },
+          order: {
+            id: order.id.toString(),
+            folio: order.folio,
+            status: order.status,
+            readyAt: null,
+          },
+        },
+      };
+    });
+  }
   preparation(actor: Principal, input: { limit: number; cursor?: string }) {
     const after = decodeCursor(input.cursor, 'preparation-orders', 'EN_PREPARACION');
     return this.repository.transaction(async (tx) => {

@@ -881,6 +881,33 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
     expect(detail.body.data).not.toHaveProperty('areas');
     expect((await get('/api/v1/preparation/areas', who('client'))).status).toBe(403);
   });
+  it('T11 cierra partes de forma idempotente y la última marca LISTO con actor', async () => {
+    const session = await open(),
+      order = await newOrder();
+    expect((await charge(session.id, order)).status).toBe(201);
+    const part = await db.orderPreparationPart.findFirstOrThrow({
+      where: { orderId: BigInt(order.id) },
+    });
+    expect(
+      (await post(`/api/v1/preparation/parts/${part.id}/ready`, who('client'), {})).status,
+    ).toBe(403);
+    const responses = await Promise.all([
+      post(`/api/v1/preparation/parts/${part.id}/ready`, who('prep'), {}),
+      post(`/api/v1/preparation/parts/${part.id}/ready`, who('prep'), {}),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    const storedPart = await db.orderPreparationPart.findUniqueOrThrow({ where: { id: part.id } });
+    const storedOrder = await db.order.findUniqueOrThrow({ where: { id: BigInt(order.id) } });
+    expect(storedPart.status).toBe('READY');
+    expect(storedPart.readyByEmployeeId?.toString()).toBe(who('prep').principal.userId.toString());
+    expect(storedOrder.status).toBe('LISTO');
+    expect(storedOrder.readyByEmployeeId?.toString()).toBe(who('prep').principal.userId.toString());
+    expect(
+      responses.every(
+        (response) => response.body.data.part.readyAt === storedPart.readyAt!.toISOString(),
+      ),
+    ).toBe(true);
+  });
   it('efectivo insuficiente, cambio incorrecto, extras y claves inválidas: sin efectos parciales', async () => {
     const session = await open(),
       order = await newOrder(),

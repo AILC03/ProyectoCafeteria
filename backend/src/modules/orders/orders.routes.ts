@@ -80,6 +80,14 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     authorize('PREPARACION', 'CAJERO'),
     controller.preparationPartList,
   );
+  router.post(
+    '/preparation/parts/:id/ready',
+    noStore,
+    protect,
+    signedIn,
+    authorize('PREPARACION', 'CAJERO'),
+    controller.readyPreparationPart,
+  );
   router.get(
     '/preparation/orders',
     noStore,

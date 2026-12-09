@@ -236,7 +236,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `build` correctos.
 
 ### T11 — Cierre de parte e idempotencia
-- [ ] T11 completada
+- [x] T11 completada
 - **Objetivo:** Cerrar una parte, mantener EN_PREPARACION si quedan pendientes y
   cerrar la orden cuando sea la última.
 - **RF/RNF:** RF-12, RF-13, RF-15, RF-22, RF-25, RNF-1, RNF-2
@@ -252,6 +252,9 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Regresión de estado `LISTO`, `readyAt` y `readyByEmployeeId`.
 - **Hecho cuando:** los escenarios de cierre y concurrencia pasan y la orden solo
   cambia a LISTO cuando no quedan pendientes.
+- **Evidencia 2026-12-09:** dos cierres concurrentes devuelven 200, conservan una sola
+  hora, registran actor y dejan la orden LISTO; CLIENTE recibe 403. 230/230 pruebas de
+  integración; `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T12 — Retiro de rutas antiguas y reconciliación documental
 - [ ] T12 completada

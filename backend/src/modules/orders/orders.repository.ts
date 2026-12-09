@@ -405,6 +405,27 @@ export class OrdersTransaction {
       }),
     );
   }
+  preparationPart(id: bigint) {
+    return this.tx.orderPreparationPart.findUnique({
+      where: { id },
+      select: { id: true, orderId: true, status: true, readyAt: true },
+    });
+  }
+  async lockPreparationPart(id: bigint) {
+    await this.tx.$queryRaw`SELECT id FROM order_preparation_parts WHERE id=${id} FOR UPDATE`;
+  }
+  readyPreparationPart(id: bigint, actorId: bigint, now: Date) {
+    return this.tx.orderPreparationPart.update({
+      where: { id },
+      data: { status: 'READY', readyAt: now, readyByEmployeeId: actorId },
+      select: { id: true, status: true, readyAt: true },
+    });
+  }
+  pendingPreparationParts(orderId: bigint) {
+    return this.tx.orderPreparationPart.count({
+      where: { orderId, status: 'PENDING' },
+    });
+  }
   async preparationAreas() {
     return this.tx.$queryRaw<
       { id: string; name: string; pendingParts: string; pendingOrders: string }[]

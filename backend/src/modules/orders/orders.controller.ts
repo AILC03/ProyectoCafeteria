@@ -66,6 +66,17 @@ export function ordersController(service: OrdersService) {
     input.emptyInput.parse(request.query);
     response.json(jsonValue(await service.preparationAreas(principal(response))));
   };
+  const readyPreparationPart: RequestHandler = async (request, response) => {
+    input.emptyInput.parse(request.body ?? {});
+    response.json(
+      jsonValue(
+        await service.readyPreparationPart(
+          principal(response),
+          BigInt(idSchema.parse(request.params.id)),
+        ),
+      ),
+    );
+  };
   const preparationPartList: RequestHandler = async (request, response) => {
     response.json(
       jsonValue(
@@ -138,6 +149,7 @@ export function ordersController(service: OrdersService) {
     preparation,
     preparationAreas,
     preparationPartList,
+    readyPreparationPart,
     kitchenHistory,
     searchCustomer,
     listCustomers,
