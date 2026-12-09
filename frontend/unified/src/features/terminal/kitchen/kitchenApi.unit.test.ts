@@ -7,8 +7,11 @@ import {
   buildPreparationQuery,
   formatKitchenError,
   getKitchenOrder,
+  listPreparationAreas,
   listPreparationOrders,
+  listPreparationParts,
   markOrderReady,
+  markPreparationPartReady,
 } from './kitchenApi';
 
 const summary = {
@@ -121,6 +124,34 @@ describe('kitchen API (TASK-18)', () => {
     await expect(markOrderReady('7')).rejects.toBeInstanceOf(UnverifiableKitchenResponseError);
     server.use(http.post('/api/v1/orders/7/ready', () => HttpResponse.json({ data: { ...readyOrder, id: '8' } })));
     await expect(markOrderReady('7')).rejects.toBeInstanceOf(UnverifiableKitchenResponseError);
+  });
+
+  test('lista áreas y partes del tablero y valida el cierre', async () => {
+    const area = { id: '1', name: 'Principal', pendingParts: '1', pendingOrders: '1' };
+    const part = {
+      id: '3', orderId: '7', folio: 'A000007', customerName: null, guestName: 'Ana',
+      paidAt: '2099-01-01T12:05:00.000Z', createdAt: '2099-01-01T12:05:00.000Z',
+      status: 'PENDING', items: [{ orderItemId: '11', productName: 'Latte', quantity: 1, options: [] }],
+    };
+    server.use(
+      http.get('/api/v1/preparation/areas', () => HttpResponse.json({ data: [area] })),
+      http.get('/api/v1/preparation/parts', ({ request }) => {
+        expect(new URL(request.url).searchParams.get('areaId')).toBe('1');
+        return HttpResponse.json({ data: [part], page: { limit: 20, nextCursor: null } });
+      }),
+      http.post('/api/v1/preparation/parts/3/ready', async ({ request }) => {
+        expect(await request.json()).toEqual({});
+        return HttpResponse.json({ data: {
+          part: { id: '3', status: 'READY', readyAt: '2099-01-01T12:10:00.000Z' },
+          order: { id: '7', folio: 'A000007', status: 'LISTO', readyAt: '2099-01-01T12:10:00.000Z' },
+        } });
+      }),
+    );
+    expect(await listPreparationAreas()).toEqual([area]);
+    expect((await listPreparationParts('1')).items[0]).toEqual(part);
+    await expect(markPreparationPartReady('3')).resolves.toBeUndefined();
+    server.use(http.get('/api/v1/preparation/areas', () => HttpResponse.json({ data: [{ ...area, extra: true }] })));
+    await expect(listPreparationAreas()).rejects.toBeInstanceOf(UnverifiableKitchenResponseError);
   });
 
   test('does not turn a state conflict into success or an automatic retry', async () => {

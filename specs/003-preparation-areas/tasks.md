@@ -339,7 +339,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   `typecheck` y `lint` correctos.
 
 ### T16 — Cliente y parseo del tablero de cocina
-- [ ] T16 completada
+- [x] T16 completada
 - **Objetivo:** Consumir áreas y partes con validación estricta y errores seguros.
 - **RF/RNF:** RF-11..RF-15, RNF-1
 - **Referencia al plan:** §5.3, T-09, T-16
@@ -354,6 +354,8 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Verificar errores 403/404/409/red.
 - **Hecho cuando:** respuestas válidas se muestran y cualquier desviación se trata como
   no verificable sin cambiar la UI.
+- **Evidencia 2026-12-09:** parseo estricto de áreas, partes y cierre; consulta ligada a
+  `areaId`; campos extra rechazados. 6/6 pruebas de kitchenApi y `typecheck` correctos.
 
 ### T17 — Tablero unificado de preparación
 - [ ] T17 completada

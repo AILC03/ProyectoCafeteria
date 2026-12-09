@@ -53,6 +53,35 @@ export type KitchenOrderItem = {
   lineTotalCents: string;
   options: KitchenOrderOption[];
 };
+export type PreparationAreaBoard = {
+  id: string;
+  name: string;
+  pendingParts: string;
+  pendingOrders: string;
+};
+export type PreparationPartOption = { groupName: string; optionName: string };
+export type PreparationPartItem = {
+  orderItemId: string;
+  productName: string;
+  quantity: number;
+  options: PreparationPartOption[];
+};
+export type PreparationPart = {
+  id: string;
+  orderId: string;
+  folio: string;
+  customerName: string | null;
+  guestName: string | null;
+  paidAt: string;
+  createdAt: string;
+  status: 'PENDING' | 'READY';
+  items: PreparationPartItem[];
+};
+export type PreparationPartPage = {
+  items: PreparationPart[];
+  limit: number;
+  nextCursor: string | null;
+};
 export type KitchenOrder = {
   id: string;
   folio: string;
@@ -210,6 +239,94 @@ function parsePage(value: unknown): KitchenPageData {
     limit: value.page.limit as number,
     nextCursor: value.page.nextCursor as string | null,
   };
+}
+
+function parseArea(value: unknown): PreparationAreaBoard {
+  if (!isRecord(value) || !hasOnlyKeys(value, new Set(['id', 'name', 'pendingParts', 'pendingOrders']))
+    || !id(value.id) || !text(value.name, 120)
+    || typeof value.pendingParts !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value.pendingParts)
+    || typeof value.pendingOrders !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value.pendingOrders)) {
+    throw new UnverifiableKitchenResponseError();
+  }
+  return { id: value.id, name: value.name, pendingParts: value.pendingParts, pendingOrders: value.pendingOrders };
+}
+
+function parsePart(value: unknown): PreparationPart {
+  if (!isRecord(value) || !hasOnlyKeys(value, new Set([
+    'id', 'orderId', 'folio', 'customerName', 'guestName', 'paidAt', 'createdAt', 'status', 'items',
+  ]))
+    || !id(value.id) || !id(value.orderId) || typeof value.folio !== 'string' || !FOLIO.test(value.folio)
+    || !(value.customerName === null || text(value.customerName, 120))
+    || !(value.guestName === null || text(value.guestName, 120))
+    || !dateTime(value.paidAt) || !dateTime(value.createdAt)
+    || (value.status !== 'PENDING' && value.status !== 'READY')
+    || !Array.isArray(value.items)) {
+    throw new UnverifiableKitchenResponseError();
+  }
+  return {
+    id: value.id, orderId: value.orderId, folio: value.folio,
+    customerName: value.customerName as string | null, guestName: value.guestName as string | null,
+    paidAt: value.paidAt, createdAt: value.createdAt, status: value.status,
+    items: value.items.map((entry) => {
+      if (!isRecord(entry) || !hasOnlyKeys(entry, new Set(['orderItemId', 'productName', 'quantity', 'options']))
+        || !id(entry.orderItemId) || !text(entry.productName, 160)
+        || !Number.isInteger(entry.quantity) || (entry.quantity as number) < 1 || (entry.quantity as number) > 99
+        || !Array.isArray(entry.options)) throw new UnverifiableKitchenResponseError();
+      return {
+        orderItemId: entry.orderItemId, productName: entry.productName, quantity: entry.quantity as number,
+        options: entry.options.map((option) => {
+          if (!isRecord(option) || !hasOnlyKeys(option, new Set(['groupName', 'optionName']))
+            || !text(option.groupName, 120) || !text(option.optionName, 120)) throw new UnverifiableKitchenResponseError();
+          return { groupName: option.groupName, optionName: option.optionName };
+        }),
+      };
+    }),
+  };
+}
+
+export async function listPreparationAreas(signal?: AbortSignal): Promise<PreparationAreaBoard[]> {
+  const response = await apiFetch<unknown>('/preparation/areas', { signal });
+  if (!isRecord(response) || !hasOnlyKeys(response, new Set(['data'])) || !Array.isArray(response.data)) {
+    throw new UnverifiableKitchenResponseError();
+  }
+  return response.data.map(parseArea);
+}
+
+export async function listPreparationParts(areaId: string, limit = 20, cursor?: string, signal?: AbortSignal): Promise<PreparationPartPage> {
+  if (!id(areaId)) throw new TypeError('Área no válida.');
+  const params = new URLSearchParams({ areaId, limit: String(limit) });
+  if (cursor !== undefined) params.set('cursor', cursor);
+  const response = await apiFetch<unknown>(`/preparation/parts?${params.toString()}`, { signal });
+  if (!isRecord(response) || !hasOnlyKeys(response, new Set(['data', 'page']))
+    || !Array.isArray(response.data) || !isRecord(response.page)
+    || !hasOnlyKeys(response.page, new Set(['limit', 'nextCursor']))
+    || !Number.isInteger(response.page.limit) || (response.page.limit as number) < 1
+    || (response.page.limit as number) > 100
+    || (response.page.nextCursor !== null && !cursorValue(response.page.nextCursor))) {
+    throw new UnverifiableKitchenResponseError();
+  }
+  return {
+    items: response.data.map(parsePart),
+    limit: response.page.limit as number,
+    nextCursor: response.page.nextCursor as string | null,
+  };
+}
+
+export async function markPreparationPartReady(partId: string): Promise<void> {
+  if (!id(partId)) throw new TypeError('Parte no válida.');
+  const response = await apiFetch<unknown>(`/preparation/parts/${partId}/ready`, {
+    method: 'POST', body: {},
+  });
+  if (!isRecord(response) || !hasOnlyKeys(response, new Set(['data'])) || !isRecord(response.data)
+    || !hasOnlyKeys(response.data, new Set(['part', 'order']))
+    || !isRecord(response.data.part) || !isRecord(response.data.order)
+    || !id(response.data.part.id) || response.data.part.status !== 'READY'
+    || !dateTime(response.data.part.readyAt)
+    || !id(response.data.order.id) || typeof response.data.order.folio !== 'string'
+    || (response.data.order.status !== 'EN_PREPARACION' && response.data.order.status !== 'LISTO')
+    || !(response.data.order.readyAt === null || dateTime(response.data.order.readyAt))) {
+    throw new UnverifiableKitchenResponseError();
+  }
 }
 
 /** Only the two contract query parameters are emitted, in a stable order. */
