@@ -260,7 +260,6 @@
   .terminal-layout .terminal-pos .pos-totals,
   .terminal-layout .terminal-pos .payment-checkout-card,
   .terminal-layout .terminal-pos .pos-order-actions,
-  .terminal-layout .terminal-pos .pos-association,
   .terminal-layout .terminal-pos .pos-qr-order > h2,
   .terminal-layout .terminal-pos .pos-qr-order > p,
   .terminal-layout .terminal-pos .pos-qr-order > button { display: none !important; }

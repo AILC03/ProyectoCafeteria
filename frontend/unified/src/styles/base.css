@@ -281,8 +281,6 @@ button.secondary-button { background: var(--surface, #fff); color: var(--ink, #1
 .pos-lines { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
 .pos-lines li { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; border-bottom: 1px solid #cbd5e1; padding-bottom: .6rem; }
 .pos-lines li span:first-child { flex: 1 1 12rem; }
-.pos-association { border-top: 1px solid #cbd5e1; padding-top: .85rem; display: grid; gap: .75rem; }
-.pos-association h3 { margin: 0; font-size: 1rem; }
 .cash-summary { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); margin: 0; }
 .cash-summary div { border: 1px solid #e2e8f0; border-radius: .375rem; padding: .6rem; }
 .cash-summary dt { color: #475569; font-size: .85rem; }

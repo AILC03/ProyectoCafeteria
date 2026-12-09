@@ -517,15 +517,6 @@
   color: var(--ink);
 }
 
-.terminal-layout .terminal-pos .pos-association {
-  border-top-color: #3b423c;
-}
-
-.terminal-layout .terminal-pos .pos-association h3 {
-  color: var(--surface);
-  font-size: 0.9rem;
-}
-
 /* Personalización POS: modal de superficie, no tarjeta SaaS. */
 .pos-customization-backdrop {
   background: rgb(20 24 21 / 60%);

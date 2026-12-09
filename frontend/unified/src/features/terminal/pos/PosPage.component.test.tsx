@@ -267,7 +267,6 @@ describe('Terminal POS (TASK-14)', () => {
   test('creates a pending cashier order with a searched customer and no payment claim', async () => {
     let orderBody: unknown;
     let orderKey: string | undefined;
-    let patchBody: unknown;
     let cashChecks = 0;
     server.use(
       http.get('/api/v1/cash-sessions/current', () => {
@@ -281,10 +280,6 @@ describe('Terminal POS (TASK-14)', () => {
         orderKey = request.headers.get('Idempotency-Key') ?? undefined;
         expect(request.headers.get('X-CSRF-Token')).toBe('csrf-test');
         return HttpResponse.json({ data: pendingOrder }, { status: 201 });
-      }),
-      http.patch('/api/v1/cashier/orders/7/customer', async ({ request }) => {
-        patchBody = await request.json();
-        return HttpResponse.json({ data: pendingOrder });
       }),
     );
 
@@ -310,10 +305,7 @@ describe('Terminal POS (TASK-14)', () => {
     });
     expect(orderKey).toMatch(/^[0-9a-f-]{36}$/i);
     expect(screen.getByText('Crear la orden no confirma el pago ni genera un QR.')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
-    expect(await screen.findByText('Cliente asociado a la orden A000007.')).toBeInTheDocument();
-    expect(patchBody).toEqual({ identifier: customerPhone, confirmedName: 'Cliente Uno' });
+    expect(screen.queryByRole('heading', { name: 'Asociar cliente a una orden pendiente' })).not.toBeInTheDocument();
   });
 
   test('restores the selected customer after a remount and includes it in the order', async () => {
@@ -424,28 +416,6 @@ describe('Terminal POS (TASK-14)', () => {
     expect(await within(checkout).findByRole('button', { name: 'Reintentar cobro' })).toBeEnabled();
     expect(within(checkout).getByText(/confirma con la cafetería/)).toBeInTheDocument();
     expect(within(checkout).queryByRole('button', { name: 'Aceptar y cobrar' })).not.toBeInTheDocument();
-  });
-
-  test('shows a safe 409 message when the order can no longer accept a customer', async () => {
-    server.use(
-      http.patch('/api/v1/cashier/orders/7/customer', () => HttpResponse.json({ code: 'ORDER_CONFLICT' }, { status: 409 })),
-    );
-    renderPos();
-    await acceptCustomerFromList();
-    fireEvent.change(screen.getByLabelText('ID de orden pendiente'), { target: { value: '7' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ya no permite asociar clientes');
-  });
-
-  test('adopts the compatible order returned by association as the POS-selected payment order', async () => {
-    server.use(
-      http.patch('/api/v1/cashier/orders/7/customer', () => HttpResponse.json({ data: pendingOrder })),
-    );
-    renderPos();
-    await acceptCustomerFromList();
-    fireEvent.change(screen.getByLabelText('ID de orden pendiente'), { target: { value: '7' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Asociar cliente' }));
-    expect(await screen.findByRole('link', { name: 'Abrir cobro en pantalla completa' })).toHaveAttribute('href', '/terminal/cobro');
   });
 
   test('updates quantities, removes lines and shows the IVA-inclusive breakdown', async () => {
