@@ -317,11 +317,12 @@ export class OrdersTransaction {
       select: orderSelect,
     });
   }
-  ready(id: bigint, actorId: bigint, now: Date) {
+
+  markReady(id: bigint, actorId: bigint, now: Date) {
     return this.tx.order.update({
       where: { id },
       data: { status: 'LISTO', readyAt: now, readyByEmployeeId: actorId },
-      select: orderSelect,
+      select: { id: true, folio: true, status: true, readyAt: true },
     });
   }
   audit(actorId: bigint, action: string, orderId: bigint, now: Date) {

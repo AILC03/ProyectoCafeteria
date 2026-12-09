@@ -280,7 +280,12 @@ describe.skipIf(!target)('CUS-01: perfil/historial con HTTP y PostgreSQL aislado
     expect(result.body.data.find((order: { id: string }) => order.id === cash.id).status).toBe(
       'EN_PREPARACION',
     );
-    expect((await post(`/api/v1/orders/${cash.id}/ready`, {}, who('prep'))).status).toBe(200);
+    const part = await db.orderPreparationPart.findFirstOrThrow({
+      where: { orderId: BigInt(cash.id), status: 'PENDING' },
+    });
+    expect((await post(`/api/v1/preparation/parts/${part.id}/ready`, {}, who('prep'))).status).toBe(
+      200,
+    );
     result = await get();
     conform(historyPath, result.body);
     const ids = result.body.data.map((order: { id: string }) => order.id);

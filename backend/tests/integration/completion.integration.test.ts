@@ -600,7 +600,10 @@ describe.skipIf(!target)('FIN-01: cierre con HTTP y PostgreSQL aislado', () => {
           .set('Cookie', bob.cookie)
       ).status,
     ).toBe(404);
-    await orders.ready(prep.principal, c.orderId);
+    const part = await db.orderPreparationPart.findFirstOrThrow({
+      where: { orderId: c.orderId, status: 'PENDING' },
+    });
+    await orders.readyPreparationPart(prep.principal, part.id);
     expect((await db.order.findUniqueOrThrow({ where: { id: c.orderId } })).status).toBe('LISTO');
   });
   it('importe o moneda alterados no producen venta ni pago exitoso', async () => {

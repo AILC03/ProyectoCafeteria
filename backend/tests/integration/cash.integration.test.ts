@@ -816,7 +816,12 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
         })
       ).status,
     ).toBe(409);
-    expect((await post(`/api/v1/orders/${order.id}/ready`, who('prep'), {})).status).toBe(200);
+    const part = await db.orderPreparationPart.findFirstOrThrow({
+      where: { orderId: BigInt(order.id), status: 'PENDING' },
+    });
+    expect((await post(`/api/v1/preparation/parts/${part.id}/ready`, who('prep'), {})).status).toBe(
+      200,
+    );
   });
   it('T8 distribuye partes por área y cierra automáticamente lo que no requiere preparación', async () => {
     const session = await open(),
@@ -1357,7 +1362,13 @@ describe.skipIf(!target)('CASH-01/02: HTTP y PostgreSQL aislado', () => {
       where: { id: BigInt(order.id) },
       data: { status: 'EN_PREPARACION', paidAt: now() },
     });
-    expect((await post(`/api/v1/orders/${order.id}/ready`, who('prep'), {})).status).toBe(409);
+    const area = await db.preparationArea.findFirstOrThrow({ where: { name: 'Principal' } });
+    const part = await db.orderPreparationPart.create({
+      data: { orderId: BigInt(order.id), areaId: area.id, areaNameSnapshot: area.name },
+    });
+    expect((await post(`/api/v1/preparation/parts/${part.id}/ready`, who('prep'), {})).status).toBe(
+      409,
+    );
   });
   it('cierre propio idempotente calcula faltante y guarda todos los campos', async () => {
     const session = await open('admin', '9007199254740993'),

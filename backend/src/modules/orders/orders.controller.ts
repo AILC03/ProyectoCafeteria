@@ -115,15 +115,6 @@ export function ordersController(service: OrdersService) {
       ),
     );
   };
-  const ready: RequestHandler = async (request, response) => {
-    input.emptyInput.parse(request.query);
-    input.emptyInput.parse(request.body);
-    response.json(
-      jsonValue(
-        await service.ready(principal(response), BigInt(idSchema.parse(request.params.id))),
-      ),
-    );
-  };
   const issueCashQr: RequestHandler = async (request, response) => {
     input.emptyInput.parse(request.query);
     input.emptyInput.parse(request.body);
@@ -154,7 +145,6 @@ export function ordersController(service: OrdersService) {
     searchCustomer,
     listCustomers,
     associate,
-    ready,
     issueCashQr,
     scanCashQr,
   };

@@ -96,14 +96,6 @@ export function ordersRoutes(auth: AuthService, service: OrdersService) {
     controller.preparation,
   );
   router.post(
-    '/orders/:id/ready',
-    noStore,
-    protect,
-    signedIn,
-    authorize('PREPARACION', 'CAJERO'),
-    controller.ready,
-  );
-  router.post(
     '/cashier/customers/search',
     noStore,
     protect,

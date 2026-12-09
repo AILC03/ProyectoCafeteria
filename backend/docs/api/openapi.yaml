@@ -4417,6 +4417,181 @@ paths:
           description: Sesión ausente o revocada.
         '403':
           description: Rol no permitido o cambio de NIP obligatorio.
+  /api/v1/preparation/areas:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Preparation
+      operationId: listPreparationAreas
+      summary: 'PREPARACION/CAJERO/ADMINISTRADOR: áreas habilitadas y pendientes.'
+      description: >-
+        Devuelve solo áreas habilitadas con conteos de partes y órdenes pendientes.
+        Respuesta privada no-store; sin datos de cliente adicionales.
+      security: *a22
+      parameters: []
+      responses:
+        '200':
+          description: Áreas habilitadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PreparationAreaBoard'
+                required:
+                  - data
+        '401': &prepBoard401
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403': &prepBoard403
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': &prepBoard429
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500': &prepBoard500
+          description: INTERNAL_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/preparation/parts:
+    get:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Preparation
+      operationId: listPreparationParts
+      summary: 'PREPARACION/CAJERO/ADMINISTRADOR: partes pendientes de un área.'
+      description: >-
+        Paginación por (created_at,id) ligada al área; solo partes PENDING de órdenes
+        EN_PREPARACION. Incluye los artículos y opciones necesarios para preparar.
+      security: *a22
+      parameters:
+        - name: areaId
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2048
+      responses:
+        '200':
+          description: Página de partes del área.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PreparationPart'
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                  - data
+                  - page
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401': *prepBoard401
+        '403': *prepBoard403
+        '429': *prepBoard429
+        '500': *prepBoard500
+  /api/v1/preparation/parts/{id}/ready:
+    post:
+      x-contract-status: approved-2026-12-09
+      tags:
+        - Preparation
+      operationId: readyPreparationPart
+      summary: 'PREPARACION/CAJERO/ADMINISTRADOR: cerrar una parte.'
+      description: >-
+        Bajo lock de orden y parte, marca READY con actor/fecha. Si quedan partes
+        pendientes la orden sigue EN_PREPARACION; la última la marca LISTO. Repetir el
+        cierre devuelve 200 con el cierre original sin duplicarlo.
+      security: *a22
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {}
+            example: {}
+      responses:
+        '200':
+          description: Parte cerrada o ya cerrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PreparationPartReady'
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401': *prepBoard401
+        '403': *prepBoard403
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: ORDER_CONFLICT por orden fuera de EN_PREPARACION.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429': *prepBoard429
+        '500': *prepBoard500
   /api/v1/preparation/orders:
     get:
       tags:
@@ -4523,120 +4698,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-  /api/v1/orders/{id}/ready:
-    post:
-      tags:
-        - Orders
-      operationId: markOrderReady
-      summary: markOrderReady
-      description:
-        'PREPARACION/CAJERO/ADMINISTRADOR. Body {}. Bajo lock de orden revalida EN_PREPARACION
-        y paidAt no nulo; guarda LISTO, readyAt y readyByEmployeeId con auditoría. Estado diferente
-        o repetición: 409 sin modificar actor/fecha. No existe endpoint para forzar pago/preparación
-        ni CANCELADO. CASH-02: CASH además exige payment SUCCEEDED y venta coherentes; paidAt
-        aislado no basta.'
-      security: *a22
-      parameters:
-        - *a23
-      responses:
-        '200':
-          description: 'Resultado correcto; sin efectos de pago. Cache-Control: no-store.'
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Order'
-                required:
-                  - data
-              example:
-                data:
-                  id: '1'
-                  folio: A000001
-                  source: MOBILE
-                  status: LISTO
-                  paymentMethod: CASH
-                  totalCents: '2000'
-                  customerId: null
-                  customerName: null
-                  guestName: Invitado
-                  paymentExpiresAt: 2026-10-26T12:30:00.000Z
-                  paidAt: 2026-10-26T12:05:00.000Z
-                  readyAt: 2026-10-26T12:10:00.000Z
-                  readyByEmployeeId: '2'
-                  createdAt: 2026-10-26T12:00:00.000Z
-                  items: *a17
-        '400':
-          description: 'VALIDATION_ERROR: entrada, query, ID o clave inválidos; campos extra rechazados.'
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '401':
-          description: 'UNAUTHENTICATED: requiere sesión válida; nunca degradar sesión inválida a invitado.'
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: FORBIDDEN / PIN_CHANGE_REQUIRED / CSRF_INVALID / ORIGIN_NOT_ALLOWED.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: 'NOT_FOUND: ausente, ajena/no visible o cliente no encontrado.'
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
-          description:
-            'ORDER_CONFLICT / IDEMPOTENCY_CONFLICT: catálogo/configuración/estado o nombre de
-            confirmación incompatibles.'
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '413':
-          description: PAYLOAD_TOO_LARGE
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
-          description: RATE_LIMITED
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '500':
-          description: INTERNAL_ERROR
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '503':
-          description: DEPENDENCY_UNAVAILABLE
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties: {}
-            example: {}
   /api/v1/cashier/customers/search:
     post:
       tags:
@@ -13896,6 +13957,143 @@ components:
               - values
       required:
         - groups
+    PreparationAreaBoard:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pendingParts:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+        pendingOrders:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+      required:
+        - id
+        - name
+        - pendingParts
+        - pendingOrders
+    PreparationPartOption:
+      type: object
+      additionalProperties: false
+      properties:
+        groupName:
+          type: string
+          maxLength: 120
+        optionName:
+          type: string
+          maxLength: 120
+      required:
+        - groupName
+        - optionName
+    PreparationPartItem:
+      type: object
+      additionalProperties: false
+      properties:
+        orderItemId: *a15
+        productName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreparationPartOption'
+      required:
+        - orderItemId
+        - productName
+        - quantity
+        - options
+    PreparationPart:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *a15
+        orderId: *a15
+        folio:
+          type: string
+          maxLength: 32
+        customerName:
+          type: string
+          nullable: true
+          maxLength: 120
+        guestName:
+          type: string
+          nullable: true
+          maxLength: 120
+        paidAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [PENDING, READY]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreparationPartItem'
+      required:
+        - id
+        - orderId
+        - folio
+        - customerName
+        - guestName
+        - paidAt
+        - createdAt
+        - status
+        - items
+    PreparationPartReady:
+      type: object
+      additionalProperties: false
+      properties:
+        part:
+          type: object
+          additionalProperties: false
+          properties:
+            id: *a15
+            status:
+              type: string
+              enum: [READY]
+            readyAt:
+              type: string
+              format: date-time
+          required:
+            - id
+            - status
+            - readyAt
+        order:
+          type: object
+          additionalProperties: false
+          properties:
+            id: *a15
+            folio:
+              type: string
+              maxLength: 32
+            status:
+              type: string
+              enum: [EN_PREPARACION, LISTO]
+            readyAt:
+              type: string
+              nullable: true
+              format: date-time
+          required:
+            - id
+            - folio
+            - status
+            - readyAt
+      required:
+        - part
+        - order
     PreparationAreaCreate:
       type: object
       additionalProperties: false

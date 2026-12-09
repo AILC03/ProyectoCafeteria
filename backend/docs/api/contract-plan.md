@@ -9,7 +9,11 @@ categorías exponen `preparationAreaId` y `preparationAreaName`. Deshabilitar un
 deshabilita sus categorías; habilitar solo reactiva las deshabilitadas automáticamente.
 No se puede deshabilitar o eliminar la última área habilitada, ni eliminar un área con
 categorías o partes pendientes. [Spec](../../specs/003-preparation-areas/spec.md) y
-[plan](../../specs/003-preparation-areas/plan.md).
+[plan](../../specs/003-preparation-areas/plan.md). La operación de preparación usa
+`GET /preparation/areas`, `GET /preparation/parts?areaId=...` y
+`POST /preparation/parts/{id}/ready`; se retiró el cierre por orden completa. El
+listado antiguo `/preparation/orders` se conserva temporalmente como compatibilidad y
+no permite cerrar la orden.
 
 ## Reportes administrativos — 2026-12-09
 

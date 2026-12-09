@@ -257,7 +257,7 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   integración; `typecheck`, `lint`, `format:check` y `build` correctos.
 
 ### T12 — Retiro de rutas antiguas y reconciliación documental
-- [ ] T12 completada
+- [x] T12 completada
 - **Objetivo:** Eliminar el cierre por orden completa y documentar el nuevo modelo.
 - **RF/RNF:** RF-15, RF-23, RN-1, RN-2, D6
 - **Referencia al plan:** §3.5, §7, D6, D11
@@ -273,6 +273,10 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
   3. Ejecutar `api:validate`, `typecheck` y búsqueda de referencias obsoletas.
 - **Hecho cuando:** no quedan rutas ni documentación que permitan cerrar una orden
   completa saltándose las áreas.
+- **Evidencia 2026-12-09:** se retiró `POST /orders/{id}/ready`; el listado
+  `/preparation/orders` se conserva solo como compatibilidad de lectura y sin cierre.
+  Contrato, reglas, permisos y pruebas se actualizaron; `api:validate`, `typecheck`,
+  `lint`, `format:check`, `build` y 230/230 integraciones correctos.
 
 ### T13 — Cliente API administrativo de áreas
 - [ ] T13 completada

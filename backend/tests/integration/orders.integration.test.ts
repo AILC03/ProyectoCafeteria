@@ -669,6 +669,12 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     });
     return id;
   }
+  async function partFor(orderId: bigint) {
+    const area = await db.preparationArea.findFirstOrThrow({ where: { name: 'Principal' } });
+    return db.orderPreparationPart.create({
+      data: { orderId, areaId: area.id, areaNameSnapshot: area.name },
+    });
+  }
   it('historial de cocina limita LISTO a 2h por readyAt, paginado, mínimo y sin escrituras', async () => {
     const latest = await preparing();
     const edge = await preparing();
@@ -680,7 +686,8 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       [older, -7200001],
       [future, 1],
     ] as const) {
-      await mutation('post', `/api/v1/orders/${id}/ready`, who('prep'), {});
+      const part = await partFor(id);
+      await mutation('post', `/api/v1/preparation/parts/${part.id}/ready`, who('prep'), {});
       await db.order.update({
         where: { id },
         data: { readyAt: new Date(now().getTime() + offset) },
@@ -723,9 +730,10 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     expect(await db.auditEvent.count()).toBe(auditCount);
     expect((await get(older.toString(), who('prep'))).status).toBe(404);
   });
-  it('solo EN_PREPARACION se lista; cada rol operativo marca LISTO con actor/fecha', async () => {
+  it('cada rol operativo cierra la parte por área y deja LISTO con actor/fecha', async () => {
     for (const name of ['prep', 'cashier', 'admin']) {
       const id = await preparing();
+      const part = await partFor(id);
       expect((await get(id.toString(), who('prep'))).status).toBe(200);
       const list = await request(app)
         .get('/api/v1/preparation/orders')
@@ -735,11 +743,21 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       expect(list.body.data.every((o: { status: string }) => o.status === 'EN_PREPARACION')).toBe(
         true,
       );
-      const ready = await mutation('post', `/api/v1/orders/${id}/ready`, who(name), {});
+      const ready = await mutation(
+        'post',
+        `/api/v1/preparation/parts/${part.id}/ready`,
+        who(name),
+        {},
+      );
       expect(ready.status).toBe(200);
-      conform('/api/v1/orders/{id}/ready', 'post', 200, ready.body);
-      expect(ready.body.data.readyByEmployeeId).toBe(who(name).principal.userId.toString());
-      expect(ready.body.data.readyAt).toBe(now().toISOString());
+      expect(ready.body.data.order).toMatchObject({
+        status: 'LISTO',
+        readyAt: now().toISOString(),
+      });
+      expect(ready.body.data.part).toMatchObject({ status: 'READY', readyAt: now().toISOString() });
+      const stored = await db.order.findUniqueOrThrow({ where: { id } });
+      expect(stored.readyByEmployeeId?.toString()).toBe(who(name).principal.userId.toString());
+      expect(stored.readyAt?.toISOString()).toBe(now().toISOString());
       expect((await get(id.toString(), who('prep'))).status).toBe(404);
       expect((await get(id.toString(), who('cashier'))).body.data.status).toBe('LISTO');
       const after = await request(app)
@@ -821,39 +839,43 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
       await db.user.update({ where: { id: customerId }, data: { name: 'client-one' } });
     }
   });
-  it('LISTO concurrente: un ganador, 409 sin sobrescribir actor/fecha; pendientes/expiradas rechazadas', async () => {
+  it('cierre de parte concurrente es idempotente; pendientes/expiradas rechazadas', async () => {
     const id = await preparing();
+    const part = await partFor(id);
+    const path = `/api/v1/preparation/parts/${part.id}/ready`;
     const results = await Promise.all(
-      ['prep', 'cashier'].map((name) =>
-        mutation('post', `/api/v1/orders/${id}/ready`, who(name), {}),
-      ),
+      ['prep', 'cashier'].map((name) => mutation('post', path, who(name), {})),
     );
-    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
-    const winner = results.find((r) => r.status === 200)!;
-    expect((await get(id.toString(), who('admin'))).body).toEqual(winner.body);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(
+      results.every(
+        (r) =>
+          r.body.data.part.readyAt === results[0]!.body.data.part.readyAt &&
+          r.body.data.order.readyAt === results[0]!.body.data.order.readyAt,
+      ),
+    ).toBe(true);
     expect(
       await db.auditEvent.count({ where: { action: 'ORDER_READY', reason: `Orden ${id}` } }),
     ).toBe(1);
     const pending = await create(guest());
-    const path = `/api/v1/orders/${pending.body.data.id}/ready`;
-    expect((await mutation('post', path, who('client-one'), {})).status).toBe(403);
-    expect((await mutation('post', path, who('prep'), {})).status).toBe(409);
+    const pendingPart = await partFor(BigInt(pending.body.data.id));
+    const pendingPath = `/api/v1/preparation/parts/${pendingPart.id}/ready`;
+    expect((await mutation('post', pendingPath, who('client-one'), {})).status).toBe(403);
+    expect((await mutation('post', pendingPath, who('prep'), {})).status).toBe(409);
     await db.order.update({
       where: { id: BigInt(pending.body.data.id) },
       data: { status: 'EXPIRADA', expiredAt: now() },
     });
-    expect((await mutation('post', path, who('prep'), {})).status).toBe(409);
-    expect(
-      (await mutation('post', `/api/v1/orders/${id}/ready`, who('admin'), { status: 'LISTO' }))
-        .status,
-    ).toBe(400);
+    expect((await mutation('post', pendingPath, who('prep'), {})).status).toBe(409);
+    expect((await mutation('post', path, who('admin'), { status: 'LISTO' })).status).toBe(400);
     const corrupt = await create(guest());
     await db.order.update({
       where: { id: BigInt(corrupt.body.data.id) },
       data: { status: 'EN_PREPARACION' },
     });
+    const corruptPart = await partFor(BigInt(corrupt.body.data.id));
     expect(
-      (await mutation('post', `/api/v1/orders/${corrupt.body.data.id}/ready`, who('prep'), {}))
+      (await mutation('post', `/api/v1/preparation/parts/${corruptPart.id}/ready`, who('prep'), {}))
         .status,
     ).toBe(409);
   });

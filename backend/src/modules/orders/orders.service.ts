@@ -348,11 +348,21 @@ export class OrdersService {
       }
       if (order.status !== 'EN_PREPARACION' || !order.paidAt)
         throw orderConflict('La orden ya no está en preparación');
+      if (
+        order.paymentMethod === 'CASH' &&
+        !(await tx.hasSuccessfulCashPayment(part.orderId, order.totalCents))
+      )
+        throw orderConflict('Falta pago CASH exitoso y venta coherente');
+      if (
+        order.paymentMethod === 'STRIPE' &&
+        !(await tx.hasSuccessfulStripePayment(part.orderId, order.totalCents))
+      )
+        throw orderConflict('Falta pago STRIPE exitoso y venta coherente');
       const now = this.now();
       const closed = await tx.readyPreparationPart(id, actor.userId, now);
       await tx.audit(actor.userId, 'PREPARATION_PART_READY', part.orderId, now);
       if ((await tx.pendingPreparationParts(part.orderId)) === 0) {
-        const ready = await tx.ready(part.orderId, actor.userId, now);
+        const ready = await tx.markReady(part.orderId, actor.userId, now);
         await tx.audit(actor.userId, 'ORDER_READY', part.orderId, now);
         return {
           data: {
@@ -429,31 +439,6 @@ export class OrdersService {
         throw orderConflict('La asociación solo se cambia antes del pago y vencimiento');
       const updated = await tx.associate(id, customer.id, customer.name);
       await tx.audit(actor.userId, 'ORDER_CUSTOMER_ASSOCIATED', id, this.now());
-      return { data: orderDto(updated) };
-    });
-  }
-  ready(actor: Principal, id: bigint) {
-    return this.repository.transaction(async (tx) => {
-      const role = await tx.actor(actor, this.now());
-      if (!staff(role) && role !== 'PREPARACION') throw forbidden();
-      await tx.lockOrder(id);
-      const order = await tx.get(id);
-      if (!order) throw notFound();
-      if (order.status !== 'EN_PREPARACION' || !order.paidAt)
-        throw orderConflict('Solo órdenes pagadas EN_PREPARACION pueden pasar a LISTO');
-      if (
-        order.paymentMethod === 'CASH' &&
-        !(await tx.hasSuccessfulCashPayment(id, order.totalCents))
-      )
-        throw orderConflict('Falta pago CASH exitoso y venta coherente');
-      if (
-        order.paymentMethod === 'STRIPE' &&
-        !(await tx.hasSuccessfulStripePayment(id, order.totalCents))
-      )
-        throw orderConflict('Falta pago STRIPE exitoso y venta coherente');
-      const now = this.now(),
-        updated = await tx.ready(id, actor.userId, now);
-      await tx.audit(actor.userId, 'ORDER_READY', id, now);
       return { data: orderDto(updated) };
     });
   }
