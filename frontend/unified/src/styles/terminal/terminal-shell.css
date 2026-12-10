@@ -3,7 +3,7 @@
   min-height: 60px;
   padding: 0.5rem clamp(1rem, 2vw, 1.5rem);
   border-bottom: 1px solid #2b332d;
-  background: var(--ink);
+  background: var(--terminal-brand);
   color: var(--surface);
   gap: 0.75rem 1.25rem;
 }

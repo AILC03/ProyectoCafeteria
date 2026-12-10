@@ -44,3 +44,11 @@ export const storePauseInput = z
     reason: z.string().trim().min(1).max(500).optional(),
   })
   .strict();
+
+const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+export const appearancePairInput = z.object({ brand: hexColor, accent: hexColor }).strict();
+
+export const appearanceInput = z
+  .object({ client: appearancePairInput, terminal: appearancePairInput })
+  .strict();

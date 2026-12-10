@@ -16,6 +16,10 @@ son exclusivos de ADMINISTRADOR con sesión vigente, Origin y CSRF; las escritur
 quedan auditadas. La pausa o el cierre impiden nuevas órdenes en backend, pero no
 cancelan, cobran ni preparan órdenes ya creadas. Ver BR-ORD-013.
 
+`GET /api/v1/theme` y `/theme/events` son públicos y solo exponen cuatro colores.
+`GET/PUT /api/v1/admin/store/appearance` es exclusivo de ADMINISTRADOR con Origin y
+CSRF; el cambio queda auditado y se publica por SSE.
+
 ## Continuidad caja — 2026-11-27
 
 La toma de órdenes de caja exige una sesión abierta **del propio empleado**. El
@@ -82,6 +86,8 @@ propiedad y estado en backend, nunca solo controles del frontend.
 | Ajustes y configuración del sistema          | No                   | No                          | No                                                    | No                       | No                   | Sí                                            |
 | Configurar horario y pausar pedidos          | No                   | No                          | No                                                    | No                       | No                   | Sí; auditoría y CSRF                          |
 | Consultar estado público de horario          | Sí                   | Sí                          | Sí                                                    | Sí                       | Sí                   | Sí                                            |
+| Configurar apariencia global                 | No                   | No                          | No                                                    | No                       | No                   | Sí; auditoría y CSRF                          |
+| Consultar tema público                       | Sí                   | Sí                          | Sí                                                    | Sí                       | Sí                   | Sí                                            |
 | Cerrar partes / marcar LISTO                 | No                   | No                          | Partes propias de cualquier área; última cierra orden | Partes de cualquier área | No                   | Partes de cualquier área; última cierra orden |
 | Cambiar disponibilidad producto              | No                   | No                          | Sí                                                    | No                       | No                   | Sí                                            |
 | Crear/editar/baja catálogo y opciones        | No                   | No                          | No                                                    | No                       | No                   | Sí                                            |

@@ -67,6 +67,14 @@
   --warning: #b45309;
   --danger: #b42318;
 
+  /* Apariencia dinámica; ThemeProvider las reemplaza en documentElement. */
+  --ui-client-brand: #143d2e;
+  --ui-client-accent: #e4572e;
+  --ui-client-accent-strong: #b83a17;
+  --ui-terminal-brand: #141815;
+  --ui-terminal-accent: #e4572e;
+  --ui-terminal-accent-strong: #b83a17;
+
   /* Tipografía */
   --text-display: 3.5rem;
   --text-h1: 2rem;

@@ -13,6 +13,36 @@ export function storeRoutes(service: StoreService) {
     response.set('Cache-Control', 'no-store');
     response.json(jsonValue(await service.status()));
   });
+  router.get('/theme', async (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    response.json(jsonValue(await service.theme()));
+  });
+  router.get('/theme/events', (request, response) => {
+    response.status(200);
+    response.set({
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    response.flushHeaders();
+    response.write('retry: 5000\n\n');
+    const send = (theme: unknown) => {
+      if (!response.writableEnded)
+        response.write(`event: theme\ndata: ${JSON.stringify(theme)}\n\n`);
+    };
+    const unsubscribe = service.subscribeTheme(send);
+    const heartbeat = setInterval(() => {
+      if (!response.writableEnded) response.write(': keep-alive\n\n');
+    }, 25_000);
+    heartbeat.unref();
+    const close = () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+    };
+    request.on('close', close);
+    response.on('close', close);
+  });
   return router;
 }
 
@@ -39,6 +69,19 @@ export function adminStoreRoutes(auth: AuthService, service: StoreService) {
   router.patch('/pause', async (request, response) => {
     const body = input.storePauseInput.parse(request.body);
     response.json(await service.setPaused(principal(response), body.paused, body.reason));
+  });
+  router.get('/appearance', async (_request, response) => {
+    response.json(jsonValue(await service.adminAppearance(principal(response))));
+  });
+  router.put('/appearance', async (request, response) => {
+    response.json(
+      jsonValue(
+        await service.updateAppearance(
+          principal(response),
+          input.appearanceInput.parse(request.body),
+        ),
+      ),
+    );
   });
   return router;
 }

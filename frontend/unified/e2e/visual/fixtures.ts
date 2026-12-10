@@ -245,6 +245,42 @@ export async function installApiMocks(
         return;
       }
 
+      if (pathname === '/api/v1/theme' && method === 'GET') {
+        handledRequests.push({ method, pathname });
+        await jsonResponse(route, 200, {
+          data: {
+            client: { brand: '#143D2E', accent: '#E4572E' },
+            terminal: { brand: '#141815', accent: '#E4572E' },
+          },
+        });
+        return;
+      }
+
+      if (pathname === '/api/v1/theme/events' && method === 'GET') {
+        handledRequests.push({ method, pathname });
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/event-stream',
+          body: 'retry: 5000\n\n',
+        });
+        return;
+      }
+
+      if (pathname === '/api/v1/store/status' && method === 'GET') {
+        handledRequests.push({ method, pathname });
+        await jsonResponse(route, 200, {
+          data: {
+            state: 'OPEN',
+            acceptingOrders: true,
+            warningMinutes: 30,
+            closesAt: '24:00',
+            nextOpen: null,
+            timeZone: 'America/Tijuana',
+          },
+        });
+        return;
+      }
+
       if (pathname === '/api/v1/auth/refresh' && method === 'POST') {
         handledRequests.push({ method, pathname });
         if (activeActor === null) {

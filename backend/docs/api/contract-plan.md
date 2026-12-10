@@ -1,5 +1,15 @@
 # Estado del contrato y operaciones por completar
 
+## Apariencia — 2026-12-10
+
+OpenAPI **0.19.0** documenta `GET /theme`, el stream SSE `/theme/events`,
+`GET /admin/store/appearance` y `PUT /admin/store/appearance`. Solo ADMINISTRADOR
+guarda; la lectura pública solo expone cuatro colores. La validación aplica WCAG AA
+por usos reales: marca 4.5:1 sobre blanco, acento decorativo 3:1 y acento derivado
+4.5:1 para botones y foco. El guardado publica el cambio por SSE y no altera
+fondos, textos ni estados. Ver [spec](../../specs/004-custom-colors/spec.md) y
+[plan](../../specs/004-custom-colors/plan.md).
+
 ## Horario de pedidos — 2026-12-10
 
 OpenAPI **0.18.0** documenta `GET /store/status`, `GET /admin/store`,

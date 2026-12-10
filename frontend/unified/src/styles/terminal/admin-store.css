@@ -190,3 +190,181 @@
     width: 5.2rem;
   }
 }
+
+/* Apariencia: dos paneles independientes con vista previa local. */
+.terminal-layout .admin-appearance {
+  display: grid;
+  gap: 1rem;
+  max-width: 55rem;
+}
+
+.terminal-layout .appearance-panel {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--signal);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.terminal-layout .appearance-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.terminal-layout .appearance-panel-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.terminal-layout .appearance-panel-heading button {
+  min-height: 40px;
+  font-size: 0.8rem;
+}
+
+.terminal-layout .appearance-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.9rem;
+}
+
+.terminal-layout .appearance-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.terminal-layout .appearance-field > label {
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.terminal-layout .appearance-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.terminal-layout .appearance-inputs input[type='color'] {
+  width: 46px;
+  height: 46px;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.terminal-layout .appearance-inputs input:not([type='color']) {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.terminal-layout .appearance-inputs input:focus-visible {
+  outline: 3px solid #2458a6;
+  outline-offset: 2px;
+}
+
+.terminal-layout .appearance-preview {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  max-width: 28rem;
+}
+
+.terminal-layout .appearance-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  color: #fff;
+  font-weight: 800;
+}
+
+.terminal-layout .appearance-preview-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+
+.terminal-layout .appearance-preview-body {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem;
+}
+
+.terminal-layout .appearance-preview-body p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.terminal-layout .appearance-preview-body button {
+  justify-self: start;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.terminal-layout .appearance-preview-focus {
+  justify-self: start;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  outline: 3px solid;
+  outline-offset: 1px;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.terminal-layout .appearance-errors {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e3b4a8;
+  border-radius: var(--radius-sm);
+  background: #fdf0ec;
+  color: #8b2a17;
+  font-size: 0.84rem;
+}
+
+.terminal-layout .appearance-errors p {
+  margin: 0;
+}
+
+.terminal-layout .appearance-save button {
+  min-height: 46px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: var(--success);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.terminal-layout .admin-appearance button:focus-visible {
+  outline: 3px solid #2458a6;
+  outline-offset: 2px;
+}

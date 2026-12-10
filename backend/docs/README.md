@@ -3,9 +3,12 @@
 ## Estado reconciliado — 2026-12-10
 
 Este índice resume implementación en `dev`, no despliegue ni aprobación humana de
-integración. La entrega del 2026-12-10 añade horario semanal de pedidos, estado
-público, aviso de cierre de 30 minutos, pausa administrativa y bloqueo autoritativo
-de órdenes nuevas (`GET /api/v1/store/status`, `GET/PUT /api/v1/admin/store/...`,
+integración. La entrega del 2026-12-10 añade apariencia global de Cliente y Terminal
+(`GET /api/v1/theme`, SSE `/api/v1/theme/events`, `GET/PUT
+/api/v1/admin/store/appearance`), validación WCAG por usos reales y restauración por
+aplicación. También incorpora horario semanal de pedidos, estado público, aviso de
+cierre de 30 minutos, pausa administrativa y bloqueo autoritativo de órdenes nuevas
+(`GET /api/v1/store/status`, `GET/PUT /api/v1/admin/store/...`,
 `PATCH /api/v1/admin/store/pause`). Las órdenes ya creadas conservan su plazo y no
 se cancelan. La entrega del 2026-12-09 documenta el espacio de reportes
 administrativos con exportación PDF/XLSX, exclusivo de ADMINISTRADOR
@@ -40,8 +43,9 @@ Stripe real no habilitado en server/worker.
 | Reportes administrativos | Espacio de reportes ejecutivos, clientes, pedidos y caja con exportación PDF/XLSX, solo lectura y exclusivo de ADMINISTRADOR | Revisión humana/integración; sin GERENTE ni escrituras; contrato OpenAPI 0.17.0 documentado.           |
 | Áreas de preparación     | Áreas por categoría, distribución al pagar, tablero unificado y cierre de partes; auto-LISTO sin área                        | Revisión humana/integración; frontend y migración a base de desarrollo pendientes.                     |
 | Horario de pedidos       | Horario semanal en America/Tijuana, aviso 30 min antes, pausa administrativa y bloqueo autoritativo de altas nuevas          | Revisión humana/integración; las órdenes creadas antes del cierre conservan su plazo de pago.          |
+| Apariencia               | Colores globales de marca/acento por aplicación, validación WCAG, SSE y restauración por aplicación                          | Revisión humana/integración; fondos, textos y estados permanecen protegidos.                           |
 
-Contrato actual: [OpenAPI 0.18.0](api/openapi.yaml). ADR 0001–0013 aceptados;
+Contrato actual: [OpenAPI 0.19.0](api/openapi.yaml). ADR 0001–0013 aceptados;
 aceptación, implementación, evidencia de pruebas e integración son estados distintos.
 No se deduce integración/publicación por un árbol limpio o por la rama local.
 CUS-01 no añade migraciones, secretos ni dependencias; se limita a consultas propias.

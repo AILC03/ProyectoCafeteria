@@ -1,15 +1,15 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.18.0
+  version: 0.19.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
     tickets, clientes, favoritos, ventas, reportes administrativos, supervisión administrativa de
-    caja, horario semanal con pausa de pedidos y worker. Registro exclusivamente por QR pagado.
-    La entrega del 2026-12-10 añade estado público del horario, configuración administrativa,
-    aviso de cierre de 30 minutos y bloqueo autoritativo de órdenes nuevas fuera de horario.
-    La entrega del 2026-12-09 documenta el espacio de reportes ejecutivos con exportación PDF/XLSX,
-    exclusivo de ADMINISTRADOR. FIN-01 se verificó con proveedores simulados, sin llamadas reales
-    autorizadas, despliegue ni certificación de producción.'
+    caja, horario semanal, apariencia global Cliente/Terminal y worker. Registro exclusivamente
+    por QR pagado. La entrega del 2026-12-10 añade colores globales, validación de contraste,
+    SSE de actualización inmediata y restauración por aplicación. La entrega del 2026-12-09
+    documenta el espacio de reportes ejecutivos con exportación PDF/XLSX, exclusivo de
+    ADMINISTRADOR. FIN-01 se verificó con proveedores simulados, sin llamadas reales autorizadas,
+    despliegue ni certificación de producción.'
 paths:
   /api/v1/health:
     get:
@@ -11760,6 +11760,197 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/theme:
+    get:
+      tags:
+        - Orders
+      operationId: getTheme
+      summary: Colores públicos de Cliente y Terminal
+      description: >-
+        Consulta pública sin sesión ni CSRF. Solo devuelve los cuatro colores de
+        apariencia; no expone horario, pausa, auditoría ni datos personales.
+      responses:
+        '200':
+          description: Tema vigente; Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AppearanceTheme'
+                required:
+                  - data
+              example:
+                data:
+                  client:
+                    brand: '#143D2E'
+                    accent: '#E4572E'
+                  terminal:
+                    brand: '#141815'
+                    accent: '#E4572E'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/theme/events:
+    get:
+      tags:
+        - Orders
+      operationId: streamThemeEvents
+      summary: Cambios de apariencia en tiempo real
+      description: >-
+        Stream SSE público. Emite `event: theme` con el objeto de colores tras un
+        guardado confirmado; no incluye configuración privada. Heartbeat cada
+        25 segundos; el navegador reconecta automáticamente.
+      responses:
+        '200':
+          description: Stream de eventos.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '429':
+          description: RATE_LIMITED
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+  /api/v1/admin/store/appearance:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminAppearance
+      summary: Colores vigentes y defaults de apariencia
+      description: >-
+        Solo ADMINISTRADOR con sesión vigente. Devuelve los colores actuales y los
+        defaults para restaurar una aplicación sin cambiar la otra.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      responses:
+        '200':
+          description: Configuración vigente; Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminAppearance'
+                required:
+                  - data
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    put:
+      tags:
+        - Admin
+      operationId: replaceAppearance
+      summary: Guardar colores globales de Cliente y Terminal
+      description: >-
+        Solo ADMINISTRADOR con Origin, CSRF y sesión vigente. Valida HEX y
+        contraste por usos reales, persiste ambos pares y publica el cambio por
+        SSE. Un valor inválido no modifica la configuración activa.
+      security:
+        - accessCookie: []
+          csrfHeader: []
+        - productionAccessCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppearanceTheme'
+      responses:
+        '200':
+          description: Apariencia guardada y publicada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AppearanceTheme'
+                required:
+                  - data
+        '400':
+          description: 'VALIDATION_ERROR / APPEARANCE_CONTRAST: HEX o contraste insuficiente.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 tags:
   - name: Auth
     description: Autenticación y recuperación.
@@ -15788,6 +15979,41 @@ components:
           maxItems: 7
           items:
             $ref: '#/components/schemas/StoreHour'
+    AppearancePair:
+      type: object
+      additionalProperties: false
+      required:
+        - brand
+        - accent
+      properties:
+        brand:
+          type: string
+          pattern: ^#[0-9A-F]{6}$
+        accent:
+          type: string
+          pattern: ^#[0-9A-F]{6}$
+    AppearanceTheme:
+      type: object
+      additionalProperties: false
+      required:
+        - client
+        - terminal
+      properties:
+        client:
+          $ref: '#/components/schemas/AppearancePair'
+        terminal:
+          $ref: '#/components/schemas/AppearancePair'
+    AdminAppearance:
+      type: object
+      additionalProperties: false
+      required:
+        - colors
+        - defaults
+      properties:
+        colors:
+          $ref: '#/components/schemas/AppearanceTheme'
+        defaults:
+          $ref: '#/components/schemas/AppearanceTheme'
   securitySchemes:
     guestTicketHeader:
       type: apiKey

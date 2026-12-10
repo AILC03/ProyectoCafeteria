@@ -3,6 +3,7 @@ import { withTransaction } from '../../shared/database/transaction.js';
 import { forbidden, unauthorized } from '../auth/auth.tokens.js';
 import type { Principal } from '../auth/auth.types.js';
 import type { StoreHourRow } from './store.schedule.js';
+import type { AppearanceTheme } from './store.appearance.js';
 
 export class StoreRepository {
   constructor(readonly db: PrismaClient) {}
@@ -11,7 +12,7 @@ export class StoreRepository {
     return withTransaction(this.db, fn);
   }
 
-  async status(now: Date) {
+  async status() {
     return this.transaction(async (tx) => ({
       settings: await tx.storeSettings.findUnique({ where: { id: 1 } }),
       hours: await tx.storeHour.findMany({ orderBy: { dayOfWeek: 'asc' } }),
@@ -82,6 +83,36 @@ export class StoreRepository {
     return tx.storeSettings.update({
       where: { id: 1 },
       data: { ordersPaused: paused, ordersPausedAt: paused ? now : null },
+    });
+  }
+
+  appearance(tx: Prisma.TransactionClient) {
+    return tx.storeSettings.findUnique({
+      where: { id: 1 },
+      select: {
+        clientBrandColor: true,
+        clientAccentColor: true,
+        terminalBrandColor: true,
+        terminalAccentColor: true,
+      },
+    });
+  }
+
+  updateAppearance(tx: Prisma.TransactionClient, theme: AppearanceTheme) {
+    return tx.storeSettings.update({
+      where: { id: 1 },
+      data: {
+        clientBrandColor: theme.client.brand,
+        clientAccentColor: theme.client.accent,
+        terminalBrandColor: theme.terminal.brand,
+        terminalAccentColor: theme.terminal.accent,
+      },
+      select: {
+        clientBrandColor: true,
+        clientAccentColor: true,
+        terminalBrandColor: true,
+        terminalAccentColor: true,
+      },
     });
   }
 

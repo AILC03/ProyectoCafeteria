@@ -17,6 +17,7 @@ import { OrdersService } from '../../src/modules/orders/orders.service.js';
 import { OrdersRepository } from '../../src/modules/orders/orders.repository.js';
 import { StoreRepository } from '../../src/modules/store/store.repository.js';
 import { StoreService } from '../../src/modules/store/store.service.js';
+import { APPEARANCE_DEFAULTS } from '../../src/modules/store/store.appearance.js';
 import { decodeCursor } from '../../src/shared/http/pagination.js';
 
 const target = process.env.CATALOG_TEST_DATABASE_URL;
@@ -1178,5 +1179,36 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     });
     expect(resume.status).toBe(200);
     expect((await create(guest(), { ...input(), guestName: 'Reabierto' })).status).toBe(201);
+  });
+  it('apariencia: lectura pública, permisos y contraste sin persistir inválidos', async () => {
+    const initial = await request(app).get('/api/v1/theme');
+    expect(initial.status).toBe(200);
+    expect(initial.body.data).toEqual(APPEARANCE_DEFAULTS);
+
+    const adminGet = await request(app)
+      .get('/api/v1/admin/store/appearance')
+      .set('Cookie', who('admin').cookie);
+    expect(adminGet.status).toBe(200);
+    expect(adminGet.body.data.colors).toEqual(APPEARANCE_DEFAULTS);
+
+    const forbidden = await request(app)
+      .get('/api/v1/admin/store/appearance')
+      .set('Cookie', who('cashier').cookie);
+    expect(forbidden.status).toBe(403);
+
+    const invalid = await mutation('put', '/api/v1/admin/store/appearance', who('admin'), {
+      client: { brand: '#FFF59D', accent: '#F5F5F5' },
+      terminal: APPEARANCE_DEFAULTS.terminal,
+    });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.code).toBe('APPEARANCE_CONTRAST');
+
+    const valid = await mutation('put', '/api/v1/admin/store/appearance', who('admin'), {
+      client: { brand: '#1F4D3A', accent: '#E4572E' },
+      terminal: { brand: '#141815', accent: '#E4572E' },
+    });
+    expect(valid.status).toBe(200);
+    expect(valid.body.data.client.brand).toBe('#1F4D3A');
+    expect((await request(app).get('/api/v1/theme')).body.data.client.brand).toBe('#1F4D3A');
   });
 });

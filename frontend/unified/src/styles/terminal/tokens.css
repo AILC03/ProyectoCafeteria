@@ -1,5 +1,8 @@
 .terminal-layout {
   --term-font-family: var(--font-ui, 'Archivo', 'Segoe UI', sans-serif);
+  --terminal-brand: var(--ui-terminal-brand);
+  --signal: var(--ui-terminal-accent);
+  --signal-strong: var(--ui-terminal-accent-strong);
 
   /* Paleta Nordic Mint (theme-nordic) */
   --term-bg-primary: #ffffff;

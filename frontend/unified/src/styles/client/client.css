@@ -3,6 +3,9 @@
   --client-surface: var(--ticket);
   --client-ink: var(--ink);
   --client-accent: var(--bar);
+  --bar: var(--ui-client-brand);
+  --signal: var(--ui-client-accent);
+  --signal-strong: var(--ui-client-accent-strong);
   --client-cream: #fff8ec;
   min-height: 100vh;
   background: var(--client-surface);

@@ -1,4 +1,7 @@
 import { apiFetch } from '../../../../shared/api/client';
+import { parseTheme, type AppearanceTheme } from '../../../../shared/theme/theme';
+
+export type AdminAppearance = { colors: AppearanceTheme; defaults: AppearanceTheme };
 
 export type AdminStoreHour = {
   dayOfWeek: number;
@@ -95,4 +98,23 @@ export async function patchAdminStorePause(paused: boolean, reason?: string): Pr
 export function formatStoreAdminError(error: unknown): string {
   if (error instanceof UnverifiableStoreSettingsError) return error.message;
   return 'No fue posible consultar o guardar el horario. Inténtalo de nuevo.';
+}
+
+export async function getAdminAppearance(signal?: AbortSignal): Promise<AdminAppearance> {
+  const result = await apiFetch<unknown>('/admin/store/appearance', { signal });
+  if (!record(result) || !keys(result, ['data']) || !record(result.data)) {
+    throw new UnverifiableStoreSettingsError();
+  }
+  return {
+    colors: parseTheme(result.data.colors),
+    defaults: parseTheme(result.data.defaults),
+  };
+}
+
+export async function putAdminAppearance(theme: AppearanceTheme): Promise<AppearanceTheme> {
+  const result = await apiFetch<unknown>('/admin/store/appearance', {
+    method: 'PUT',
+    body: theme,
+  });
+  return parseTheme(result);
 }

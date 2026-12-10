@@ -10,6 +10,7 @@ import { AdminOptionGroupsPage } from './options/AdminOptionGroupsPage';
 import { AdminPreparationAreasPage } from './preparation-areas/AdminPreparationAreasPage';
 import { SessionSettings } from './SessionSettings';
 import { AdminStorePage } from './store/AdminStorePage';
+import { AdminAppearancePage } from './store/AdminAppearancePage';
 import { ProductOptionsFields } from './ProductOptionsFields';
 import { listAllAdmin } from './adminReferences';
 import { listPreparationAreas, type PreparationArea } from './preparation-areas/preparationAreasApi';
@@ -637,6 +638,7 @@ export function AdminPage({ mode = 'configuracion' }: { mode?: 'configuracion' |
   const configuration = effectiveSection === 'configuracion';
   const customers = effectiveSection === 'clientes';
   const storeSchedule = effectiveSection === 'horario';
+  const appearance = effectiveSection === 'apariencia';
   const kind: AdminKind = effectiveSection === 'catalogo' ? 'products'
     : effectiveSection === 'categorias' ? 'categories' : effectiveSection === 'grupos' ? 'option-groups'
       : effectiveSection === 'personal' ? 'employees' : 'products';
@@ -676,6 +678,7 @@ export function AdminPage({ mode = 'configuracion' }: { mode?: 'configuracion' |
             <ul>
               <li><NavLink to="/terminal/administracion/personal">{LABELS.employees}</NavLink></li>
               <li><NavLink to="/terminal/administracion/horario">Horario y pedidos</NavLink></li>
+              <li><NavLink to="/terminal/administracion/apariencia">Apariencia</NavLink></li>
               <li><NavLink to="/terminal/administracion/configuracion">Info de sesión</NavLink></li>
             </ul>
           </div>
@@ -690,6 +693,8 @@ export function AdminPage({ mode = 'configuracion' }: { mode?: 'configuracion' |
         <SessionSettings />
       ) : storeSchedule ? (
         <AdminStorePage />
+      ) : appearance ? (
+        <AdminAppearancePage />
       ) : customers ? (
         <AdminCustomersPage />
       ) : effectiveSection === 'catalogo' ? (

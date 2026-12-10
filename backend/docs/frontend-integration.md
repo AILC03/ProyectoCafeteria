@@ -481,6 +481,14 @@ e integración; no confundir implementación local con despliegue activo.
     de red. Las órdenes aceptadas antes del cierre conservan su QR/plazo y pueden
     cobrarse aunque la recepción esté cerrada.
 
+12. `GET /api/v1/theme` y `GET /api/v1/theme/events` son públicos; el stream SSE
+    emite `event: theme` tras un guardado. `GET/PUT /api/v1/admin/store/appearance`
+    exige ADMINISTRADOR, Origin y CSRF. Aplicar los colores por CSS variables sin
+    sustituir fondos, textos ni estados; el acento de botones/foco se deriva más
+    oscuro para conservar AA. Restaurar una aplicación envía su par original y
+    conserva el otro. No inferir el tema desde el navegador ni confiar solo en la
+    validación del cliente.
+
 Apertura, cierre y cobro exigen Idempotency-Key y CSRF. Después de un replay,
 refrescar caja actual/resumen: la respuesta idempotente es la original, no estado vivo.
 Un 409 CASH_CONFLICT exige revisar caja/orden/importe, no forzar el estado.

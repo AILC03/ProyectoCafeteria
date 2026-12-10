@@ -151,10 +151,14 @@ model PinRecoveryToken {
 }
 
 model StoreSettings {
-  id            Int       @id @default(1)
-  ordersPaused  Boolean   @default(false) @map("orders_paused")
-  ordersPausedAt DateTime? @map("orders_paused_at") @db.Timestamptz(6)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    Int       @id @default(1)
+  ordersPaused          Boolean   @default(false) @map("orders_paused")
+  ordersPausedAt        DateTime? @map("orders_paused_at") @db.Timestamptz(6)
+  clientBrandColor      String    @default("#143D2E") @map("client_brand_color") @db.Char(7)
+  clientAccentColor     String    @default("#E4572E") @map("client_accent_color") @db.Char(7)
+  terminalBrandColor    String    @default("#141815") @map("terminal_brand_color") @db.Char(7)
+  terminalAccentColor   String    @default("#E4572E") @map("terminal_accent_color") @db.Char(7)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("store_settings")
 }
