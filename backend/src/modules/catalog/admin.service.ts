@@ -110,17 +110,60 @@ export class AdminService {
   listPreparationAreas() {
     return this.repository.listPreparationAreas();
   }
+  private async areaDto(tx: Tx, id: bigint) {
+    const area = await tx.preparationArea.findUniqueOrThrow({
+      where: { id },
+      include: {
+        categories: {
+          where: { deletedAt: null },
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true, isActive: true },
+        },
+      },
+    });
+    return {
+      id: area.id.toString(),
+      name: area.name,
+      isActive: area.isActive,
+      categoryCount: String(area.categories.length),
+      categories: area.categories.map((category) => ({
+        id: category.id.toString(),
+        name: category.name,
+        isActive: category.isActive,
+      })),
+    };
+  }
+  private async assignCategories(tx: Tx, areaId: bigint, categoryIds: bigint[], replace: boolean) {
+    const found = await tx.category.findMany({
+      where: { id: { in: categoryIds }, deletedAt: null },
+      select: { id: true },
+    });
+    if (found.length !== categoryIds.length) throw notFound();
+    if (replace) {
+      await tx.category.updateMany({
+        where: {
+          preparationAreaId: areaId,
+          ...(categoryIds.length > 0 ? { id: { notIn: categoryIds } } : {}),
+        },
+        data: { preparationAreaId: null, autoDisabledByArea: false },
+      });
+    }
+    if (categoryIds.length === 0) return;
+    await tx.category.updateMany({
+      where: { id: { in: categoryIds }, autoDisabledByArea: true },
+      data: { isActive: true, autoDisabledByArea: false },
+    });
+    await tx.category.updateMany({
+      where: { id: { in: categoryIds } },
+      data: { preparationAreaId: areaId, autoDisabledByArea: false },
+    });
+  }
   createPreparationArea(actor: Principal, data: z.infer<typeof input.preparationAreaCreate>) {
     return this.write(actor, 'PREPARATION_AREA_CREATED', async (tx) => {
       await this.assertAreaName(tx, data.name);
-      const area = await tx.preparationArea.create({ data });
-      return {
-        id: area.id.toString(),
-        name: area.name,
-        isActive: area.isActive,
-        categoryCount: '0',
-        categories: [],
-      };
+      const area = await tx.preparationArea.create({ data: { name: data.name } });
+      await this.assignCategories(tx, area.id, data.categoryIds, false);
+      return this.areaDto(tx, area.id);
     });
   }
   updatePreparationArea(
@@ -137,6 +180,10 @@ export class AdminService {
     return this.write(actor, action, async (tx) => {
       const current = await this.preparationArea(tx, id);
       if (data.name !== undefined) await this.assertAreaName(tx, data.name, id);
+      if (data.name !== undefined)
+        await tx.preparationArea.update({ where: { id }, data: { name: data.name } });
+      if (data.categoryIds !== undefined)
+        await this.assignCategories(tx, id, data.categoryIds, true);
       if (data.isActive === false && current.isActive) {
         const enabled = await tx.preparationArea.count({ where: { isActive: true } });
         if (enabled <= 1) throw conflict('Debe existir al menos un área habilitada');
@@ -156,29 +203,14 @@ export class AdminService {
           data: { isActive: true, autoDisabledByArea: false },
         });
       }
-      if (data.name !== undefined)
-        await tx.preparationArea.update({ where: { id }, data: { name: data.name } });
-      const area = await tx.preparationArea.findUniqueOrThrow({
-        where: { id },
-        include: {
-          categories: {
-            where: { deletedAt: null },
-            orderBy: { name: 'asc' },
-            select: { id: true, name: true, isActive: true },
-          },
-        },
-      });
-      return {
-        id: area.id.toString(),
-        name: area.name,
-        isActive: area.isActive,
-        categoryCount: String(area.categories.length),
-        categories: area.categories.map((category) => ({
-          id: category.id.toString(),
-          name: category.name,
-          isActive: category.isActive,
-        })),
-      };
+      const area = await tx.preparationArea.findUniqueOrThrow({ where: { id } });
+      if (!area.isActive) {
+        await tx.category.updateMany({
+          where: { preparationAreaId: id, isActive: true, deletedAt: null },
+          data: { isActive: false, autoDisabledByArea: true },
+        });
+      }
+      return this.areaDto(tx, id);
     });
   }
   deletePreparationArea(actor: Principal, id: bigint) {

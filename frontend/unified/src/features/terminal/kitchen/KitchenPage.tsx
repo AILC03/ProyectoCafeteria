@@ -13,6 +13,7 @@ export function KitchenPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [selectedAreaId, setSelectedAreaId] = useState('');
 
   useEffect(() => {
     if (view !== 'queue') return;
@@ -20,7 +21,13 @@ export function KitchenPage() {
     setLoading(true);
     setError(null);
     listPreparationAreas(controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setAreas(result); })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setAreas(result);
+        setSelectedAreaId((current) => result.some((area) => area.id === current)
+          ? current
+          : (result[0]?.id ?? ''));
+      })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(formatKitchenError(reason)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -59,9 +66,19 @@ export function KitchenPage() {
             <p className="kitchen-empty" role="status">No hay áreas de preparación habilitadas.</p>
           )}
           {!loading && areas.length > 0 && (
-            <div className="kitchen-area-board">
-              {areas.map((area) => <PreparationColumn key={`${area.id}-${refresh}`} area={area} />)}
-            </div>
+            <>
+              <label className="kitchen-area-selector">
+                Área de preparación
+                <select value={selectedAreaId} onChange={(event) => setSelectedAreaId(event.target.value)}>
+                  {areas.map((area) => (
+                    <option key={area.id} value={area.id}>{area.name} ({area.pendingParts})</option>
+                  ))}
+                </select>
+              </label>
+              {areas.filter((area) => area.id === selectedAreaId).map((area) => (
+                <PreparationColumn key={`${area.id}-${refresh}`} area={area} />
+              ))}
+            </>
           )}
         </section>
       )}

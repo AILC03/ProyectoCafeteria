@@ -46,3 +46,7 @@
 .terminal-layout .admin-quick-create h4 { margin: 0; }
 .terminal-layout .admin-inline-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .terminal-layout .admin-option-group-label { color: #475569; font-size: .85rem; }
+
+.terminal-layout .admin-area-categories { display: grid; gap: .45rem; padding: .75rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.terminal-layout .admin-area-categories legend { font-weight: 800; color: #334155; padding: 0 .25rem; }
+.terminal-layout .admin-area-categories label { display: flex; align-items: center; gap: .5rem; font-weight: 600; }

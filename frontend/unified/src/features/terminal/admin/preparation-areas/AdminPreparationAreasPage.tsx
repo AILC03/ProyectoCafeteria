@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../../shared/api/client';
 import { PosDialog } from '../../pos/PosDialog';
+import { listAllAdmin } from '../adminReferences';
+import type { AdminCategory } from '../adminApi';
 import {
   createPreparationArea,
   deletePreparationArea,
@@ -31,14 +33,23 @@ export function AdminPreparationAreasPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PreparationArea | null>(null);
   const [name, setName] = useState('');
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    listPreparationAreas(controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setAreas(result); })
+    Promise.all([
+      listPreparationAreas(controller.signal),
+      listAllAdmin('categories', controller.signal),
+    ])
+      .then(([result, categoryList]) => {
+        if (controller.signal.aborted) return;
+        setAreas(result);
+        setCategories(categoryList);
+      })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(errorText(reason)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -47,6 +58,7 @@ export function AdminPreparationAreasPage() {
   function openForm(area: PreparationArea | null): void {
     setEditing(area);
     setName(area?.name ?? '');
+    setSelectedCategories(area?.categories.map((category) => category.id) ?? []);
     setError(null);
     setOpen(true);
   }
@@ -56,6 +68,7 @@ export function AdminPreparationAreasPage() {
     setOpen(false);
     setEditing(null);
     setName('');
+    setSelectedCategories([]);
   }
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -66,8 +79,11 @@ export function AdminPreparationAreasPage() {
     setNotice(null);
     try {
       const saved = editing === null
-        ? await createPreparationArea({ name: name.trim() })
-        : await updatePreparationArea(editing.id, { name: name.trim() });
+        ? await createPreparationArea({ name: name.trim(), categoryIds: selectedCategories })
+        : await updatePreparationArea(editing.id, {
+            name: name.trim(),
+            categoryIds: selectedCategories,
+          });
       setNotice(editing === null ? `${saved.name} creada.` : `${saved.name} actualizada.`);
       setOpen(false);
       setEditing(null);
@@ -164,6 +180,29 @@ export function AdminPreparationAreasPage() {
                   onChange={(event) => setName(event.target.value)}
                 />
               </label>
+              <fieldset className="admin-area-categories">
+                <legend>Categorías del área</legend>
+                {categories.length === 0 && <p className="field-hint">No hay categorías disponibles.</p>}
+                {categories.map((category) => (
+                  <label key={category.id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedCategories.includes(category.id)}
+                      disabled={busy}
+                      onChange={(event) => {
+                        setSelectedCategories((current) => event.target.checked
+                          ? [...current, category.id]
+                          : current.filter((id) => id !== category.id));
+                      }}
+                    />
+                    {category.name}
+                    {category.preparationAreaName !== null && category.preparationAreaId !== editing?.id
+                      ? ` (actual: ${category.preparationAreaName})`
+                      : ''}
+                  </label>
+                ))}
+                <p className="field-hint">Seleccionar una categoría la mueve desde su área actual.</p>
+              </fieldset>
               <p className="field-hint">
                 {editing?.isActive === false ? 'Esta área está deshabilitada.' : 'El área se crea habilitada.'}
               </p>

@@ -374,7 +374,8 @@ solo después de T7 y T12, respectivamente. T20 requiere todas.
 - **Hecho cuando:** la cocina opera todas las áreas sin selector y las pruebas de
   interacción/accesibilidad pasan.
 - **Evidencia 2026-12-09:** tablero por columnas con paginación y cierre por parte;
-  pruebas 3/3 de listado, nombres y cierre; `typecheck` correcto.
+  pruebas 3/3 de listado, nombres y cierre; `typecheck` correcto. Ajuste posterior:
+  se sustituyó la vista simultánea por un selector de área con una cola visible.
 
 ### T18 — Estilos y responsive de áreas/cocina
 - [x] T18 completada

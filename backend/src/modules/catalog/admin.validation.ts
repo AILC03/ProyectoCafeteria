@@ -17,9 +17,19 @@ export const categoryCreate = z
   })
   .strict();
 export const categoryPatch = categoryCreate.partial().refine(notEmpty);
-export const preparationAreaCreate = z.object({ name: name(120) }).strict();
+const categoryIds = z
+  .array(dbId)
+  .max(1000)
+  .refine((ids) => new Set(ids.map(String)).size === ids.length);
+export const preparationAreaCreate = z
+  .object({ name: name(120), categoryIds: categoryIds.optional().default([]) })
+  .strict();
 export const preparationAreaPatch = z
-  .object({ name: name(120).optional(), isActive: z.boolean().optional() })
+  .object({
+    name: name(120).optional(),
+    isActive: z.boolean().optional(),
+    categoryIds: categoryIds.optional(),
+  })
   .strict()
   .refine(notEmpty);
 export const productCreate = z

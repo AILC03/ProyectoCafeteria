@@ -664,6 +664,39 @@ describe.skipIf(!target)('auth y administración con PostgreSQL real', () => {
       ).status,
     ).toBe(409);
   });
+  it('crea y edita un área seleccionando categorías', async () => {
+    const owner = await login();
+    const category = await db.category.create({ data: { name: 'Categoría para área' } });
+    const created = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Cocina con categorías',
+      categoryIds: [category.id.toString()],
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.data.categories).toEqual([
+      { id: category.id.toString(), name: 'Categoría para área', isActive: true },
+    ]);
+    const stored = await db.category.findUniqueOrThrow({ where: { id: category.id } });
+    expect(stored.preparationAreaId?.toString()).toBe(created.body.data.id);
+
+    const another = await mutate('post', '/api/v1/admin/preparation-areas', owner.jar, {
+      name: 'Área sin categorías',
+    });
+    const edited = await mutate(
+      'patch',
+      `/api/v1/admin/preparation-areas/${another.body.data.id}`,
+      owner.jar,
+      {
+        categoryIds: [category.id.toString()],
+      },
+    );
+    expect(edited.status).toBe(200);
+    const moved = await db.category.findUniqueOrThrow({ where: { id: category.id } });
+    expect(moved.preparationAreaId?.toString()).toBe(another.body.data.id);
+    const previous = await db.category.count({
+      where: { preparationAreaId: BigInt(created.body.data.id) },
+    });
+    expect(previous).toBe(0);
+  });
   it('admin CRUD y cajero solo disponibilidad', async () => {
     const owner = await login(),
       cashier = await login('cashier.test'),

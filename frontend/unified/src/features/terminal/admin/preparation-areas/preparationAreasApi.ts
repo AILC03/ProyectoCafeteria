@@ -7,7 +7,7 @@ export type PreparationArea = {
   id: string; name: string; isActive: boolean; categoryCount: string;
   categories: PreparationAreaCategory[];
 };
-export type PreparationAreaInput = { name?: string; isActive?: boolean };
+export type PreparationAreaInput = { name?: string; isActive?: boolean; categoryIds?: string[] };
 
 export class UnverifiablePreparationAreaError extends Error {
   constructor() { super('La respuesta de áreas de preparación no se puede verificar.'); this.name = 'UnverifiablePreparationAreaError'; }
@@ -60,7 +60,7 @@ export async function listPreparationAreas(signal?: AbortSignal): Promise<Prepar
 
 export async function createPreparationArea(input: PreparationAreaInput): Promise<PreparationArea> {
   const response = await apiFetch<unknown>('/admin/preparation-areas', {
-    method: 'POST', body: { name: input.name },
+    method: 'POST', body: { name: input.name, categoryIds: input.categoryIds ?? [] },
   });
   return parseArea(parseData(response));
 }
@@ -70,6 +70,7 @@ export async function updatePreparationArea(idValue: string, input: PreparationA
   const body: Record<string, unknown> = {};
   if (input.name !== undefined) body.name = input.name;
   if (input.isActive !== undefined) body.isActive = input.isActive;
+  if (input.categoryIds !== undefined) body.categoryIds = input.categoryIds;
   if (Object.keys(body).length === 0) throw new TypeError('No hay cambios para el área.');
   const response = await apiFetch<unknown>(`/admin/preparation-areas/${idValue}`, { method: 'PATCH', body });
   return parseArea(parseData(response));

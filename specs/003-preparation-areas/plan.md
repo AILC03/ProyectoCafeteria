@@ -213,7 +213,7 @@ CSRF/Origin y respuestas privadas no-store.
 | D2 | Snapshot de nombre de área en cada parte y `areaId` con `SET NULL` | Permite borrar áreas sin perder historia y evita joins frágiles | FK restrict que impediría borrar áreas usadas | RF-6, RF-15 |
 | D3 | Distribución en la misma transacción de pago | Evita pagos sin partes o partes sin pago | Job posterior/outbox | RF-10, RF-14, RNF-2 |
 | D4 | Helper transaccional compartido CASH/Stripe | Una sola regla de distribución y menos divergencia | Duplicar lógica en ambos servicios | RF-10, RNF-2 |
-| D5 | Tablero por áreas con consulta paginada por `areaId` | Mantiene paginación y columnas independientes | Endpoint único con todas las partes sin paginar | RF-11, RNF-4 |
+| D5 | Selector de área con consulta paginada por `areaId` | Mantiene paginación y una sola cola activa | Endpoint único con todas las partes sin paginar | RF-11, RNF-4 |
 | D6 | Retirar cierre por orden completa | Evita saltarse el modelo de partes | Mantener endpoint como alias de “cerrar todo” | RF-12, RF-13, RF-15 |
 | D7 | Cierre automático con `readyAt = paidAt` y `readyByEmployeeId = null`; sin evento de auditoría con actor | No existe usuario en Stripe; el estado y la fecha quedan registrados | Crear usuario “sistema” o atribuirlo a un cajero | RF-14, RN-18 |
 | D8 | Rechazar asignación a área deshabilitada | Evita categorías activas en áreas que no reciben pedidos | Deshabilitar la categoría silenciosamente | RF-7, RF-21 |

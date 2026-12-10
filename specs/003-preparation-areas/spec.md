@@ -27,9 +27,8 @@ categorías sin área no generan preparación y no bloquean la entrega.
 
 - **ADMINISTRADOR:** consulta, crea, edita, habilita, deshabilita y elimina áreas;
   asigna o retira categorías; puede operar preparación.
-- **PREPARACION:** consulta la vista unificada de todas las áreas y marca la parte que
-  corresponde a cada área.
-- **CAJERO:** puede consultar la vista unificada y completar partes de preparación.
+- **PREPARACION:** elige un área en el selector y marca las partes de esa cola.
+- **CAJERO:** puede elegir un área y completar sus partes de preparación.
 - **CLIENTE:** no configura áreas ni opera preparación; su pedido se distribuye según la
   configuración vigente al confirmarse el pago.
 - **Sistema:** calcula la distribución de cada pedido nuevo, conserva la distribución
@@ -44,7 +43,7 @@ Incluido:
 - Asignación de cada categoría a una sola área.
 - Asignación de área desde el formulario de creación y edición de categorías.
 - Distribución automática de artículos de pedidos pagados a las áreas configuradas.
-- Vista unificada de preparación con todas las áreas y sus pendientes.
+- Selector de área de preparación con la cola de la área elegida.
 - Cierre independiente por área y cierre total de la orden cuando todas terminan.
 - Cierre automático como `LISTO` para pedidos que no requieren preparación.
 - Conservación de la distribución original en pedidos ya creados.
@@ -71,15 +70,15 @@ Excluido:
   artículo llegue a la estación correcta. (RF: RF-6, RF-7)
 - HU-3: Como ADMINISTRADOR, quiero asignar el área desde la categoría para mantener la
   configuración desde ambos lados. (RF: RF-8)
-- HU-4: Como usuario de preparación, quiero ver todas las áreas juntas y completar mi
-  parte para coordinar el trabajo sin cambiar de pantalla. (RF: RF-10, RF-11, RF-12)
+- HU-4: Como usuario de preparación, quiero elegir un área y completar sus partes para
+  concentrarme en una estación a la vez. (RF: RF-10, RF-11, RF-12)
 - HU-5: Como CLIENTE, quiero que los productos de entrega inmediata no esperen una
   preparación inexistente para recibir mi pedido. (RF: RF-13, RF-14)
 
 ## Reglas de negocio
 
 - RN-1: Solo ADMINISTRADOR configura áreas y asignaciones de categorías.
-- RN-2: PREPARACION, CAJERO y ADMINISTRADOR pueden operar la vista unificada y completar
+- RN-2: PREPARACION, CAJERO y ADMINISTRADOR pueden operar el selector de área y completar
   partes de preparación.
 - RN-3: El sistema dispone de un área **Principal** desde la configuración inicial.
   Inicialmente tiene asignadas todas las categorías existentes. Su nombre, categorías y
@@ -120,8 +119,8 @@ Excluido:
 
 - RF-1: CUANDO el ADMINISTRADOR abra Configuración, el sistema mostrará el apartado
   **Áreas de Preparación** con todas las áreas existentes y su estado.
-- RF-2: CUANDO el ADMINISTRADOR cree un área con un nombre válido, el sistema la guardará
-  habilitada y la mostrará en el listado.
+- RF-2: CUANDO el ADMINISTRADOR cree un área con un nombre válido y categorías opcionales,
+  el sistema la guardará habilitada, asignará esas categorías y la mostrará en el listado.
 - RF-3: CUANDO el ADMINISTRADOR edite el nombre o las categorías de un área, el sistema
   guardará los cambios para pedidos nuevos y conservará las partes ya creadas.
 - RF-4: CUANDO el ADMINISTRADOR deshabilite un área habilitada, exista otra habilitada y
@@ -140,8 +139,8 @@ Excluido:
   o retirar una sola área desde el mismo formulario.
 - RF-10: CUANDO se confirme el pago de un pedido, el sistema calculará sus partes de
   preparación según el área asignada a la categoría de cada artículo.
-- RF-11: CUANDO el pedido pagado genere al menos una parte, el sistema lo mostrará en la
-  vista unificada de preparación agrupado por cada área requerida.
+- RF-11: CUANDO el pedido pagado genere al menos una parte, el sistema la mostrará en la
+  cola del área seleccionada en preparación.
 - RF-12: CUANDO un usuario autorizado de preparación complete la parte de un área, el
   sistema registrará el cierre de esa parte y actualizará la vista.
 - RF-13: CUANDO todas las partes de un pedido estén completas, el sistema marcará la
@@ -179,8 +178,8 @@ Excluido:
   duplicar registros ni marcar la orden dos veces. Verificación: prueba de concurrencia.
 - RNF-3: La configuración de áreas y asignaciones no debe exponer datos personales de
   clientes. Verificación: revisión de respuestas administrativas.
-- RNF-4: La vista unificada debe ser operable con teclado y anunciar los cambios de estado
-  a tecnologías de asistencia. Verificación: prueba de accesibilidad.
+- RNF-4: El selector y la cola del área deben ser operables con teclado y anunciar los
+  cambios de estado a tecnologías de asistencia. Verificación: prueba de accesibilidad.
 - RNF-5: Los cambios de configuración deben ser auditables con actor y fecha.
   Verificación: consulta/revisión de la evidencia de auditoría disponible.
 
@@ -266,3 +265,7 @@ registro inferior.
 - 2026-12-09: Al rehabilitar un área, solo se habilitan las categorías deshabilitadas
   automáticamente con ella; las deshabilitadas manualmente permanecen así.
   (Aclaración posterior)
+- 2026-12-09: Se sustituye la vista simultánea de todas las áreas por un selector: se
+  muestra una cola de preparación a la vez. Las categorías se asignan también desde el
+  alta/edición del área; moverlas las retira de su área anterior. (Ajuste posterior
+  solicitado por el responsable)
