@@ -12,7 +12,14 @@ import {
 
 describe('validación de áreas de preparación', () => {
   it('normaliza nombre y rechaza vacíos o campos extra', () => {
-    expect(preparationAreaCreate.parse({ name: '  Barra  ' })).toEqual({ name: 'Barra' });
+    expect(preparationAreaCreate.parse({ name: '  Barra  ' })).toEqual({
+      name: 'Barra',
+      categoryIds: [],
+    });
+    expect(preparationAreaCreate.parse({ name: 'Barra', categoryIds: ['1', '2'] })).toEqual({
+      name: 'Barra',
+      categoryIds: [1n, 2n],
+    });
     expect(() => preparationAreaCreate.parse({ name: '   ' })).toThrow();
     expect(() => preparationAreaCreate.parse({ name: 'Barra', extra: true })).toThrow();
     expect(preparationAreaPatch.parse({ isActive: false })).toEqual({ isActive: false });
