@@ -16,8 +16,8 @@ export function staffDestination(role: string): string {
 /** Shortcuts shown to an already authenticated staff member, limited to allowed routes. */
 export function staffHomeLinks(role: string): { label: string; to: string }[] {
   if (!isTerminalRole(role)) return [];
-  if (role === 'PREPARACION') return [{ label: 'Cocina', to: '/terminal/cocina' }];
-  const links = [{ label: 'Punto de venta', to: '/terminal/pos' }, { label: 'Cocina', to: '/terminal/cocina' }];
+  if (role === 'PREPARACION') return [{ label: 'Pedidos', to: '/terminal/cocina' }];
+  const links = [{ label: 'Punto de venta', to: '/terminal/pos' }, { label: 'Pedidos', to: '/terminal/cocina' }];
   if (role === 'ADMINISTRADOR') {
     links.push(
       { label: 'Configuración', to: '/terminal/administracion' },

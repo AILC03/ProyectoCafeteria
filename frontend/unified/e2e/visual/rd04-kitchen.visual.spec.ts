@@ -3,25 +3,25 @@ import { expect, test } from '@playwright/test';
 import { assertHealthyPage, createIsolatedContext, ORIGINS, waitForVisualStability } from './capture.helpers.ts';
 import { SYNTHETIC_ACTORS } from './fixtures.ts';
 
-const SUMMARY = {
-  id: '7', folio: 'A000007', customerId: null, customerName: null, guestName: 'Ana', status: 'EN_PREPARACION',
-  createdAt: '2099-01-01T12:00:00.000Z',
-};
-const ORDER = {
-  id: '7', folio: 'A000007', source: 'CASHIER', status: 'EN_PREPARACION', paymentMethod: 'CASH',
-  totalCents: '6500', customerId: null, customerName: null, guestName: 'Ana',
-  paymentExpiresAt: '2099-01-01T12:30:00.000Z', paidAt: '2099-01-01T12:05:00.000Z',
-  readyAt: null, readyByEmployeeId: null, createdAt: '2099-01-01T12:00:00.000Z',
+const AREAS = [
+  { id: '1', name: 'Principal', pendingParts: '1', pendingOrders: '1' },
+  { id: '2', name: 'Barra', pendingParts: '2', pendingOrders: '2' },
+];
+const PART = {
+  id: '3',
+  orderId: '7',
+  folio: 'A000007',
+  customerName: null,
+  guestName: 'Ana',
+  paidAt: '2099-01-01T12:05:00.000Z',
+  createdAt: '2099-01-01T12:05:00.000Z',
+  status: 'PENDING',
   items: [
-    {
-      id: '11', productId: '10', productName: 'Latte', basePriceCents: '6000', unitPriceCents: '6500',
-      quantity: 1, lineTotalCents: '6500',
-      options: [{ optionValueId: '5', groupName: 'Tamaño', optionName: 'Grande', surchargeCents: '500' }],
-    },
+    { orderItemId: '11', productName: 'Latte', quantity: 1, options: [{ groupName: 'Tamaño', optionName: 'Grande' }] },
   ],
 };
 
-test('RD-04 kitchen pass board', async ({ browser }, testInfo) => {
+test('RD-04 pedidos pass board', async ({ browser }, testInfo) => {
   const session = await createIsolatedContext(browser, {
     viewport: { width: 1280, height: 800 },
     actor: SYNTHETIC_ACTORS.PREPARACION,
@@ -29,16 +29,20 @@ test('RD-04 kitchen pass board', async ({ browser }, testInfo) => {
       extraHandlers: [
         async (route, pathname, method) => {
           if (method !== 'GET') return false;
-          if (pathname === '/api/v1/preparation/orders') {
+          if (pathname === '/api/v1/preparation/areas') {
             await route.fulfill({
               status: 200,
               contentType: 'application/json',
-              body: JSON.stringify({ data: [SUMMARY], page: { limit: 20, nextCursor: null } }),
+              body: JSON.stringify({ data: AREAS }),
             });
             return true;
           }
-          if (pathname === '/api/v1/orders/7') {
-            await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: ORDER }) });
+          if (pathname === '/api/v1/preparation/parts') {
+            await route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({ data: [PART], page: { limit: 20, nextCursor: null } }),
+            });
             return true;
           }
           return false;
@@ -49,7 +53,9 @@ test('RD-04 kitchen pass board', async ({ browser }, testInfo) => {
 
   try {
     await session.page.goto(`${ORIGINS.unified}/terminal/cocina`);
-    await expect(session.page.getByRole('heading', { name: 'Cocina', exact: true })).toBeVisible();
+    await expect(session.page.getByRole('heading', { name: 'Pedidos', exact: true })).toBeVisible();
+    await expect(session.page.getByLabel('Área de preparación')).toHaveValue('1');
+    await expect(session.page.getByRole('heading', { name: 'Principal' })).toBeVisible();
     await expect(session.page.getByRole('heading', { name: 'Orden A000007' })).toBeVisible();
     await expect(session.page.getByText('Grande')).toBeVisible();
     await waitForVisualStability(session.page);
@@ -60,7 +66,14 @@ test('RD-04 kitchen pass board', async ({ browser }, testInfo) => {
       .analyze();
     expect(accessibility.violations).toEqual([]);
 
-    await session.page.screenshot({ path: testInfo.outputPath('rd04-kitchen-1280x800.png') });
+    await session.page.screenshot({ path: testInfo.outputPath('rd04-pedidos-1280x800.png') });
+
+    await session.page.setViewportSize({ width: 390, height: 844 });
+    await expect(session.page.getByRole('heading', { name: 'Pedidos', exact: true })).toBeVisible();
+    await expect(
+      session.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).resolves.toBeLessThanOrEqual(0);
+    await session.page.screenshot({ path: testInfo.outputPath('rd04-pedidos-390x844.png'), fullPage: true });
   } finally {
     await session.close();
   }

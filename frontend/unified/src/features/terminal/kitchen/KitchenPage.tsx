@@ -37,11 +37,11 @@ export function KitchenPage() {
     <section className="terminal-kitchen" aria-labelledby="kitchen-title">
       <div className="kitchen-workspace-heading">
         <div>
-          <h1 id="kitchen-title">Cocina</h1>
-          <p>Prepara, entrega y consulta tus pedidos por área.</p>
+          <h1 id="kitchen-title">Pedidos</h1>
+          <p>Comandas de todas las áreas de preparación, en un solo tablero.</p>
         </div>
       </div>
-      <nav className="kitchen-view-switch" aria-label="Vistas de cocina">
+      <nav className="kitchen-view-switch" aria-label="Vistas de pedidos">
         <button type="button" aria-current={view === 'queue' ? 'page' : undefined} onClick={() => setView('queue')}>
           Tablero
         </button>
@@ -54,7 +54,7 @@ export function KitchenPage() {
           <header className="kitchen-page-header">
             <div>
               <h2 id="kitchen-board-title" tabIndex={-1}>Tablero de preparación</h2>
-              <p>Las áreas se actualizan de forma independiente. Cerrar la última parte marca la orden como lista.</p>
+              <p>Elige un área para ver sus comandas. Cerrar la última parte marca la orden como lista.</p>
             </div>
             <button type="button" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>
               Actualizar tablero

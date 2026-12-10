@@ -73,7 +73,7 @@ export function TerminalLayout() {
           <nav className="pos-view-tabs" aria-label="Navegación de terminal">
             <NavLink className={navTabClass} end to="/terminal">Inicio</NavLink>
             <NavLink className={navTabClass} to="/terminal/pos">POS</NavLink>
-            {canSeeKitchen && <NavLink className={navTabClass} to="/terminal/cocina">Cocina</NavLink>}
+            {canSeeKitchen && <NavLink className={navTabClass} to="/terminal/cocina">Pedidos</NavLink>}
             {canSeeAvailability && <NavLink className={navTabClass} to="/terminal/disponibilidad">Disponibilidad</NavLink>}
             {canSeeHistory && <NavLink className={navTabClass} to="/terminal/historial">Historial</NavLink>}
             {canSeeAdmin && <NavLink className={navTabClass} to="/terminal/administracion">Configuración</NavLink>}

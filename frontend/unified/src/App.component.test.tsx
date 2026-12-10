@@ -114,13 +114,13 @@ describe('application routes', () => {
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json({ data: preparacion })));
     const first = render(<SessionProvider><RouterProvider router={createTestRouter(['/terminal/cocina'])} /></SessionProvider>);
     const prepNav = await screen.findByRole('navigation', { name: 'Navegación de terminal' });
-    expect(within(prepNav).getByRole('link', { name: 'Cocina' })).toHaveAttribute('href', '/terminal/cocina');
+    expect(within(prepNav).getByRole('link', { name: 'Pedidos' })).toHaveAttribute('href', '/terminal/cocina');
     expect(within(prepNav).queryByRole('link', { name: 'Disponibilidad' })).not.toBeInTheDocument();
     first.unmount();
 
     renderRoute('/terminal/disponibilidad');
     const cashierNav = await screen.findByRole('navigation', { name: 'Navegación de terminal' });
-    expect(within(cashierNav).getByRole('link', { name: 'Cocina' })).toHaveAttribute('href', '/terminal/cocina');
+    expect(within(cashierNav).getByRole('link', { name: 'Pedidos' })).toHaveAttribute('href', '/terminal/cocina');
     expect(within(cashierNav).getByRole('link', { name: 'Disponibilidad' })).toHaveAttribute('href', '/terminal/disponibilidad');
   });
 

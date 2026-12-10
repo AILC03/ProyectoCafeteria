@@ -18,6 +18,7 @@ export function PreparationColumn({ area }: { area: PreparationAreaBoard }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const request = useRef(0);
+  const pendingParts = Number(area.pendingParts);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,7 +61,7 @@ export function PreparationColumn({ area }: { area: PreparationAreaBoard }) {
     <section className="kitchen-area-column" aria-labelledby={`kitchen-area-${area.id}`}>
       <header className="kitchen-area-heading">
         <h3 id={`kitchen-area-${area.id}`}>{area.name}</h3>
-        <span>{area.pendingParts} pendiente(s)</span>
+        <span>{pendingParts} {pendingParts === 1 ? 'pendiente' : 'pendientes'}</span>
       </header>
       {loading && <p role="status">Consultando {area.name}…</p>}
       {error !== null && <p role="alert">{error}</p>}
@@ -72,7 +73,7 @@ export function PreparationColumn({ area }: { area: PreparationAreaBoard }) {
             <div className="kitchen-card-heading">
               <div>
                 <h4>Orden {part.folio}</h4>
-                <p>{part.customerName ?? (part.guestName === null ? 'Sin cliente' : `Invitado: ${part.guestName}`)}</p>
+                <p className="kitchen-customer-name">{part.customerName ?? (part.guestName === null ? 'Sin cliente' : `Invitado: ${part.guestName}`)}</p>
               </div>
               <span className="kitchen-time">{new Date(part.paidAt).toLocaleTimeString('es-MX')}</span>
             </div>

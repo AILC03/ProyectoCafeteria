@@ -186,7 +186,7 @@ describe('Terminal staff authentication (TASK-13)', () => {
     renderAt('/terminal');
     expect(await screen.findByText(/Sesión activa: Cocina Dos/)).toBeInTheDocument();
     const shortcuts = within(screen.getByRole('navigation', { name: 'Accesos de terminal' }));
-    expect(shortcuts.getByRole('link', { name: 'Cocina' })).toBeInTheDocument();
+    expect(shortcuts.getByRole('link', { name: 'Pedidos' })).toBeInTheDocument();
     expect(shortcuts.queryByRole('link', { name: 'Punto de venta' })).not.toBeInTheDocument();
   });
 

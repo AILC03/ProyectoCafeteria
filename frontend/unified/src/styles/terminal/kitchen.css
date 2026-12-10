@@ -1,185 +1,291 @@
-/* SPEC-FE-REDESIGN-001 — RD-04A: tablero de cocina tipo pass. */
+/* Pedidos (antes Cocina) — tablero de comandas por área.
+   Superficie clara sobre la que las comandas funcionan como papeles de pase:
+   papel cálido, regla de color por área y sello verde para completar. */
+
 .terminal-layout .terminal-kitchen {
   width: 100%;
-  max-width: 92rem;
+  max-width: 86rem;
   margin: 0 auto;
-  padding: clamp(1rem, 2.5vw, 2rem);
-  background: var(--ink);
-  color: var(--surface);
+  padding: clamp(1.25rem, 2.8vw, 2.4rem);
+  background: var(--canvas);
+  color: var(--ink);
   min-height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
 .terminal-layout .kitchen-workspace-heading {
-  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 1.35rem;
+  padding: 0 0 1.15rem;
+  border-bottom: 1px solid #d4d9d1;
 }
 
 .terminal-layout .kitchen-workspace-heading h1 {
-  color: var(--surface);
-  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
 }
 
 .terminal-layout .kitchen-workspace-heading p {
-  color: #b7c0b9;
-  font-size: 0.9rem;
-}
-
-.terminal-layout .kitchen-workspace-symbol {
-  border: 1px solid #3b423c;
-  border-radius: var(--radius-sm);
-  background: #1d241f;
-  color: var(--signal);
+  max-width: 42rem;
+  margin: 0.45rem 0 0;
+  color: #566158;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
 .terminal-layout .kitchen-view-switch {
+  display: inline-flex;
+  align-self: flex-start;
   gap: 0.2rem;
-  padding: 0.25rem;
-  border: 1px solid #3b423c;
-  border-radius: var(--radius-sm);
-  background: #1d241f;
+  margin: 0 0 1.6rem;
+  padding: 0.28rem;
+  border: 1px solid #d4d9d1;
+  border-radius: 10px;
+  background: #e6e9e2;
 }
 
 .terminal-layout .kitchen-view-switch button {
   min-height: 44px;
+  padding: 0.55rem 1.15rem;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
-  color: #b7c0b9;
+  color: #566158;
+  font: inherit;
   font-weight: 700;
-}
-
-.terminal-layout .kitchen-view-switch button[aria-pressed='true'] {
-  border-color: var(--surface);
-  background: var(--surface);
-  color: var(--ink);
   box-shadow: none;
 }
 
+.terminal-layout .kitchen-view-switch button[aria-current='page'],
+.terminal-layout .kitchen-view-switch button[aria-pressed='true'] {
+  border-color: #d4d9d1;
+  background: #fffdf6;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(20 24 21 / 7%);
+}
+
 .terminal-layout .kitchen-view-switch button:hover:not(:disabled) {
-  background: #2b332d;
-  color: var(--surface);
+  background: #f6f3ea;
+  color: var(--ink);
 }
 
 .terminal-layout .kitchen-view-switch button:focus-visible {
-  outline: var(--focus-ring);
+  outline: 3px solid #2458a6;
   outline-offset: 2px;
 }
 
-.terminal-layout .terminal-kitchen .kitchen-page-header h2 {
-  color: var(--surface);
-  font-size: 1.2rem;
-  font-weight: 800;
-}
-
-.terminal-layout .terminal-kitchen .kitchen-page-header p {
-  color: #b7c0b9;
-}
-
-.terminal-layout .kitchen-count {
-  border: 1px solid #6b4b12;
-  border-radius: var(--radius-pill);
-  background: #3a2a0b;
-  color: var(--honey);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-}
-
-.terminal-layout .terminal-kitchen .kitchen-page-header button {
-  border: 1px solid #59615b;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--surface);
-  font-weight: 700;
-}
-
-.terminal-layout .terminal-kitchen .kitchen-page-header button:hover:not(:disabled) {
-  border-color: var(--surface);
-  background: #1d241f;
-}
-
-.terminal-layout .kitchen-feedback:not(:empty) p,
-.terminal-layout .terminal-kitchen > [role='alert'] {
-  padding: 0.8rem 1rem;
-  border: 1px solid #3b423c;
-  border-radius: var(--radius-sm);
-  background: #1d241f;
-  color: var(--surface);
-  font-size: 0.84rem;
-}
-
-.terminal-layout .kitchen-feedback [role='alert'],
-.terminal-layout .terminal-kitchen > [role='alert'] {
-  border-color: #6b3a2c;
-  background: #2c1b16;
-  color: #ffd6ca;
-}
-
-.terminal-layout .kitchen-empty {
-  padding: 3rem 1.5rem;
-  border: 1px dashed #59615b;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: #b7c0b9;
-  font-weight: 600;
-}
-
-.terminal-layout .kitchen-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 1rem;
-}
-
-.terminal-layout .kitchen-card {
+.terminal-layout .terminal-kitchen .kitchen-page-header {
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--ticket);
-  color: var(--ink);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 18%);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
 }
 
-.terminal-layout .kitchen-card-heading {
-  padding: 0.9rem 1rem;
-  border-bottom: 1px dashed #a9a69b;
-  background: transparent;
-}
-
-.terminal-layout .kitchen-card-heading h2 {
+.terminal-layout .terminal-kitchen .kitchen-page-header h2 {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.terminal-layout .kitchen-card-heading p {
-  margin: 0.2rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
+.terminal-layout .terminal-kitchen .kitchen-page-header p {
+  max-width: 44rem;
+  margin: 0.3rem 0 0;
+  color: #566158;
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
-.terminal-layout .kitchen-time {
-  padding: 0.2rem 0.5rem;
-  border: 1px solid #e7c27a;
+.terminal-layout .terminal-kitchen .kitchen-page-header button {
+  min-height: 44px;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.terminal-layout .terminal-kitchen .kitchen-page-header button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.terminal-layout .terminal-kitchen .kitchen-page-header button:focus-visible,
+.terminal-layout .kitchen-history button:focus-visible,
+.terminal-layout .kitchen-area-part > button:focus-visible {
+  outline: 3px solid #2458a6;
+  outline-offset: 2px;
+}
+
+.terminal-layout .kitchen-count {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #d4d9d1;
   border-radius: var(--radius-pill);
-  background: #fff4dc;
-  color: #92400e;
+  background: #fffdf6;
+  color: #4c574e;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Selector de área: un control de estación, no un formulario genérico. */
+.terminal-layout .kitchen-area-selector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 26rem);
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1.3rem;
+  padding: 0.65rem 0.65rem 0.65rem 1rem;
+  border: 1px solid #d4d9d1;
+  border-left: 4px solid var(--signal);
+  border-radius: 10px;
+  background: #fffdf6;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(20 24 21 / 5%);
+}
+
+.terminal-layout .kitchen-area-selector select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #c8d0c5;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.terminal-layout .kitchen-area-selector select:focus-visible {
+  outline: 3px solid #2458a6;
+  outline-offset: 2px;
+  border-color: var(--ink);
+}
+
+/* Columna del área: encabezado de pase y comandas como papeles. */
+.terminal-layout .kitchen-area-column {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
+
+.terminal-layout .kitchen-area-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 0 0.6rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.terminal-layout .kitchen-area-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .kitchen-area-heading span {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #d4d9d1;
+  border-radius: var(--radius-pill);
+  background: #fffdf6;
+  color: #4c574e;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.terminal-layout .kitchen-card-content {
-  flex: 1;
+.terminal-layout .kitchen-area-parts {
   display: grid;
-  align-content: start;
-  gap: 0.6rem;
-  padding: 0.9rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terminal-layout .kitchen-area-part {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1rem 1.05rem 1.1rem;
+  border: 1px solid #ddd6c6;
+  border-left: 4px solid var(--signal);
+  border-radius: 10px;
+  background: #fffdf6;
+  box-shadow: 0 1px 2px rgb(20 24 21 / 6%);
+  min-width: 0;
+}
+
+.terminal-layout .kitchen-area-part .kitchen-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0 0.6rem;
+  border: 0;
+  border-bottom: 1px dashed #d9d2c2;
+}
+
+.terminal-layout .kitchen-area-part .kitchen-card-heading h4 {
+  margin: 0;
+  color: #5c685e;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.terminal-layout .kitchen-area-part .kitchen-card-heading p {
+  margin: 0.18rem 0 0;
+  color: #5c685e;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.terminal-layout .kitchen-area-part .kitchen-card-heading p.kitchen-customer-name {
+  margin: 0.3rem 0 0;
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.terminal-layout .kitchen-time {
+  align-self: flex-start;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #e3c27e;
+  border-radius: 6px;
+  background: #fdf1d6;
+  color: #7a3d09;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .terminal-layout .kitchen-items {
@@ -192,103 +298,149 @@
 
 .terminal-layout .kitchen-items li {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.18rem;
   padding: 0.55rem 0;
-  border-bottom: 1px dashed #c9c6ba;
+  border-bottom: 1px dashed #ded7c7;
 }
 
 .terminal-layout .kitchen-items li:last-child {
   border-bottom: 0;
 }
 
-.terminal-layout .kitchen-items li > span {
+.terminal-layout .kitchen-items li > strong,
+.terminal-layout .kitchen-items li > span:first-child {
   color: var(--ink);
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
+.terminal-layout .kitchen-items li > span:not(:first-child),
 .terminal-layout .kitchen-items small {
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.terminal-layout .kitchen-card-content > p {
-  margin: 0;
-  color: var(--ink-soft);
+  color: #5c685e;
   font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.terminal-layout .kitchen-card-content > p strong {
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.terminal-layout .kitchen-card-action {
-  padding: 0.8rem 1rem 1rem;
-  border-top: 1px dashed #a9a69b;
-  background: transparent;
-}
-
-.terminal-layout .kitchen-card-action button {
+.terminal-layout .kitchen-area-part > button {
   width: 100%;
   min-height: 46px;
-  border: 1px solid var(--success);
-  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #17603f;
+  border-radius: 7px;
   background: var(--success);
-  color: var(--surface);
+  color: #fff;
   font-weight: 800;
+  letter-spacing: 0.01em;
 }
 
-.terminal-layout .kitchen-card-action button:hover:not(:disabled) {
+.terminal-layout .kitchen-area-part > button:hover:not(:disabled) {
   border-color: #176343;
   background: #176343;
 }
 
-.terminal-layout .kitchen-card-action button:disabled {
-  border-color: var(--line);
-  background: var(--line);
-  color: var(--ink-soft);
+.terminal-layout .kitchen-area-part > button:disabled {
+  border-color: #d4d9d1;
+  background: #e3e7e0;
+  color: #778177;
   opacity: 1;
 }
 
 .terminal-layout .kitchen-pagination {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
   gap: 0.6rem;
+  flex-wrap: wrap;
   margin-top: 0.5rem;
 }
 
 .terminal-layout .kitchen-pagination span {
-  color: #b7c0b9;
+  color: #5c685e;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .terminal-layout .kitchen-pagination button {
   min-height: 40px;
-  border: 1px solid #59615b;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--surface);
-  font-size: 0.8rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #c9d0c6;
+  border-radius: 7px;
+  background: #fffdf6;
+  color: var(--ink);
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
 .terminal-layout .kitchen-pagination button:disabled {
-  border-color: #2b332d;
+  border-color: transparent;
   background: transparent;
-  color: #6b746e;
+  color: #8a938a;
   opacity: 1;
 }
 
-/* Historial de cocina: misma superficie de ticket sobre el tablero. */
+.terminal-layout .kitchen-empty {
+  padding: 2rem 1.25rem;
+  border: 1px dashed #c4cbc1;
+  border-radius: 10px;
+  background: #fffdf6;
+  color: #566158;
+  font-weight: 600;
+  text-align: center;
+}
+
+.terminal-layout .kitchen-feedback:empty {
+  display: none;
+}
+
+.terminal-layout .kitchen-feedback:not(:empty) p,
+.terminal-layout .terminal-kitchen > [role='alert'] {
+  padding: 0.8rem 1rem;
+  border: 1px solid #d4d9d1;
+  border-radius: 8px;
+  background: #fffdf6;
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+
+.terminal-layout .kitchen-feedback [role='alert'],
+.terminal-layout .terminal-kitchen > [role='alert'] {
+  border-color: #e3b4a8;
+  background: #fdf0ec;
+  color: #8b2a17;
+}
+
+/* Pedidos anteriores: misma familia visual, sin competir con el tablero. */
+.terminal-layout .kitchen-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
 .terminal-layout .kitchen-history-context {
-  color: #b7c0b9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin: 0 0 1.1rem;
+  color: #5c685e;
+  font-size: 0.8rem;
 }
 
 .terminal-layout .kitchen-history-window {
-  color: var(--honey);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #3e4a41;
+  font-weight: 700;
+}
+
+.terminal-layout .kitchen-history-window svg {
+  width: 18px;
+  height: 18px;
 }
 
 .terminal-layout .kitchen-history-list {
@@ -299,127 +451,174 @@
 }
 
 .terminal-layout .kitchen-history-order {
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--ticket);
+  overflow: hidden;
+  border: 1px solid #ddd6c6;
+  border-radius: 10px;
+  background: #fffdf6;
   color: var(--ink);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 18%);
+  box-shadow: 0 1px 2px rgb(20 24 21 / 6%);
+  min-width: 0;
 }
 
 .terminal-layout .kitchen-history-order-heading {
-  border-bottom: 1px dashed #a9a69b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.95rem 1.05rem;
+  border-bottom: 1px dashed #d9d2c2;
+}
+
+.terminal-layout .kitchen-completed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #23704d;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.terminal-layout .kitchen-completed-label > span {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e4f4ec;
 }
 
 .terminal-layout .kitchen-history-order h3 {
+  margin: 0.3rem 0 0;
   color: var(--ink);
+  font-size: 1.05rem;
   font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .kitchen-history-order-heading p {
+  margin: 0.2rem 0 0;
+  color: #5c685e;
+  font-size: 0.8rem;
+}
+
+.terminal-layout .kitchen-history-order time {
+  display: grid;
+  flex-shrink: 0;
+  gap: 0.1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .terminal-layout .kitchen-history-order time span {
-  color: var(--ink-soft);
+  color: #5c685e;
+  font-size: 0.72rem;
 }
 
 .terminal-layout .kitchen-history-order time strong {
   color: var(--ink);
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  font-weight: 650;
 }
 
-.terminal-layout .kitchen-history .kitchen-items li {
-  border-bottom: 1px dashed #c9c6ba;
-}
-
-.terminal-layout .kitchen-history .kitchen-items li > span {
-  color: var(--ink);
-}
-
-.terminal-layout .kitchen-history .kitchen-items small {
-  color: var(--ink-soft);
-}
-
-.terminal-layout .kitchen-completed-label {
-  color: #14532d;
-}
-
-.terminal-layout .kitchen-completed-label > span {
-  background: #d9f0e2;
+.terminal-layout .kitchen-history-order-content {
+  padding: 0.2rem 1.05rem;
 }
 
 .terminal-layout .kitchen-history-pagination {
-  border-top-color: #3b423c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d4d9d1;
 }
 
 .terminal-layout .kitchen-history-pagination > span {
-  color: #b7c0b9;
+  color: #5c685e;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .terminal-layout .kitchen-history-pagination button {
-  border: 1px solid #59615b;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--surface);
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c9d0c6;
+  border-radius: 7px;
+  background: #fffdf6;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .terminal-layout .kitchen-history-pagination button:disabled {
   border-color: transparent;
-  color: #6b746e;
+  background: transparent;
+  color: #8a938a;
+  opacity: 1;
+  cursor: default;
 }
 
 .terminal-layout .kitchen-history-empty {
-  border: 1px dashed #59615b;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: #b7c0b9;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 180px;
+  padding: 2rem 1.25rem;
+  border: 1px dashed #c4cbc1;
+  border-radius: 10px;
+  background: #fffdf6;
+  color: #566158;
+  text-align: center;
 }
 
 .terminal-layout .kitchen-history-empty strong {
-  color: var(--surface);
+  color: var(--ink);
+  font-size: 1.05rem;
 }
 
-/* Tablero de preparación por áreas */
-.terminal-layout .kitchen-area-board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1rem;
-  align-items: start;
+.terminal-layout .kitchen-history-empty p {
+  max-width: 42ch;
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
 }
-.terminal-layout .kitchen-area-column {
-  display: grid;
-  gap: 0.7rem;
-  padding: 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  min-width: 0;
-}
-.terminal-layout .kitchen-area-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px dashed var(--line);
-}
-.terminal-layout .kitchen-area-heading h3 { margin: 0; font-size: 1.05rem; }
-.terminal-layout .kitchen-area-heading span { color: var(--ink-soft); font-size: 0.8rem; }
-.terminal-layout .kitchen-area-parts { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
-.terminal-layout .kitchen-area-part {
-  display: grid;
-  gap: 0.55rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-raised, #fff);
-  min-width: 0;
-}
-.terminal-layout .kitchen-area-part .kitchen-card-heading { padding: 0; border: 0; }
-.terminal-layout .kitchen-area-part .kitchen-card-heading h4 { margin: 0; font-size: 0.95rem; }
-.terminal-layout .kitchen-area-part .kitchen-card-heading p { margin: 0.2rem 0 0; color: var(--ink-soft); }
-.terminal-layout .kitchen-area-part .kitchen-pagination { justify-content: space-between; flex-wrap: wrap; }
+
 @media (max-width: 640px) {
-  .terminal-layout .kitchen-area-board { grid-template-columns: 1fr; }
-  .terminal-layout .kitchen-area-part button { width: 100%; min-height: 44px; }
-}
+  .terminal-layout .kitchen-workspace-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 
-.terminal-layout .kitchen-area-selector { display: grid; gap: .35rem; max-width: 28rem; margin: 0 0 1rem; font-weight: 700; color: var(--ink); }
-.terminal-layout .kitchen-area-selector select { min-height: 44px; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; font: inherit; }
+  .terminal-layout .kitchen-area-selector {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terminal-layout .kitchen-view-switch {
+    align-self: stretch;
+  }
+
+  .terminal-layout .kitchen-view-switch button {
+    flex: 1;
+    padding: 0.55rem 0.6rem;
+    font-size: 0.84rem;
+  }
+
+  .terminal-layout .kitchen-area-parts,
+  .terminal-layout .kitchen-history-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terminal-layout .kitchen-area-part > button {
+    min-height: 44px;
+  }
+
+  .terminal-layout .kitchen-history-order-heading {
+    padding: 0.9rem 1rem;
+  }
+
+  .terminal-layout .kitchen-history-order-content {
+    padding: 0.2rem 1rem;
+  }
+}
