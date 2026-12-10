@@ -150,6 +150,25 @@ model PinRecoveryToken {
   @@map("pin_recovery_tokens")
 }
 
+model StoreSettings {
+  id            Int       @id @default(1)
+  ordersPaused  Boolean   @default(false) @map("orders_paused")
+  ordersPausedAt DateTime? @map("orders_paused_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("store_settings")
+}
+
+model StoreHour {
+  dayOfWeek    Int      @id @map("day_of_week")
+  isOpen       Boolean  @default(true) @map("is_open")
+  opensAtMinute Int     @map("opens_at_minute")
+  closesAtMinute Int    @map("closes_at_minute")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("store_hours")
+}
+
 model PreparationArea {
   id                    BigInt                 @id @default(autoincrement())
   name                  String                 @db.VarChar(120)

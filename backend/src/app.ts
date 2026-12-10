@@ -33,6 +33,8 @@ import { reportsRoutes } from './modules/sales/reports.routes.js';
 import type { ReportsService } from './modules/sales/reports.service.js';
 import { stripeRoutes, stripeWebhook } from './modules/payments/stripe.routes.js';
 import type { StripeService } from './modules/payments/stripe.service.js';
+import { adminStoreRoutes, storeRoutes } from './modules/store/store.routes.js';
+import type { StoreService } from './modules/store/store.service.js';
 
 type AppOptions = {
   catalogRepository?: CatalogRepository;
@@ -53,6 +55,7 @@ type AppOptions = {
   salesService?: SalesService;
   reportsService?: ReportsService;
   stripeService?: StripeService;
+  storeService?: StoreService;
 };
 
 export function createApp(options: AppOptions = {}) {
@@ -171,6 +174,11 @@ export function createApp(options: AppOptions = {}) {
     app.use('/api/v1', reportsRoutes(options.authService, options.reportsService));
   if (options.authService && options.stripeService)
     app.use('/api/v1', stripeRoutes(options.authService, options.stripeService));
+  if (options.storeService) {
+    app.use('/api/v1', storeRoutes(options.storeService));
+    if (options.authService)
+      app.use('/api/v1/admin/store', adminStoreRoutes(options.authService, options.storeService));
+  }
   if (options.authService && options.registrationService)
     app.use(
       '/api/v1',

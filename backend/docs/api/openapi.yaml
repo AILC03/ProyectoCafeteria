@@ -1,16 +1,15 @@
 openapi: 3.0.3
 info:
   title: API de Cafetería — Backend
-  version: 0.17.0
+  version: 0.18.0
   description: 'API de cafetería: catálogo, auth cookie/CSRF, administración, órdenes, CASH/Stripe,
     tickets, clientes, favoritos, ventas, reportes administrativos, supervisión administrativa de
-    caja y worker. Registro exclusivamente por QR pagado. La entrega del 2026-12-09 documenta el
-    espacio de reportes ejecutivos (resumen, clientes, pedidos y caja) con exportación PDF/XLSX,
-    exclusivo de ADMINISTRADOR. La entrega del 2026-11-27 añade el historial administrativo de
-    cajas, el listado administrativo de órdenes, la consulta mínima de clientes para corrección y
-    reset de NIP, y exige caja propia abierta para tomar órdenes de caja; FIN-01 se verificó con
-    proveedores simulados, sin llamadas reales autorizadas, despliegue ni certificación de
-    producción.'
+    caja, horario semanal con pausa de pedidos y worker. Registro exclusivamente por QR pagado.
+    La entrega del 2026-12-10 añade estado público del horario, configuración administrativa,
+    aviso de cierre de 30 minutos y bloqueo autoritativo de órdenes nuevas fuera de horario.
+    La entrega del 2026-12-09 documenta el espacio de reportes ejecutivos con exportación PDF/XLSX,
+    exclusivo de ADMINISTRADOR. FIN-01 se verificó con proveedores simulados, sin llamadas reales
+    autorizadas, despliegue ni certificación de producción.'
 paths:
   /api/v1/health:
     get:
@@ -11498,6 +11497,269 @@ paths:
           $ref: '#/components/responses/ReportInternalError'
         '503':
           $ref: '#/components/responses/ReportUnavailable'
+  /api/v1/store/status:
+    get:
+      tags:
+        - Orders
+      operationId: getStoreOrderStatus
+      summary: Estado público del horario de pedidos
+      description: >-
+        Consulta pública, sin sesión ni CSRF. Calcula el estado en America/Tijuana
+        con el aviso de cierre de 30 minutos. Una pausa administrativa prevalece y
+        no muestra aviso. No expone configuración privada ni datos personales.
+      responses:
+        '200':
+          description: Estado vigente; Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StoreStatus'
+                required:
+                  - data
+              example:
+                data:
+                  state: OPEN
+                  acceptingOrders: true
+                  warningMinutes: 30
+                  closesAt: '22:00'
+                  nextOpen: null
+                  timeZone: America/Tijuana
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/admin/store:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminStoreSettings
+      summary: Horario semanal y pausa administrativa
+      description: >-
+        Solo ADMINISTRADOR con sesión vigente. Solo lectura; devuelve los siete
+        días y la pausa actual. No modifica pedidos ni caja.
+      security:
+        - accessCookie: []
+        - productionAccessCookie: []
+      responses:
+        '200':
+          description: Configuración vigente; Cache-Control no-store.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminStoreSettings'
+                required:
+                  - data
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/admin/store/hours:
+    put:
+      tags:
+        - Admin
+      operationId: replaceStoreHours
+      summary: Reemplazar el horario semanal
+      description: >-
+        Solo ADMINISTRADOR, Origin exacto, CSRF y sesión vigente. Reemplaza los
+        siete días en una transacción bajo lock; no cambia órdenes existentes.
+        `opensAt` usa HH:mm y `closesAt` acepta 24:00. Un cierre menor que la
+        apertura representa un turno que termina al día siguiente.
+      security:
+        - accessCookie: []
+          csrfHeader: []
+        - productionAccessCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreHoursRequest'
+      responses:
+        '200':
+          description: Horario reemplazado y auditoría registrada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      timeZone:
+                        type: string
+                        enum:
+                          - America/Tijuana
+                      hours:
+                        type: array
+                        minItems: 7
+                        maxItems: 7
+                        items:
+                          $ref: '#/components/schemas/StoreHour'
+                    required:
+                      - timeZone
+                      - hours
+                required:
+                  - data
+        '400':
+          description: 'VALIDATION_ERROR: siete días únicos, horas válidas y apertura distinta del cierre.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/admin/store/pause:
+    patch:
+      tags:
+        - Admin
+      operationId: setStoreOrdersPaused
+      summary: Pausar o reanudar pedidos de inmediato
+      description: >-
+        Solo ADMINISTRADOR con Origin, CSRF y sesión vigente. La pausa prevalece
+        sobre el horario y no muestra aviso. No cancela, cobra ni modifica
+        órdenes ya creadas; sus plazos de pago continúan vigentes.
+      security:
+        - accessCookie: []
+          csrfHeader: []
+        - productionAccessCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePauseRequest'
+      responses:
+        '200':
+          description: Estado de pausa actualizado y auditoría registrada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      isPaused:
+                        type: boolean
+                      pausedAt:
+                        type: string
+                        format: date-time
+                        nullable: true
+                    required:
+                      - isPaused
+                      - pausedAt
+                required:
+                  - data
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: FORBIDDEN / CSRF_INVALID / PIN_CHANGE_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 tags:
   - name: Auth
     description: Autenticación y recuperación.
@@ -15385,6 +15647,147 @@ components:
             - phone
       required:
         - customer
+    StoreHour:
+      type: object
+      additionalProperties: false
+      required:
+        - dayOfWeek
+        - isOpen
+        - opensAt
+        - closesAt
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 domingo, 1 lunes, …, 6 sábado.
+        isOpen:
+          type: boolean
+        opensAt:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          example: '08:00'
+        closesAt:
+          type: string
+          pattern: ^(?:([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+          example: '22:00'
+    StoreHoursRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - days
+      properties:
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/StoreHour'
+    StorePauseRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - paused
+      properties:
+        paused:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    StoreNextOpen:
+      type: object
+      additionalProperties: false
+      required:
+        - dayOffset
+        - dayOfWeek
+        - opensAt
+      properties:
+        dayOffset:
+          type: integer
+          minimum: 0
+          maximum: 7
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        opensAt:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    StoreStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - state
+        - acceptingOrders
+        - warningMinutes
+        - closesAt
+        - nextOpen
+        - timeZone
+      properties:
+        state:
+          type: string
+          enum: [OPEN, CLOSING_SOON, CLOSED, PAUSED]
+        acceptingOrders:
+          type: boolean
+        warningMinutes:
+          type: integer
+          enum: [30]
+        closesAt:
+          type: string
+          nullable: true
+          pattern: ^(?:([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+        nextOpen:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - dayOffset
+            - dayOfWeek
+            - opensAt
+          properties:
+            dayOffset:
+              type: integer
+              minimum: 0
+              maximum: 7
+            dayOfWeek:
+              type: integer
+              minimum: 0
+              maximum: 6
+            opensAt:
+              type: string
+              pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        timeZone:
+          type: string
+          enum: [America/Tijuana]
+    AdminStoreSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - isPaused
+        - pausedAt
+        - warningMinutes
+        - timeZone
+        - hours
+      properties:
+        isPaused:
+          type: boolean
+        pausedAt:
+          type: string
+          format: date-time
+          nullable: true
+        warningMinutes:
+          type: integer
+          enum: [30]
+        timeZone:
+          type: string
+          enum: [America/Tijuana]
+        hours:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/StoreHour'
   securitySchemes:
     guestTicketHeader:
       type: apiKey

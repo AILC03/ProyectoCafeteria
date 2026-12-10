@@ -1,5 +1,15 @@
 # Estado del contrato y operaciones por completar
 
+## Horario de pedidos — 2026-12-10
+
+OpenAPI **0.18.0** documenta `GET /store/status`, `GET /admin/store`,
+`PUT /admin/store/hours` y `PATCH /admin/store/pause`. El estado público calcula
+America/Tijuana, aviso de 30 minutos y próxima apertura; no expone configuración
+privada. La configuración y la pausa son exclusivas de ADMINISTRADOR con Origin y
+CSRF, y quedan auditadas. La creación de órdenes rechaza fuera de horario con
+409 `STORE_CLOSED`; los reintentos idempotentes de órdenes ya aceptadas conservan
+su respuesta y las pendientes mantienen su plazo. Regla BR-ORD-013.
+
 ## Áreas de preparación — 2026-12-09
 
 OpenAPI **0.17.0** documenta la administración de áreas de preparación y la asignación

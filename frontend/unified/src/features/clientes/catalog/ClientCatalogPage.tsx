@@ -15,6 +15,8 @@ import {
 import {
   ProductCustomizationDialog,
 } from './ProductCustomizationDialog';
+import { storeStatusMessage } from '../store/storeApi';
+import { useStoreStatus } from '../store/StoreStatusProvider';
 
 const ALL_CATEGORIES_ID = '__all__';
 const FAVORITES_CATEGORY_ID = '__favorites__';
@@ -51,6 +53,7 @@ export function ClientCatalogPage() {
   const [favoriteBusyId, setFavoriteBusyId] = useState<string | null>(null);
   const [favoriteNotice, setFavoriteNotice] = useState<string | null>(null);
   const cart = useClientCart();
+  const storeStatus = useStoreStatus();
   const categoryButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
@@ -174,6 +177,11 @@ export function ClientCatalogPage() {
         <div className={`client-registration-notice client-registration-notice-${registrationResult.status}`} role={registrationResult.status === 'success' ? 'status' : 'alert'}>
           <p>{registrationResult.message}</p>
           <button type="button" className="secondary-button" onClick={() => { setRegistrationResult(null); navigate(location.pathname, { replace: true, state: null }); }}>Cerrar aviso</button>
+        </div>
+      )}
+      {storeStatus.status !== null && storeStatus.status.state !== 'OPEN' && (
+        <div className={`store-status-notice store-status-notice-${storeStatus.status.state.toLowerCase()}`} role="status">
+          <p>{storeStatusMessage(storeStatus.status)}</p>
         </div>
       )}
       {cart.notice !== null && <p role="status">{cart.notice}</p>}

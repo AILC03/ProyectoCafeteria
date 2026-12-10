@@ -8,6 +8,14 @@ terminados en las últimas dos horas según el reloj del servidor. No permite am
 periodo, cobrar, editar ni reabrir pedidos. No amplía `GET /orders/{id}` para PREPARACION.
 Continuidad autorizada explícitamente por Ángel; la cola EN_PREPARACION se conserva.
 
+## Horario y pausa de pedidos — 2026-12-10
+
+`GET /api/v1/store/status` es público y solo devuelve estado, aviso y próxima
+apertura. `GET/PUT /api/v1/admin/store/...` y `PATCH /api/v1/admin/store/pause`
+son exclusivos de ADMINISTRADOR con sesión vigente, Origin y CSRF; las escrituras
+quedan auditadas. La pausa o el cierre impiden nuevas órdenes en backend, pero no
+cancelan, cobran ni preparan órdenes ya creadas. Ver BR-ORD-013.
+
 ## Continuidad caja — 2026-11-27
 
 La toma de órdenes de caja exige una sesión abierta **del propio empleado**. El
@@ -72,6 +80,8 @@ propiedad y estado en backend, nunca solo controles del frontend.
 | Consultar cliente para corrección/reset      | No                   | No                          | No                                                    | No                       | No                   | Sí, datos mínimos y última venta              |
 | Consultar cocina / preparación de órdenes    | No                   | No                          | Sí                                                    | Solo EN_PREPARACION      | No                   | Sí                                            |
 | Ajustes y configuración del sistema          | No                   | No                          | No                                                    | No                       | No                   | Sí                                            |
+| Configurar horario y pausar pedidos          | No                   | No                          | No                                                    | No                       | No                   | Sí; auditoría y CSRF                          |
+| Consultar estado público de horario          | Sí                   | Sí                          | Sí                                                    | Sí                       | Sí                   | Sí                                            |
 | Cerrar partes / marcar LISTO                 | No                   | No                          | Partes propias de cualquier área; última cierra orden | Partes de cualquier área | No                   | Partes de cualquier área; última cierra orden |
 | Cambiar disponibilidad producto              | No                   | No                          | Sí                                                    | No                       | No                   | Sí                                            |
 | Crear/editar/baja catálogo y opciones        | No                   | No                          | No                                                    | No                       | No                   | Sí                                            |

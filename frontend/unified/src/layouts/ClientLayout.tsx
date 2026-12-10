@@ -5,6 +5,7 @@ import { useSession, useSessionManager } from '../shared/auth/SessionProvider';
 import { exitGuestMode, useGuestSession } from '../features/clientes/auth/guestSession';
 import { cashReceipts } from '../features/clientes/orders/cashReceipts';
 import { ClientCartProvider } from '../features/clientes/cart/ClientCartProvider';
+import { StoreStatusProvider } from '../features/clientes/store/StoreStatusProvider';
 import { clientCartStore, useClientCart } from '../features/clientes/cart/clientCartStore';
 import '../styles/client/shell-auth.css';
 import '../styles/client/catalog.css';
@@ -56,6 +57,7 @@ export function ClientLayout() {
   }
 
   return (
+    <StoreStatusProvider>
     <ClientCartProvider>
     <div className="client-layout">
       <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -132,5 +134,6 @@ export function ClientLayout() {
       <main id="main-content" tabIndex={-1}><Outlet /></main>
     </div>
     </ClientCartProvider>
+    </StoreStatusProvider>
   );
 }

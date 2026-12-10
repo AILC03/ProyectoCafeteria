@@ -8,6 +8,8 @@ import { mobileOrderStoreFor, prepareMobileOrder, type CashQr, type PaymentMetho
 import { cashReceipts, useCashReceipts } from '../orders/cashReceipts';
 import { clientCartStore } from './clientCartStore';
 import { cartEstimate, checkCart, type CheckedCartLine } from './cartValidation';
+import { storeStatusMessage } from '../store/storeApi';
+import { useStoreStatus } from '../store/StoreStatusProvider';
 
 /** Prices already include IVA. The example rule is 16% over the order total. */
 export function cartTotals(totalCents: string): { subtotalCents: string; ivaCents: string; totalCents: string } {
@@ -85,6 +87,9 @@ export function ClientCart({ items, onChange, catalogRevision, onLockChange, onC
   const guest = useGuestSession();
   const session = useSession();
   const manager = useSessionManager();
+  const storeStatus = useStoreStatus();
+  const orderingClosed = storeStatus.status !== null && !storeStatus.status.acceptingOrders;
+  const closedMessage = orderingClosed && storeStatus.status !== null ? storeStatusMessage(storeStatus.status) : null;
   const store = mobileOrderStoreFor(manager);
   const hasCustomerIdentity = session.status === 'authenticated'
     && session.actor.accountType === 'CUSTOMER'
@@ -172,6 +177,10 @@ export function ClientCart({ items, onChange, catalogRevision, onLockChange, onC
 
   async function submit(): Promise<void> {
     if (paymentMethod !== 'CASH') return;
+    if (orderingClosed) {
+      setReviewMessage(closedMessage);
+      return;
+    }
     if (manager.getSnapshot() !== session || busy.current || attempt.paused || attempt.blocked || attempt.pending !== null
       || attempt.sending || items.length === 0 || checking
       || lines.length !== items.length || lines.some((line) => line.issue !== null)) return;
@@ -274,7 +283,8 @@ export function ClientCart({ items, onChange, catalogRevision, onLockChange, onC
       {paymentMethod === 'STRIPE'
         ? <p className="field-hint">El pago con tarjeta estará disponible próximamente. Selecciona efectivo para generar el QR y pagar en caja.</p>
         : <p className="field-hint">Al confirmar se genera un QR para que caja cargue y cobre tu pedido.</p>}
-      <button type="button" disabled={paymentMethod !== 'CASH' || locked || checking || lines.length !== items.length || hasIssues} onClick={() => { void submit(); }}>
+      {closedMessage !== null && <p className="store-cart-closed" role="status">{closedMessage}</p>}
+      <button type="button" disabled={paymentMethod !== 'CASH' || locked || checking || orderingClosed || lines.length !== items.length || hasIssues} onClick={() => { void submit(); }}>
         {paymentMethod === 'STRIPE' ? 'Pago con tarjeta próximamente' : reviewChanged ? 'Confirmar cambios y generar QR' : 'Confirmar pedido y generar QR'}
       </button>
       {!locked && hasIssues && <button type="button" className="secondary-button" onClick={() => setVerificationRevision((n) => n + 1)}>Revalidar carrito</button>}

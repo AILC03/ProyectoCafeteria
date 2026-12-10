@@ -36,6 +36,7 @@ import '../styles/terminal/kitchen.css';
 import '../styles/terminal/availability.css';
 import '../styles/terminal/admin.css';
 import '../styles/terminal/admin-modules.css';
+import '../styles/terminal/admin-store.css';
 import '../styles/terminal/admin-operations.css';
 import '../styles/terminal/pos.css';
 

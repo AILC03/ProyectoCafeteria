@@ -471,6 +471,16 @@ e integración; no confundir implementación local con despliegue activo.
     `POST /admin/customers/{id}/pin-reset` con `newPin` y `confirmPin`.
     El NIP nunca se muestra ni se almacena.
 
+11. `GET /api/v1/store/status` es público y solo informa estado, aviso y próxima
+    apertura. Mostrar un aviso desde 30 minutos antes del cierre y bloquear el
+    formulario cuando `acceptingOrders` sea false, sin sustituir la validación del
+    backend. `GET /admin/store` configura los siete días; `PUT /admin/store/hours`
+    reemplaza el horario y `PATCH /admin/store/pause` pausa o reanuda de inmediato.
+    Usar America/Tijuana y no inferir la zona del navegador. Un 409 `STORE_CLOSED`
+    significa que la orden nueva no se creó; no reintentar como si fuera un fallo
+    de red. Las órdenes aceptadas antes del cierre conservan su QR/plazo y pueden
+    cobrarse aunque la recepción esté cerrada.
+
 Apertura, cierre y cobro exigen Idempotency-Key y CSRF. Después de un replay,
 refrescar caja actual/resumen: la respuesta idempotente es la original, no estado vivo.
 Un 409 CASH_CONFLICT exige revisar caja/orden/importe, no forzar el estado.

@@ -15,6 +15,8 @@ import { AdminService } from '../../src/modules/catalog/admin.service.js';
 import { AdminRepository } from '../../src/modules/catalog/admin.repository.js';
 import { OrdersService } from '../../src/modules/orders/orders.service.js';
 import { OrdersRepository } from '../../src/modules/orders/orders.repository.js';
+import { StoreRepository } from '../../src/modules/store/store.repository.js';
+import { StoreService } from '../../src/modules/store/store.service.js';
 import { decodeCursor } from '../../src/shared/http/pagination.js';
 
 const target = process.env.CATALOG_TEST_DATABASE_URL;
@@ -25,6 +27,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     auth: AuthService,
     service: OrdersService,
     admin: AdminService,
+    store: StoreService,
     app: ReturnType<typeof createApp>;
   const clock = Date.now();
   const now = () => new Date(clock);
@@ -96,7 +99,7 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     items: [{ productId, quantity, optionValueIds }],
   });
   function mutation(
-    method: 'post' | 'patch',
+    method: 'post' | 'patch' | 'put',
     path: string,
     actor: Identity,
     body: object,
@@ -166,7 +169,13 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
     auth = new AuthService(new AuthRepository(db), config, now);
     service = new OrdersService(new OrdersRepository(db), now);
     admin = new AdminService(new AdminRepository(db), now);
-    app = createApp({ authService: auth, ordersService: service, catalogRateLimit: 10000 });
+    store = new StoreService(new StoreRepository(db), now);
+    app = createApp({
+      authService: auth,
+      ordersService: service,
+      storeService: store,
+      catalogRateLimit: 10000,
+    });
     await identity('client-one', 'CLIENTE', 'C000501', '+526641111501');
     await identity('client-two', 'CLIENTE', 'C000502', '+526641111502');
     await identity('cashier', 'CAJERO');
@@ -1124,5 +1133,50 @@ describe.skipIf(!target)('orders con PostgreSQL real aislado', () => {
         randomUUID(),
       ),
     ).rejects.toMatchObject({ status: 403 });
+  });
+  it('horario y pausa bloquean altas nuevas sin afectar órdenes ya aceptadas', async () => {
+    const key = randomUUID();
+    const acceptedBody = { ...input(), guestName: 'Antes del cierre' };
+    const accepted = await create(guest(), acceptedBody, key);
+    expect(accepted.status).toBe(201);
+
+    await db.storeHour.updateMany({ data: { isOpen: false } });
+    const closed = await create(guest(), { ...input(), guestName: 'Después del cierre' });
+    expect(closed.status).toBe(409);
+    expect(closed.body.code).toBe('STORE_CLOSED');
+    const publicStatus = await request(app).get('/api/v1/store/status');
+    expect(publicStatus.status).toBe(200);
+    expect(publicStatus.body.data).toMatchObject({
+      state: 'CLOSED',
+      acceptingOrders: false,
+      timeZone: 'America/Tijuana',
+    });
+
+    const replay = await create(guest(), acceptedBody, key);
+    expect(replay.status).toBe(201);
+    expect(replay.body.data.id).toBe(accepted.body.data.id);
+
+    await db.storeHour.updateMany({
+      data: { isOpen: true, opensAtMinute: 0, closesAtMinute: 1440 },
+    });
+    const pause = await mutation('patch', '/api/v1/admin/store/pause', who('admin'), {
+      paused: true,
+      reason: 'Cierre extraordinario de prueba',
+    });
+    expect(pause.status).toBe(200);
+    expect(pause.body.data.isPaused).toBe(true);
+    expect((await create(guest(), { ...input(), guestName: 'Pausado' })).status).toBe(409);
+    expect((await request(app).get('/api/v1/store/status')).body.data.state).toBe('PAUSED');
+
+    const invalid = await mutation('put', '/api/v1/admin/store/hours', who('admin'), {
+      days: [],
+    });
+    expect(invalid.status).toBe(400);
+
+    const resume = await mutation('patch', '/api/v1/admin/store/pause', who('admin'), {
+      paused: false,
+    });
+    expect(resume.status).toBe(200);
+    expect((await create(guest(), { ...input(), guestName: 'Reabierto' })).status).toBe(201);
   });
 });

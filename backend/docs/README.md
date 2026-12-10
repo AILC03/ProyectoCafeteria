@@ -1,9 +1,13 @@
 # Documentación del backend
 
-## Estado reconciliado — 2026-12-09
+## Estado reconciliado — 2026-12-10
 
 Este índice resume implementación en `dev`, no despliegue ni aprobación humana de
-integración. La entrega del 2026-12-09 documenta el espacio de reportes
+integración. La entrega del 2026-12-10 añade horario semanal de pedidos, estado
+público, aviso de cierre de 30 minutos, pausa administrativa y bloqueo autoritativo
+de órdenes nuevas (`GET /api/v1/store/status`, `GET/PUT /api/v1/admin/store/...`,
+`PATCH /api/v1/admin/store/pause`). Las órdenes ya creadas conservan su plazo y no
+se cancelan. La entrega del 2026-12-09 documenta el espacio de reportes
 administrativos con exportación PDF/XLSX, exclusivo de ADMINISTRADOR
 ([tarea](tasks/ADM-REPORTS-01-admin-reports.md)). La entrega del 2026-11-27 añade el
 historial administrativo de cajas
@@ -35,8 +39,9 @@ Stripe real no habilitado en server/worker.
 | FIN-01                   | Ventas/resumen; worker con leases/reintentos/outbox cifrada; Stripe Checkout/eventos/reconciliación/refund; tickets Stripe   | Proveedores simulados en pruebas; sin Stripe runtime ni servicios remotos configurados.                |
 | Reportes administrativos | Espacio de reportes ejecutivos, clientes, pedidos y caja con exportación PDF/XLSX, solo lectura y exclusivo de ADMINISTRADOR | Revisión humana/integración; sin GERENTE ni escrituras; contrato OpenAPI 0.17.0 documentado.           |
 | Áreas de preparación     | Áreas por categoría, distribución al pagar, tablero unificado y cierre de partes; auto-LISTO sin área                        | Revisión humana/integración; frontend y migración a base de desarrollo pendientes.                     |
+| Horario de pedidos       | Horario semanal en America/Tijuana, aviso 30 min antes, pausa administrativa y bloqueo autoritativo de altas nuevas          | Revisión humana/integración; las órdenes creadas antes del cierre conservan su plazo de pago.          |
 
-Contrato actual: [OpenAPI 0.17.0](api/openapi.yaml). ADR 0001–0013 aceptados;
+Contrato actual: [OpenAPI 0.18.0](api/openapi.yaml). ADR 0001–0013 aceptados;
 aceptación, implementación, evidencia de pruebas e integración son estados distintos.
 No se deduce integración/publicación por un árbol limpio o por la rama local.
 CUS-01 no añade migraciones, secretos ni dependencias; se limita a consultas propias.

@@ -10,6 +10,7 @@ import type { TicketCipher } from '../tickets/tickets.cipher.js';
 import { orderConflict, priceOrder } from './orders.pricing.js';
 import type { AdminOrdersQuery, CustomerSelection, OrderInput } from './orders.validation.js';
 import type { PreparationPartsQuery } from './preparation.validation.js';
+import { evaluateStoreStatus } from '../store/store.schedule.js';
 
 const digest = (input: string) => createHash('sha256').update(input).digest('hex');
 function canonical(input: unknown): string {
@@ -168,6 +169,17 @@ export class OrdersService {
         );
       }
       if (existing) await tx.removeIdempotency(existing.id);
+      const acceptance = await tx.storeAcceptance();
+      const storeStatus = evaluateStoreStatus({ ...acceptance, now });
+      if (!storeStatus.acceptingOrders)
+        throw new HttpProblem(
+          409,
+          'STORE_CLOSED',
+          'Pedidos cerrados',
+          storeStatus.state === 'PAUSED'
+            ? 'El establecimiento pausó la recepción de pedidos.'
+            : 'El establecimiento está cerrado; no se aceptan pedidos nuevos.',
+        );
       if (source === 'CASHIER' && (!actor || !(await tx.activeCashSession(actor.userId))))
         throw orderConflict('Abre tu caja del turno antes de tomar órdenes');
       let customerId = source === 'MOBILE' && actor ? actor.userId : null;

@@ -141,6 +141,15 @@ export class OrdersTransaction {
   async lockCatalog() {
     await this.tx.$executeRaw`SELECT pg_advisory_xact_lock(2026,1)`;
   }
+  /** Lectura compartida del horario; una pausa administrativa espera a las altas en curso. */
+  async storeAcceptance() {
+    const [settings] = await this.tx.$queryRaw<{ orders_paused: boolean }[]>`
+      SELECT orders_paused FROM store_settings WHERE id=1 FOR SHARE`;
+    return {
+      paused: settings?.orders_paused ?? false,
+      hours: await this.tx.storeHour.findMany({ orderBy: { dayOfWeek: 'asc' } }),
+    };
+  }
   products(ids: bigint[]) {
     return this.tx.product.findMany({
       where: { id: { in: ids } },

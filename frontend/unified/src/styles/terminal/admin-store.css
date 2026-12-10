@@ -1,0 +1,192 @@
+/* Horario administrativo de pedidos: control operativo, no catálogo. */
+.terminal-layout .admin-store {
+  display: grid;
+  gap: 1rem;
+  max-width: 55rem;
+}
+
+.terminal-layout .admin-store-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.terminal-layout .admin-store-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.terminal-layout .admin-store-heading p,
+.terminal-layout .admin-store-pause p {
+  max-width: 46rem;
+  margin: 0.35rem 0 0;
+  color: #566158;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.terminal-layout .admin-store-state {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #86b99a;
+  border-radius: var(--radius-pill);
+  background: #e4f3e7;
+  color: #14532d;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.terminal-layout .admin-store-state-paused {
+  border-color: #d7a598;
+  background: #fce8e4;
+  color: #8b2a17;
+}
+
+.terminal-layout .admin-store-pause {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--signal);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.terminal-layout .admin-store-pause h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-store-pause-actions {
+  display: grid;
+  gap: 0.5rem;
+  min-width: min(100%, 17rem);
+}
+
+.terminal-layout .admin-store-pause-actions label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-store-pause-actions input,
+.terminal-layout .admin-store-hours input {
+  min-height: 40px;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.terminal-layout .admin-store-pause-actions button {
+  min-height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.terminal-layout .admin-store-hours-wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.terminal-layout .admin-store-hours {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.terminal-layout .admin-store-hours caption {
+  padding: 0 0 0.6rem;
+  text-align: left;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.terminal-layout .admin-store-hours th,
+.terminal-layout .admin-store-hours td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.terminal-layout .admin-store-hours tbody tr:last-child th,
+.terminal-layout .admin-store-hours tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.terminal-layout .admin-store-hours thead th {
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-store-hours tbody th {
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.terminal-layout .admin-store-hours td input[type='text'],
+.terminal-layout .admin-store-hours td input:not([type]) {
+  width: 7rem;
+}
+
+.terminal-layout .admin-store-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.terminal-layout .admin-store-hours-wrap > button {
+  justify-self: start;
+  min-height: 44px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: var(--success);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.terminal-layout .admin-store-hours input:focus-visible,
+.terminal-layout .admin-store-pause-actions input:focus-visible,
+.terminal-layout .admin-store button:focus-visible {
+  outline: 3px solid #2458a6;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .terminal-layout .admin-store-hours th,
+  .terminal-layout .admin-store-hours td {
+    padding: 0.45rem 0.4rem;
+  }
+
+  .terminal-layout .admin-store-hours td input[type='text'],
+  .terminal-layout .admin-store-hours td input:not([type]) {
+    width: 5.2rem;
+  }
+}

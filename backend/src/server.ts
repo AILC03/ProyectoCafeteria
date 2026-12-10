@@ -30,6 +30,8 @@ import { ReportsService } from './modules/sales/reports.service.js';
 import { StripeRepository } from './modules/payments/stripe.repository.js';
 import { StripeService } from './modules/payments/stripe.service.js';
 import { mailConfiguration } from './config/completion.js';
+import { StoreRepository } from './modules/store/store.repository.js';
+import { StoreService } from './modules/store/store.service.js';
 
 const logger = pino({
   redact: [
@@ -121,6 +123,7 @@ async function main() {
     salesService: new SalesService(new SalesRepository(database)),
     reportsService: new ReportsService(new ReportsRepository(database)),
     stripeService: new StripeService(new StripeRepository(database), undefined, ticketCipher),
+    storeService: new StoreService(new StoreRepository(database)),
     imageService: cloud ? new ImageService(adminService, new CloudinaryProvider(cloud)) : undefined,
   });
   const server = app.listen(env.PORT, () =>
