@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T02 completadas; T03–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T02 revisadas de forma independiente; backlog pendiente de validación final.
+- Estado: **APROBADO CONDICIONADO — T01–T03 completadas; T04–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T03 revisadas; contrato readiness aprobado con ajustes.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- Todas las tareas v2 comienzan **PENDIENTES**. Ejecutor/revisor nominal por designar antes de ejecutar; ninguna tarea está completada.
+- T01–T03 están completadas. T04–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -90,9 +90,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** omitir variable de script o publicar `DATABASE_URL`/API key en frontend.
 
 ### T03 — Proponer contrato OpenAPI liveness/readiness y obtener aprobación
-- [ ] T03 completada
+- [x] T03 completada
 - **Tipo:** LOCAL, gate contractual; no implementa endpoint.
-- **Estado:** Pendiente de aceptación explícita del contrato.
+- **Estado:** Completada el 2026-12-10; contrato aprobado con ajustes en [readiness-contract-proposal.md](readiness-contract-proposal.md). Implementación pendiente de T08.
 - **Objetivo:** definir `GET /api/v1/health` liveness y proponer `GET /api/v1/ready` readiness, estados, respuestas genéricas, cache y acceso del healthchecker.
 - **RF/RNF:** RF25, RNF06; plan §3.7/D11 y §12.
 - **Depende de:** ninguna.
@@ -100,7 +100,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Estimación:** 25 min.
 - **Pasos:** 1) Revisar contrato y health existente. 2) Proponer readiness mediante chequeo acotado `SELECT 1`, 200/503 sin detalles DB y excepción mínima al edge gate. 3) Presentar propuesta y registrar aprobación/cambios; si se rechaza, remitir a `sdd-plan`.
 - **Pruebas requeridas:** `api:validate` si se actualiza contrato tras aprobarlo; revisión de errores/seguridad.
-- **Hecho cuando:** hay aceptación explícita del contrato antes de que T08–T08 implementen la ruta.
+- **Hecho cuando:** hay aceptación explícita del contrato antes de que T08 implemente la ruta.
 - **Riesgos:** ampliar contrato implícitamente o revelar estado sensible; no añadir `/ready` por inferencia.
 
 ### T04 — Evaluar GFS, margen RPO y costo de respaldos
