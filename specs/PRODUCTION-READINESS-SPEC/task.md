@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — ajustes aplicados; T01 autorizada, T02–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. Revisión independiente de T01 realizada; backlog pendiente de validación final tras T01.
+- Estado: **APROBADO CONDICIONADO — T01 completada; T02–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01 revisada de forma independiente; backlog pendiente de validación final tras T01.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -62,9 +62,9 @@ El contrato readiness T03/T08 tiene una puerta de aprobación. T03 no es depende
 Cada tarea termina con el **cierre obligatorio de §1**: un único commit local atómico, sin `push`, `merge` ni despliegue. Las tareas RED y GREEN relacionadas se ejecutan en la misma unidad atómica y el commit deja las pruebas obligatorias en verde. Una tarea bloqueada o parcial se registra como BLOCKED y no genera commit de cierre.
 
 ### T01 — Verificar compatibilidad de Node y herramientas
-- [ ] T01 completada
+- [x] T01 completada
 - **Tipo:** LOCAL, lectura/configuración no destructiva.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-10; evidencia en [tooling-compatibility.md](tooling-compatibility.md).
 - **Objetivo:** confirmar Node 22.x vigente y compatibilidad de Railpack/Railway CLI-IaC/Wrangler/R2 lock-lifecycle CLI.
 - **RF/RNF:** RF25, RNF01, RNF06; plan §3.3/D6, §6/D15.
 - **Depende de:** ninguna.
