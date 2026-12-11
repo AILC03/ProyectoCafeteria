@@ -2,7 +2,7 @@
 
 - Fecha: 2026-12-10.
 - Tarea: T04 de [task.md](task.md).
-- Estado: **DECISIÓN APROBADA — opción B; implementación y medición pendientes**.
+- Estado: **DECISIÓN APROBADA — opción B; herramientas y workflows locales preparados, sin aplicar ni medir en remoto.**
 - Alcance: análisis documental y financiero. No se creó bucket, token, regla, workflow ni recurso; no se midió la base real ni se leyó `.env`.
 - Fuentes: [plan.md](plan.md) §3.5, §6, §11 y §12; [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/); [R2 bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/); [R2 object lifecycles](https://developers.cloudflare.com/r2/buckets/object-lifecycles/); [GitHub Actions billing](https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions); [Railway pricing](https://railway.com/pricing).
 
@@ -103,5 +103,13 @@ La aprobación no crea bucket, workflow ni schedule. T26/T27/T28 deben materiali
 ## 8. Evidencia y límites de T04
 
 - Fórmulas y fuentes revisadas; no se midió dump real ni se accedió a Cloudflare/R2.
-- No se creó `r2-retention-policy.json` definitivo: depende de la cadencia aprobada y se materializa en T26.
+- No se creó `r2-retention-policy.json` definitivo en T04; T26 lo materializó después sin aplicarlo.
 - No se presentan los costos como presupuesto ni se afirma que el plan gratuito sea suficiente para el tamaño real.
+
+## 9. Estado de implementación local (2026-12-11)
+
+T25/T26/T27 prepararon utilidades de dump/cifrado, política GFS verificable y workflow con gate apagado. T28 preparó el ops-check saneado. **No se creó bucket, token, lock, lifecycle, monitor, schedule activo ni recurso remoto.** La medición real, retry, frescura, locks y RPO/RTO sostenido siguen en T34–T37.
+
+- Política y simulación: [retention-policy.md](retention-policy.md).
+- Runbook y gates: [runbook-r2.md](runbook-r2.md).
+- Evidencia consolidada: [validation-r2.md](validation-r2.md).

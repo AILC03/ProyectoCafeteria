@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T28 completadas; T29–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T28 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T29 completadas; T30–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T29 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T28 están completadas. T29–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T29 están completadas. T30–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -454,9 +454,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** scheduled Actions se demora, umbrales tardíos o falsos positivos.
 
 ### T29 — Escribir guía y viabilidad operativa revisión 2
-- [ ] T29 completada
+- [x] T29 completada
 - **Tipo:** LOCAL documental.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; runbook reproducible, variables/gates, deploy/migraciones, admin, backup/restore, monitoreo, rollback y costos documentados; validación distingue evidencia local de gates remotos y T36 puntual de T37 sostenido.
 - **Objetivo:** describir instalación, despliegue, contratos, operación, monitoreo, RPO/RTO, rollback y costos a partir del plan real.
 - **RF/RNF:** RF24–RF25, RNF05–RNF10.
 - **Depende de:** T01–T05, T20–T28.
@@ -778,5 +778,5 @@ Estimación orientativa: T01–T30 ≈15–19 h locales; T31–T46 ≈9–13 h e
 - [ ] Cobertura completa RF01–RF25 / RNF01–RNF11.
 - [ ] Tareas locales separadas de recursos/cuentas/credenciales/gastos/deploy.
 - [ ] Cada tarea tiene un criterio de cierre con un único commit local atómico, Conventional Commit en inglés y hash reportado después del commit.
-- [ ] T01–T05 completadas y T06–T47 pendientes; ninguna tarea pendiente se marca completada sin evidencia.
+- [ ] T01–T29 completadas y T30–T47 pendientes; ninguna tarea pendiente se marca completada sin evidencia.
 - [ ] Aprobación explícita del usuario antes de comenzar a modificar código.
