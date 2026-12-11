@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "description": "GFS 7 diarios + 1 intradía + 4 semanales + 3 mensuales para backups PostgreSQL. No aplicar sin autorización de bucket QA.",
+  "gfs": {
+    "cadenceHours": 12,
+    "daily": 7,
+    "intraday": 1,
+    "weekly": 4,
+    "monthly": 3,
+    "maxObjects": 15
+  },
+  "prefixes": {
+    "daily": "postgres/daily/",
+    "intraday": "postgres/intraday/",
+    "weekly": "postgres/weekly/",
+    "monthly": "postgres/monthly/"
+  },
+  "bucketLock": {
+    "rules": [
+      {
+        "id": "lock-postgres-daily",
+        "enabled": true,
+        "prefix": "postgres/daily/",
+        "condition": { "type": "Age", "maxAgeSeconds": 604800 }
+      },
+      {
+        "id": "lock-postgres-intraday",
+        "enabled": true,
+        "prefix": "postgres/intraday/",
+        "condition": { "type": "Age", "maxAgeSeconds": 86400 }
+      },
+      {
+        "id": "lock-postgres-weekly",
+        "enabled": true,
+        "prefix": "postgres/weekly/",
+        "condition": { "type": "Age", "maxAgeSeconds": 2419200 }
+      },
+      {
+        "id": "lock-postgres-monthly",
+        "enabled": true,
+        "prefix": "postgres/monthly/",
+        "condition": { "type": "Age", "maxAgeSeconds": 7776000 }
+      }
+    ]
+  },
+  "lifecycle": {
+    "rules": [
+      {
+        "ID": "expire-postgres-daily",
+        "Status": "Enabled",
+        "Filter": { "Prefix": "postgres/daily/" },
+        "Expiration": { "Days": 8 }
+      },
+      {
+        "ID": "expire-postgres-intraday",
+        "Status": "Enabled",
+        "Filter": { "Prefix": "postgres/intraday/" },
+        "Expiration": { "Days": 2 }
+      },
+      {
+        "ID": "expire-postgres-weekly",
+        "Status": "Enabled",
+        "Filter": { "Prefix": "postgres/weekly/" },
+        "Expiration": { "Days": 35 }
+      },
+      {
+        "ID": "expire-postgres-monthly",
+        "Status": "Enabled",
+        "Filter": { "Prefix": "postgres/monthly/" },
+        "Expiration": { "Days": 120 }
+      }
+    ]
+  },
+  "alerts": {
+    "warningAgeHours": 20,
+    "criticalAgeHours": 24,
+    "retryWindowMinutes": 30
+  }
+}
+

@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T25 completadas; T26–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T25 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T26 completadas; T27–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T26 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T25 están completadas. T26–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T26 están completadas. T27–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -412,9 +412,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** CLI Railway muestra credential en salida, memory/disk temp leaks y clave privada mal custodiada.
 
 ### T26 — Definir manifest y política GFS 7/4/3 verificable (sin aplicar)
-- [ ] T26 completada
+- [x] T26 completada
 - **Tipo:** LOCAL/config review.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; JSON con locks/lifecycle por prefijo, validación de lifecycle posterior al lock, simulación de objetos reales con locks, 6/18 meses, límites de calendario, ejecuciones perdidas y duplicados con 7/4/3 estable y pico máximo de 16 en 12 pruebas. Sin aplicar al bucket ni credenciales.
 - **Objetivo:** preparar una política GFS para la opción B aprobada (12 h, 15 objetos) que conserve de forma verificable 7 respaldos diarios, 1 intradía, 4 semanales y 3 mensuales, sin asumir que 90 días garantizan tres copias mensuales.
 - **RF/RNF:** RF22–RF23, RNF05/RNF06.
 - **Depende de:** T04, T25.
