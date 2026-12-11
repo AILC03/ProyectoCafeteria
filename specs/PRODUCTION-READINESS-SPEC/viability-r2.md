@@ -2,7 +2,7 @@
 
 - Fecha: 2026-12-10.
 - Tarea: T04 de [task.md](task.md).
-- Estado: **ANÁLISIS — decisión de cadencia pendiente**.
+- Estado: **DECISIÓN APROBADA — opción B; implementación y medición pendientes**.
 - Alcance: análisis documental y financiero. No se creó bucket, token, regla, workflow ni recurso; no se midió la base real ni se leyó `.env`.
 - Fuentes: [plan.md](plan.md) §3.5, §6, §11 y §12; [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/); [R2 bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/); [R2 object lifecycles](https://developers.cloudflare.com/r2/buckets/object-lifecycles/); [GitHub Actions billing](https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions); [Railway pricing](https://railway.com/pricing).
 
@@ -63,7 +63,7 @@ Sensibilidad:
 - Con dump de 500 MB, el egress sube a USD 0,75/1,50/3,00 y el almacenamiento de B/C/D puede acercarse o exceder 10 GB.
 - Con ejecuciones de 15 min, los minutos y costo de Actions suben 50%.
 - Un retry por cada 10% de ejecuciones fallidas añade ~10% a minutos/egress; el retry debe ser acotado y medirse, no asumirse gratis.
-- El ops-check horario del plan (~720 min/mes, USD 4,32) comparte el crédito de GitHub Free (USD 12/mes). B + ops-check ≈USD 7,92; D + ops-check ≈USD 11,52, antes de otro CI. D puede exceder el crédito si el CI existente consume minutos.
+- El ops-check horario del plan (~720 min/mes, USD 4,32) comparte el crédito de GitHub Free (USD 12/mes según el plan; confirmar la cuota real). B + ops-check ≈USD 8,22 (incluye egress); D + ops-check ≈USD 12,12, antes de otro CI. D puede exceder el crédito si el CI existente consume minutos.
 - Si el repositorio es público, los minutos estándar de GitHub Actions son gratis; si es privado, consumen el crédito. Confirmar visibilidad/plan antes de presupuestar.
 - Railway tiene USD 5 de uso incluido en Free/Hobby; el egress del túnel compite con ese crédito y el servicio puede dormir/detenerse al agotarlo.
 
@@ -75,24 +75,30 @@ Sensibilidad:
 - El token writer del workflow no debe administrar locks/lifecycle. Las credenciales administrativas se mantienen separadas; el token read-only se usa para restore. La clave privada de descifrado no vive en GitHub ni junto al backup.
 - El lock protege contra borrado/overwrite accidental o compromised writer; **no** protege contra cuenta Cloudflare comprometida, pérdida de clave, fallo prolongado de GitHub Actions, corrupción lógica o falta de restauración probada.
 
-## 6. Recomendación sujeta a aprobación
+## 6. Decisión aprobada
 
-**Recomendación inicial: opción B (cada 12 h, 15 objetos) solo con retry intra-ventana obligatorio**:
-- 7 slots diarios, 1 punto intradía vigente, 4 semanales y 3 mensuales;
-- objetivo operativo de edad máxima ≤12 h;
-- warning de frescura a 12 h y crítico a 18 h, sin esperar a 24 h;
-- retry acotado (propuesta: ≤30 min tras un fallo) y alerta si falla o el último éxito envejece;
-- revisión de costo/CI antes de activar el schedule.
+El responsable aprobó el 2026-12-10 la **opción B**:
 
-Sin retry garantizado, la opción B no tiene margen ante un fallo simple: en ese caso la recomendación cambia a **D (6 h)**. La opción A no se recomienda para RPO 24 h porque no deja margen operativo.
+- respaldos cada **12 h**;
+- retención de **7 diarios + 1 intradía + 4 semanales + 3 mensuales** (15 objetos);
+- retry automático dentro de los **primeros 30 minutos** posteriores a un fallo;
+- alerta inmediata si el respaldo y sus reintentos fallan;
+- alerta preventiva cuando el último respaldo válido alcance **20 h** de antigüedad;
+- alerta crítica al alcanzar **24 h**;
+- conservar el último respaldo válido ante cualquier fallo;
+- costo incremental estimado **USD 3,90/mes**, sujeto a medición real y cuotas gratuitas;
+- solicitar autorización antes de generar cargos reales o superar el presupuesto aprobado;
+- mantener **RPO máximo 24 h** y **RTO máximo 4 h**.
 
-## 7. Decisiones pendientes
+La aprobación no crea bucket, workflow ni schedule. T26/T27/T28 deben materializar la política, locks/lifecycle, retry y alertas; T35/T37 deben verificar el comportamiento real.
 
-1. Elegir cadencia: A (24 h), B (12 h, 15 objetos), C (12 h, 21 objetos) o D (6 h, 35 objetos).
-2. Aprobar si el retry obligatorio de B/C (≤30 min) es aceptable; si no, elegir D para conservar margen.
-3. Aprobar el presupuesto incremental y el impacto en el crédito compartido de GitHub/Railway.
-4. Aprobar umbrales de frescura (propuesta: warning 12 h/crítico 18 h) y reintentos.
-5. Autorizar T26/T27 para materializar política, locks/lifecycle y workflow; sin autorización no se crea bucket ni se activa schedule.
+## 7. Decisiones y gates pendientes
+
+1. Medir el dump real y confirmar que 15 objetos caben en 10 GB; si no, presentar costo antes de aplicar.
+2. Confirmar visibilidad del repositorio y consumo real de GitHub Actions/Railway; el presupuesto es una estimación.
+3. Implementar y probar retry ≤30 min + alertas 20/24 h en T27/T28.
+4. Autorizar T26/T27 para materializar política, locks/lifecycle y workflow; sin autorización no se crea bucket ni se activa schedule.
+5. T37 debe demostrar RPO/RTO sostenidos; una restauración puntual T36 no basta.
 
 ## 8. Evidencia y límites de T04
 

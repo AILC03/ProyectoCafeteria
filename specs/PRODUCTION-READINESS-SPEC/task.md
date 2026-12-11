@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T04 completadas; T05–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T04 revisadas; contrato readiness aprobado y análisis RPO/costos listo para decisión de cadencia.
+- Estado: **APROBADO CONDICIONADO — T01–T05 completadas; T06–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T05 revisadas; contrato readiness aprobado y cadencia B de respaldos aprobada.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T03 están completadas. T04–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T05 están completadas. T06–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -106,7 +106,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 ### T04 — Evaluar GFS, margen RPO y costo de respaldos
 - [x] T04 completada
 - **Tipo:** LOCAL documental/finanzas; no crea bucket.
-- **Estado:** Completada el 2026-12-10; análisis en [viability-r2.md](viability-r2.md). Cadencia y presupuesto quedan pendientes de decisión humana.
+- **Estado:** Completada el 2026-12-10; análisis en [viability-r2.md](viability-r2.md). Cadencia B aprobada; presupuesto condicionado a medición real.
 - **Objetivo:** verificar 7 diarios, 4 semanales y 3 mensuales, y proponer una cadencia con margen operativo frente al RPO máximo de 24 h, incluyendo retrasos, fallos y reintentos.
 - **RF/RNF:** RF22–RF23, RNF05–RNF06; plan §3.5/D13, §6 y §11.
 - **Depende de:** T01.
@@ -114,13 +114,13 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Estimación:** 40 min.
 - **Pasos:** 1) Calcular ocupación con tamaño real/estimado de dump y 10 GB compartidos. 2) Modelar cadencias de 24 h, 12 h y 6 h con cantidad de objetos, edad máxima esperada, minutos de GitHub Actions, egress de Railway y operaciones/almacenamiento R2; una cadencia diaria no deja margen suficiente ante retrasos o un fallo. 3) Proponer umbrales de frescura y reintentos, y presentar el impacto en costos antes de decidir la cadencia. 4) Documentar roles writer/read-only/admin y qué protege cada control.
 - **Pruebas requeridas:** revisión de fórmulas, fuentes y enlaces; no tocar Cloudflare/R2 ni decidir unilateralmente la cadencia.
-- **Hecho cuando:** hay opciones con costo y margen visibles, límites GFS explícitos y una recomendación pendiente de aprobación humana.
+- **Hecho cuando:** hay opciones con costo y margen visibles, límites GFS explícitos y recomendación presentada y aprobada por el responsable.
 - **Riesgos:** retención mal configurada, objetos bloqueados más tiempo, más de 10 GB o costo de Actions/egress no aprobado.
 
 ### T05 — Definir umbrales de monitoreo/alertas y gates de actividad
-- [ ] T05 completada
+- [x] T05 completada
 - **Tipo:** LOCAL documental.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-10; umbrales y gates en [monitoring-alerts.md](monitoring-alerts.md). Sin monitores activos.
 - **Objetivo:** establecer señales para disponibilidad, worker, backlog, backups, PG y cuotas, sin mantener Railway Free despierto.
 - **RF/RNF:** RF25, RNF04–RNF06; plan §3.7/D12.
 - **Depende de:** T01, T04.
@@ -415,7 +415,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - [ ] T26 completada
 - **Tipo:** LOCAL/config review.
 - **Estado:** Pendiente.
-- **Objetivo:** preparar una política GFS que conserve de forma verificable 7 respaldos diarios, 4 semanales y 3 mensuales, sin asumir que 90 días garantizan tres copias mensuales.
+- **Objetivo:** preparar una política GFS para la opción B aprobada (12 h, 15 objetos) que conserve de forma verificable 7 respaldos diarios, 1 intradía, 4 semanales y 3 mensuales, sin asumir que 90 días garantizan tres copias mensuales.
 - **RF/RNF:** RF22–RF23, RNF05/RNF06.
 - **Depende de:** T04, T25.
 - **Archivos/componentes:** `r2-retention-policy.json` propuesto, runbook, pruebas de parser y simulación de calendario.
@@ -429,7 +429,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - [ ] T27 completada
 - **Tipo:** LOCAL GitHub Actions config; no secrets/trigger externo.
 - **Estado:** Pendiente.
-- **Objetivo:** orquestar la cadencia aprobada, rotación GFS, reintentos acotados y marca de frescura sin activar recursos todavía.
+- **Objetivo:** orquestar la cadencia B aprobada (12 h), retry ≤30 min, rotación GFS 15 objetos, alertas 20/24 h y marca de frescura sin activar recursos todavía.
 - **RF/RNF:** RF22–RF24, RNF05/RNF06/RNF10.
 - **Depende de:** T25–T26.
 - **Archivos/componentes:** `.github/workflows/postgres-backup.yml` propuesto.
@@ -443,7 +443,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - [ ] T28 completada
 - **Tipo:** LOCAL GitHub/observability config.
 - **Estado:** Pendiente.
-- **Objetivo:** comprobar en fixtures worker/backlog, frescura de respaldos, Railway/volumen y cuota Worker, con alertas de ejecuciones perdidas o fallidas.
+- **Objetivo:** comprobar en fixtures worker/backlog, frescura 20/24 h, Railway/volumen y cuota Worker, con alertas de ejecuciones perdidas o fallidas según [monitoring-alerts.md](monitoring-alerts.md).
 - **RF/RNF:** RF18, RF22–RF25, RNF04–RNF06.
 - **Depende de:** T05, T15, T27.
 - **Archivos/componentes:** `.github/workflows/operations-check.yml` nuevo, parser de logs/manifest.
@@ -763,7 +763,7 @@ Estimación orientativa: T01–T30 ≈15–19 h locales; T31–T46 ≈9–13 h e
 
 - T03 must receive explicit API/OpenAPI contract approval before T08; no implementation occurs first.
 - T04/T26 policy is a proposal: R2 Bucket Lock/lifecycle cannot be applied without specific account/bucket authorization, verified cost and proof that GFS 7/4/3 fits actual quota.
-- T04 must present cadence/cost impact before choosing more than daily backups; T27 must not hardcode a cadence that contradicts that decision.
+- T04 decision approved: option B (12 h, retry ≤30 min, alerts 20/24 h, 15 objects). T27/T28 must implement it without contradicting the approved cost/retry conditions.
 - GFS 7/4/3 is not assumed from 90-day retention; T26 must prove the counts with calendar/month-boundary simulation and T35 must verify object counts in QA.
 - GHA tunnel/token must run non-interactively, mask Railway connection output and stay within available GitHub/Railway credits; otherwise backup is blocked until an alternative/cost is approved.
 - T31–T46 are individually gated external/paid-risk tests; no production DB, actual orders/customer data, or real sender recipient.
@@ -778,5 +778,5 @@ Estimación orientativa: T01–T30 ≈15–19 h locales; T31–T46 ≈9–13 h e
 - [ ] Cobertura completa RF01–RF25 / RNF01–RNF11.
 - [ ] Tareas locales separadas de recursos/cuentas/credenciales/gastos/deploy.
 - [ ] Cada tarea tiene un criterio de cierre con un único commit local atómico, Conventional Commit en inglés y hash reportado después del commit.
-- [ ] Ninguna tarea marcada completada; ninguna autoriza producción de forma implícita.
+- [ ] T01–T05 completadas y T06–T47 pendientes; ninguna tarea pendiente se marca completada sin evidencia.
 - [ ] Aprobación explícita del usuario antes de comenzar a modificar código.
