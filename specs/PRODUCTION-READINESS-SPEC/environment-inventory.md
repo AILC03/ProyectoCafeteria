@@ -14,6 +14,8 @@
 | `FRONTEND_ORIGIN` | API, worker, Electron | No; default `http://localhost:5173` | URL de origen exacta, sin path/query/credenciales | No | En producción debe ser HTTPS; CORS/CSRF dependen de este valor. Electron la usa como alternativa para construir `/terminal`. |
 | `PUBLIC_FRONTEND_ORIGIN` | API, worker | No | URL de origen exacta | No | Si falta, se usa `FRONTEND_ORIGIN`; aparece en QR/enlaces de correo. |
 | `CATALOG_RATE_LIMIT` | API | No; default `120` | Entero 1–10000 por IP/minuto | No | Rate limit en memoria; no sustituye el bloqueo de login. |
+| `API_DATABASE_POOL_MAX` | API | No; default `5` | Entero 1–20 | No | Pool de API; no reduce el pool worker. |
+| `WORKER_DATABASE_POOL_MAX` | Worker | No; default `2` | Entero 1–20 | No | Pool del worker; total inicial API+worker 7. |
 | `EDGE_PROXY_SECRET` | API | No en dev/test; **sí en producción** | 64 hex | **Sí** | Secreto servidor-a-servidor del Worker; si falta en producción la API no arranca. La API acepta la IP del cliente solo en `x-cafeteria-client-ip` después de validar el secreto; el Worker debe pisar cabeceras del navegador. No va al frontend. |
 | `DATABASE_URL` | API, worker, Prisma | **Sí** | URL `postgresql://` o `postgres://` | **Sí** | Contiene credenciales; nunca imprimir, versionar ni pasar a logs/artefactos. |
 | `SHADOW_DATABASE_URL` | Prisma/migraciones | No | URL PostgreSQL de base vacía | **Sí** | Solo para migraciones; no usar la base principal. |
@@ -77,8 +79,6 @@ Estas variables pertenecen al plan de producción remota y **no** deben añadirs
 | `RAILPACK_NODE_VERSION` | Railway/Railpack | No | Fijar Node 22.24.0 en build; no es variable de runtime de la app | T23 |
 | `WORKER_POLL_MIN_MS` | Worker | No | Polling mínimo; default propuesto 1000 | T11 |
 | `WORKER_POLL_MAX_MS` | Worker | No | Polling máximo; default propuesto 15000 | T11 |
-| `API_DATABASE_POOL_MAX` | API | No | Límite de pool API; inicio propuesto 5 | T09 |
-| `WORKER_DATABASE_POOL_MAX` | Worker | No | Límite de pool worker; inicio propuesto 2 | T09 |
 | `BACKUP_ENABLED` | GitHub Actions | No | Gate fail-closed del backup | T27/T35 |
 | `BACKUP_CADENCE` | GitHub Actions | No | Cadencia aprobada tras análisis RPO/costo | T04/T27 |
 | `RAILWAY_TOKEN` | GitHub Actions | **Sí** | Túnel/lectura del proyecto QA | T35/T36 |
@@ -109,7 +109,7 @@ La clave privada de edad (`AGE`/identity) no debe estar en GitHub, en el reposit
 3. `AUTH_*` es opcional en local pero obligatorio en producción; `FRONTEND_ORIGIN` debe ser HTTPS en producción.
 4. Cloudinary, tickets y outbox fallan cerrados si faltan sus claves; no son requisitos para levantar toda la API, pero sí para sus flujos.
 5. No se encontraron secretos `VITE_*`; las variables de proxy/ngrok son solo de desarrollo. Electron usa `CAFETERIA_TERMINAL_URL` o `FRONTEND_ORIGIN`, fuera del bundle Vite.
-6. `EDGE_PROXY_SECRET` ya está implementada en la API por T06; el lado Worker, con `API_ORIGIN` y la cabecera `x-cafeteria-client-ip`, queda para T16. Las demás variables de Cloudflare, backup y pools siguen propuestas y deben implementarse/documentarse en su tarea antes de usarlas. No se crean alias de runtime.
+6. `EDGE_PROXY_SECRET` y los pools API/worker ya están implementados por T06/T09; el lado Worker, con `API_ORIGIN` y la cabecera `x-cafeteria-client-ip`, queda para T16. Las demás variables de Cloudflare y backup siguen propuestas y deben implementarse/documentarse en su tarea antes de usarlas. No se crean alias de runtime.
 
 ## 7. Verificación de T02
 

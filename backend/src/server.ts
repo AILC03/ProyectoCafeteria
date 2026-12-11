@@ -71,7 +71,7 @@ async function main() {
   const ticketCipher = ticketCipherConfiguration(process.env);
   const cashQrCipher = ticketCipherConfiguration(process.env, 'cash-payment');
   const checkoutCipher = ticketCipherConfiguration(process.env, 'stripe-checkout');
-  const database = createDatabase(env.DATABASE_URL);
+  const database = createDatabase(env.DATABASE_URL, env.API_DATABASE_POOL_MAX);
   try {
     await database.$connect();
     // Asegurar roles fundamentales en la base de datos para prevenir errores de clave foránea

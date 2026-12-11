@@ -14,7 +14,7 @@ async function main() {
   const env = parseEnvironment(process.env);
   if (env.NODE_ENV === 'production')
     throw new Error('Worker FIN-01 requiere revisión operativa antes de producción');
-  const db = createDatabase(env.DATABASE_URL);
+  const db = createDatabase(env.DATABASE_URL, env.WORKER_DATABASE_POOL_MAX);
   let closing = false;
   process.once('SIGINT', () => {
     closing = true;

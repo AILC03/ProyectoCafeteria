@@ -31,6 +31,8 @@ const schema = z.object({
     originSchema.optional(),
   ),
   CATALOG_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(120),
+  API_DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
+  WORKER_DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(2),
   EDGE_PROXY_SECRET: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
     z
