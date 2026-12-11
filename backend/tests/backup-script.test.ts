@@ -137,10 +137,7 @@ describe('utilidades de backup y cifrado', () => {
   });
 
   it('rechaza un cifrado vacío o sin formato age y no registra éxito de backup', async () => {
-    for (const encrypted of [
-      Buffer.alloc(0),
-      Buffer.from('not-an-age-file-but-long-enough'),
-    ]) {
+    for (const encrypted of [Buffer.alloc(0), Buffer.from('not-an-age-file-but-long-enough')]) {
       const dir = await workspace();
       const { runner } = fakeRunner({ encrypted });
       const upload = vi.fn();
