@@ -85,9 +85,17 @@ function proxyHeaders(request: Request, env: WorkerEnv): Headers {
 
 function responseHeaders(upstream: Response): Headers {
   const headers = new Headers();
+  const setCookies =
+    typeof upstream.headers.getSetCookie === 'function' ? upstream.headers.getSetCookie() : [];
   upstream.headers.forEach((value, name) => {
-    if (!HOP_BY_HOP.has(name.toLowerCase())) headers.set(name, value);
+    const key = name.toLowerCase();
+    if (HOP_BY_HOP.has(key) || key === 'set-cookie') return;
+    if (key === EDGE_SECRET_HEADER || key === CLIENT_IP_HEADER) return;
+    headers.set(name, value);
   });
+  for (const cookie of setCookies) headers.append('set-cookie', cookie);
+  // La API nunca se cachea en el borde.
+  headers.set('cache-control', 'no-store');
   return headers;
 }
 
@@ -119,7 +127,7 @@ export async function handleRequest(
   } catch {
     return errorResponse(502, 'UPSTREAM_UNAVAILABLE');
   }
-  return new Response(upstream.body, {
+  return new Response(upstream.status === 204 || upstream.status === 304 ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: responseHeaders(upstream),

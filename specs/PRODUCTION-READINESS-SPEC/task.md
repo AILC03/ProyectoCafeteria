@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T16 completadas; T17–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T16 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T17 completadas; T18–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T17 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T16 están completadas. T17–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T17 están completadas. T18–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -286,9 +286,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** normalización de path, separadores codificados, open proxy o límites CPU/body.
 
 ### T17 — Implementar respuestas, cookies y redirects del proxy con TDD
-- [ ] T17 completada
+- [x] T17 completada
 - **Tipo:** LOCAL frontend/security, test-first.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; 3 cookies separadas, 204, Problem Details, 206/attachment, `no-store` y 301/302/307/308 con `Location` preservado y sin follow ni fuga del secreto verificados en 9 pruebas unitarias.
 - **Objetivo:** conservar respuestas, cookies y redirects sin cache ni fuga del secreto edge.
 - **RF/RNF:** RF13–RF15, CL03; plan D14.
 - **Depende de:** T16.
