@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T12 completadas; T13–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T12 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T13 completadas; T14–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T13 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -230,9 +230,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** Brevo puede entregar duplicados en incertidumbre; los tokens siguen siendo de un uso.
 
 ### T13 — Habilitar runtime de worker production-mode con fallos cerrados
-- [ ] T13 completada
+- [x] T13 completada
 - **Tipo:** LOCAL backend.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; guard genérico reemplazado por validación de correo/Brevo, SMTP local prohibido en producción, arranque separado del API y parada por SIGTERM con desconexión verificados en 7 pruebas unitarias y 1 de integración PostgreSQL.
 - **Objetivo:** quitar el guard genérico solo cuando env/transporte/DB y shutdown cumplen pruebas.
 - **RF/RNF:** RF18–RF19, RNF03–RNF06.
 - **Depende de:** T02, T12.
