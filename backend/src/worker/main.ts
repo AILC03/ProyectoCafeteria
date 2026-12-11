@@ -2,11 +2,17 @@ import { parseEnvironment } from '../config/env.js';
 import { createDatabase } from '../config/database.js';
 import { workerPolling } from './backoff.js';
 import { WorkerRepository } from './worker.repository.js';
-import { WorkerService } from './worker.service.js';
+import { WorkerService, type JobHandler } from './worker.service.js';
 import { WorkerRuntime, workerMail } from './runtime.js';
 import { StripeRepository } from '../modules/payments/stripe.repository.js';
 import { StripeService } from '../modules/payments/stripe.service.js';
 import { ticketCipherConfiguration } from '../modules/tickets/tickets.cipher.js';
+import { cloudinaryConfiguration } from '../config/cloudinary.js';
+import { CloudinaryProvider } from '../modules/catalog/image.provider.js';
+import {
+  createCloudinaryDeleteHandler,
+  enqueueExpiredImageDeletes,
+} from '../modules/catalog/image.service.js';
 
 async function main() {
   const env = parseEnvironment(process.env);
@@ -19,10 +25,16 @@ async function main() {
     undefined,
     ticketCipherConfiguration(process.env),
   );
+  const cloudinary = cloudinaryConfiguration(process.env);
+  const imageProvider = cloudinary ? new CloudinaryProvider(cloudinary) : undefined;
+  const handlers: Record<string, JobHandler> = stripe.provider ? stripe.handlers() : {};
+  if (imageProvider) handlers.CLOUDINARY_DELETE = createCloudinaryDeleteHandler(db, imageProvider);
   const worker = new WorkerService(
     new WorkerRepository(db),
-    stripe.provider ? stripe.handlers() : {},
+    handlers,
     mail,
+    undefined,
+    imageProvider ? { enqueue: (now) => enqueueExpiredImageDeletes(db, now) } : undefined,
   );
   const runtime = new WorkerRuntime({
     polling: workerPolling(env),

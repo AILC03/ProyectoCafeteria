@@ -153,11 +153,12 @@ npm run images:cleanup
 npm run auth:cleanup
 ```
 
-Son dispatchers de una ejecución, no daemon: hay que programar ejecuciones
-periódicas al desplegar. images:cleanup procesa hasta 20 jobs y encola hasta
-100 huérfanos sin bloquearse por intents ya encolados. auth:cleanup retira solo
-contadores vencidos antiguos (48 h), sin borrar usuarios/sesiones. Retención de
-sesiones/intents/auditoría y scheduling de producción siguen por definir.
+Son comandos manuales opcionales, no daemons. El worker en ejecución escanea
+intents de imagen vencidos cada 15 minutos, encola hasta 20 y procesa los jobs
+`CLOUDINARY_DELETE` con lease/fencing; `npm run images:cleanup` queda como
+reintento manual. auth:cleanup retira solo contadores vencidos antiguos (48 h),
+sin borrar usuarios/sesiones. Retención de sesiones/intents/auditoría y
+scheduling de producción siguen por definir.
 
 ## Pruebas y despliegue
 

@@ -28,8 +28,9 @@ autorizado devuelve 503. No configurar claves reales ni anunciar tarjeta disponi
 antes de autorizar/configurar una prueba externa y coordinarla con frontend.
 Cloudinary conserva su restricción previa. El servidor tampoco inicia SMTP ni el
 worker por sí mismo. El worker sin transporte no consume correos; sin proveedor
-Stripe no consume sus jobs. Los jobs de imágenes siguen con `npm run images:cleanup`
-y su proveedor ya existente, no se reclaman como trabajos desconocidos de FIN-01.
+Stripe no consume sus jobs. Los jobs de imágenes se procesan por el worker
+(`CLOUDINARY_DELETE` con scan cada 15 min); `npm run images:cleanup` queda como
+reintento manual y no es requisito de la operación normal.
 
 ## Persistencia y concurrencia
 

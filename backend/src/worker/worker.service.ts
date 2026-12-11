@@ -6,16 +6,25 @@ export interface MailTransport {
   send(message: { to: string; subject: string; text: string; messageId: string }): Promise<void>;
 }
 export type JobHandler = (reference: string) => Promise<void>;
+export type ImageCleanupScanner = { enqueue(now: Date): Promise<unknown> };
+const IMAGE_SCAN_INTERVAL_MS = 15 * 60000;
 export class WorkerService {
+  private lastImageScanAt = 0;
   constructor(
     readonly repository: WorkerRepository,
     readonly handlers: Record<string, JobHandler>,
     readonly mail?: { cipher: PayloadCipher; transport: MailTransport },
     readonly now: () => Date = () => new Date(),
+    readonly imageCleanup?: ImageCleanupScanner,
   ) {}
   async tick(): Promise<boolean> {
     let didWork = false;
-    await this.repository.maintenance(this.now());
+    const now = this.now();
+    await this.repository.maintenance(now);
+    if (this.imageCleanup && now.getTime() - this.lastImageScanAt >= IMAGE_SCAN_INTERVAL_MS) {
+      await this.imageCleanup.enqueue(now);
+      this.lastImageScanAt = now.getTime();
+    }
     for (const outbox of [false, true]) {
       if (outbox && !this.mail) continue;
       const work = await this.repository.claim(

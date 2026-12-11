@@ -123,19 +123,19 @@ export class ImageService {
   }
 }
 
-export async function cleanupImages(
+export async function enqueueExpiredImageDeletes(
   db: PrismaClient,
-  provider: ImageProvider,
-  now: () => Date = () => new Date(),
-) {
+  now: Date,
+  limit = 20,
+): Promise<number> {
   // Esperar dos horas: una firma de carga del proveedor puede vivir más que el intent local.
-  const cutoff = new Date(now().getTime() - 2 * 3600000);
+  const cutoff = new Date(now.getTime() - 2 * 3600000);
   const expired = await db.$queryRaw<
     { publicId: string }[]
   >`SELECT i.public_id AS "publicId" FROM image_upload_intents i
     WHERE i.consumed_at IS NULL AND i.created_at<${cutoff}
     AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.dedupe_key='image-delete:' || i.public_id)
-    ORDER BY i.id LIMIT 100`;
+    ORDER BY i.id LIMIT ${limit}`;
   for (const intent of expired)
     await db.job.upsert({
       where: { dedupeKey: `image-delete:${intent.publicId}` },
@@ -143,34 +143,58 @@ export async function cleanupImages(
         type: 'CLOUDINARY_DELETE',
         reference: intent.publicId,
         dedupeKey: `image-delete:${intent.publicId}`,
-        availableAt: now(),
+        availableAt: now,
       },
       update: {},
     });
+  return expired.length;
+}
+
+/**
+ * Handler del worker: valida el publicId, nunca borra un asset aún referenciado
+ * y delega el borrado al proveedor. El lease/fencing lo aplica el repositorio.
+ */
+export function createCloudinaryDeleteHandler(
+  db: PrismaClient,
+  provider: ImageProvider,
+): (reference: string) => Promise<void> {
+  return async (reference) => {
+    if (!/^cafeteria\/products\/\d+\/[a-f0-9]{32}$/.test(reference))
+      throw new Error('Invalid asset');
+    if (await db.product.count({ where: { imagePublicId: reference } }))
+      throw new Error('Referenced asset');
+    await provider.destroy(reference);
+  };
+}
+
+export async function cleanupImages(
+  db: PrismaClient,
+  provider: ImageProvider,
+  now: () => Date = () => new Date(),
+) {
+  const stamp = now();
+  await enqueueExpiredImageDeletes(db, stamp);
+  const destroy = createCloudinaryDeleteHandler(db, provider);
   let processed = 0;
   for (let index = 0; index < 20; index++) {
     const job = await db.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
         { id: bigint }[]
-      >`SELECT id FROM jobs WHERE type='CLOUDINARY_DELETE' AND (status='PENDING' OR (status='PROCESSING' AND locked_until<${now()})) AND available_at<=${now()} ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1`;
+      >`SELECT id FROM jobs WHERE type='CLOUDINARY_DELETE' AND (status='PENDING' OR (status='PROCESSING' AND locked_until<${stamp})) AND available_at<=${stamp} ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1`;
       if (!rows[0]) return null;
       return tx.job.update({
         where: { id: rows[0].id },
         data: {
           status: 'PROCESSING',
-          lockedUntil: new Date(now().getTime() + 30000),
+          lockedUntil: new Date(stamp.getTime() + 30000),
           attempts: { increment: 1 },
         },
       });
     });
     if (!job) break;
+    const current = now();
     try {
-      if (!/^cafeteria\/products\/\d+\/[a-f0-9]{32}$/.test(job.reference))
-        throw new Error('Invalid asset');
-      // No permitir que un job elimine una imagen aún referenciada, incluso por un retirado.
-      if (await db.product.count({ where: { imagePublicId: job.reference } }))
-        throw new Error('Referenced asset');
-      await provider.destroy(job.reference);
+      await destroy(job.reference);
       await db.job.updateMany({
         where: { id: job.id, lockedUntil: job.lockedUntil },
         data: { status: 'SUCCEEDED', lockedUntil: null, lastError: null },
@@ -184,7 +208,7 @@ export async function cleanupImages(
           lockedUntil: null,
           lastError: 'IMAGE_CLEANUP_RETRY',
           availableAt: new Date(
-            now().getTime() + Math.min(3600000, 1000 * 2 ** Math.min(job.attempts, 12)),
+            current.getTime() + Math.min(3600000, 1000 * 2 ** Math.min(job.attempts, 12)),
           ),
         },
       });
