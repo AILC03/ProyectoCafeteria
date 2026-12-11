@@ -137,7 +137,7 @@ describe('política GFS R2 7/4/3', () => {
   it('modela objetos reales y converge a 7/1/4/3 tras vencer los locks', () => {
     const policy = parseRetentionPolicy(policyRaw());
     const runs = simulateRuns(
-      new Date('2025-01-01T00:00:00.000Z'),
+      new Date('2026-01-01T00:00:00.000Z'),
       new Date('2026-06-30T12:00:00.000Z'),
     );
     const objects = simulateObjectRetention(runs, new Date('2026-06-30T12:00:00.000Z'), policy);
