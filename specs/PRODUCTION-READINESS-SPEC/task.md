@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T03 completadas; T04–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T03 revisadas; contrato readiness aprobado con ajustes.
+- Estado: **APROBADO CONDICIONADO — T01–T04 completadas; T05–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T04 revisadas; contrato readiness aprobado y análisis RPO/costos listo para decisión de cadencia.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -104,9 +104,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** ampliar contrato implícitamente o revelar estado sensible; no añadir `/ready` por inferencia.
 
 ### T04 — Evaluar GFS, margen RPO y costo de respaldos
-- [ ] T04 completada
+- [x] T04 completada
 - **Tipo:** LOCAL documental/finanzas; no crea bucket.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-10; análisis en [viability-r2.md](viability-r2.md). Cadencia y presupuesto quedan pendientes de decisión humana.
 - **Objetivo:** verificar 7 diarios, 4 semanales y 3 mensuales, y proponer una cadencia con margen operativo frente al RPO máximo de 24 h, incluyendo retrasos, fallos y reintentos.
 - **RF/RNF:** RF22–RF23, RNF05–RNF06; plan §3.5/D13, §6 y §11.
 - **Depende de:** T01.
