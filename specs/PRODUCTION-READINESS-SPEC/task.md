@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T19 completadas; T20–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T19 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T20 completadas; T21–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T20 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T19 están completadas. T20–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T20 están completadas. T21–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -328,9 +328,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** consumidores aparte del client (SSE/administración) usan base absoluta.
 
 ### T20 — Completar el cambio obligatorio de NIP
-- [ ] T20 completada
+- [x] T20 completada
 - **Tipo:** LOCAL frontend/backend, test-first; sin envío ni cambio de credenciales reales.
-- **Estado:** Pendiente.
+- **Estado:** Completada funcionalmente el 2026-12-11; formulario obligatorio sobre `PATCH /auth/pin` existente, validación 4 dígitos/confirmación, CSRF, errores sin filtrar datos, revocación por contrato, foco/aria y retorno al login; 4 pruebas de componente y regresión de rutas en verde. Backend sin cambios. Capturas 1280/768/390 y aceptación visual humana se registran en T30.
 - **Objetivo:** completar la ruta de cambio de NIP obligatorio desde login restringido hasta acceso permitido, respetando la sesión y contrato actuales.
 - **RF/RNF:** RF01, RNF06, RNF10–RNF11; plan AUTH-01.
 - **Depende de:** T01. No depende del contrato readiness T03.

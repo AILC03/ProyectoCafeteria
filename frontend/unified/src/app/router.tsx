@@ -31,8 +31,8 @@ import { KitchenPage } from '../features/terminal/kitchen/KitchenPage';
 import { AvailabilityPage } from '../features/terminal/kitchen/AvailabilityPage';
 import { AdminPage } from '../features/terminal/admin/AdminPage';
 import { ActorAreaLink } from '../shared/auth/ActorAreaLink';
-import { useSession, useSessionManager } from '../shared/auth/SessionProvider';
-import { useState } from 'react';
+import { useSession } from '../shared/auth/SessionProvider';
+import { PinChangeRequiredPage } from '../features/auth/PinChangeRequiredPage';
 
 function LandingPage() {
   const guest = useGuestSession();
@@ -68,25 +68,6 @@ function LandingPage() {
       </section>
     </main>
   );
-}
-
-function PinChangeRequiredPage() {
-  const session = useSession();
-  const manager = useSessionManager();
-  const [error, setError] = useState<string | null>(null);
-  async function logout(): Promise<void> {
-    if (!await manager.logout()) setError('No fue posible cerrar la sesión. Inténtalo de nuevo.');
-  }
-  if (session.status !== 'pin-change-required') return <main id="main-content" tabIndex={-1} className="status-page"><h1>Ruta no disponible</h1></main>;
-  return <main id="main-content" tabIndex={-1} className="status-page">
-    <section className="status-card" aria-labelledby="pin-change-title">
-      <p className="status-eyebrow">Sesión restringida</p>
-      <h1 id="pin-change-title">Cambio de NIP obligatorio</h1>
-      <p role="status">Tu sesión está restringida hasta cambiar el NIP o cerrar sesión.</p>
-      {error !== null && <p role="alert">{error}</p>}
-      <button type="button" className="status-action" onClick={() => { void logout(); }}>Cerrar sesión</button>
-    </section>
-  </main>;
 }
 
 function PinChangeGate() {

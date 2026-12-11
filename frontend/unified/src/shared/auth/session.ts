@@ -100,6 +100,7 @@ export class SessionManager {
   private readonly unsubscribeApiAuth: () => void;
   private readonly unregisterRecovery: () => void;
   private readonly privateStateCleaners = new Set<PrivateStateCleaner>();
+  private pinChangeDestination: ActorDestination = 'client';
 
   constructor(private readonly coordinator = new RefreshCoordinator()) {
     this.unsubscribeRefresh = coordinator.onMessage((type) => this.receiveMessage(type));
@@ -163,6 +164,15 @@ export class SessionManager {
     }
     this.clearSession(this.entryFor(actor), true, options.preserveLocation === true);
     return true;
+  }
+
+  /**
+   * Tras un cambio obligatorio de NIP el servidor ya revocó sesiones y cookies.
+   * No se reutiliza logout(): solo se limpia el estado local y se vuelve al login.
+   */
+  completePinChange(): SessionState {
+    const entry = this.pinChangeDestination === 'terminal' ? '/terminal/acceso' : '/cliente/iniciar-sesion';
+    return this.clearSession(entry, true);
   }
 
   /** Authenticates a customer without allowing an active actor session to be mixed. */
@@ -318,6 +328,10 @@ export class SessionManager {
 
   private restrictToPinChange(broadcast: boolean): SessionState {
     if (this.state.status === 'pin-change-required') return this.state;
+    if (this.state.actor !== null)
+      this.pinChangeDestination = this.state.actor.accountType === 'STAFF' ? 'terminal' : 'client';
+    else if (typeof window !== 'undefined' && window.location.pathname.startsWith('/terminal'))
+      this.pinChangeDestination = 'terminal';
     this.clearPrivateState();
     invalidateCsrfToken();
     const next = this.set({ status: 'pin-change-required', actor: null });

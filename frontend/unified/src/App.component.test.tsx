@@ -75,13 +75,15 @@ describe('application routes', () => {
     expect(nav.querySelector('a[href^="/terminal"]')).toBeNull();
   });
 
-  test('renders the restricted PIN route with a visible logout action and no NIP form', async () => {
+  test('renders the restricted PIN route with the mandatory NIP form and logout action', async () => {
     const pinActor = { id: 'customer-1', name: 'Cliente', role: 'CLIENTE', accountType: 'CUSTOMER', mustChangePin: true };
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json({ data: pinActor })));
     render(<SessionProvider><RouterProvider router={createTestRouter(['/cambiar-nip'])} /></SessionProvider>);
     expect(await screen.findByRole('heading', { name: 'Cambio de NIP obligatorio' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('NIP actual')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Nuevo NIP')).toHaveAttribute('maxlength', '4');
+    expect(screen.getByRole('button', { name: 'Cambiar NIP' })).toBeInTheDocument();
   });
 
   test('globally redirects PIN-change-required sessions away from all other routes', async () => {
