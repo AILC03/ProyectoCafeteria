@@ -42,6 +42,30 @@ export class WorkerRepository {
       ${outbox ? (final ? Prisma.sql`,encrypted_payload=NULL,key_version=NULL` : Prisma.empty) : Prisma.sql`,last_error=${ok ? null : 'HANDLER_FAILED'}`}
       WHERE id=${work.id} AND lease_token=${work.leaseToken}::uuid AND status='PROCESSING'`);
   }
+  async backlog(): Promise<{
+    pending: number;
+    failed: number;
+    oldestDue: string | null;
+  }> {
+    const rows = await this.db.$queryRaw<
+      { pending: bigint; failed: bigint; oldestDue: Date | null }[]
+    >`SELECT
+      (SELECT COUNT(*) FROM jobs WHERE status='PENDING')
+        + (SELECT COUNT(*) FROM outbox_messages WHERE status='PENDING') AS pending,
+      (SELECT COUNT(*) FROM jobs WHERE status='FAILED')
+        + (SELECT COUNT(*) FROM outbox_messages WHERE status='FAILED') AS failed,
+      LEAST(
+        (SELECT MIN(available_at) FROM jobs WHERE status='PENDING'),
+        (SELECT MIN(available_at) FROM outbox_messages WHERE status='PENDING')
+      ) AS "oldestDue"`;
+    const row = rows[0];
+    return {
+      pending: Number(row?.pending ?? 0),
+      failed: Number(row?.failed ?? 0),
+      oldestDue: row?.oldestDue ? new Date(row.oldestDue).toISOString() : null,
+    };
+  }
+
   async maintenance(now: Date) {
     await withTransaction(this.db, async (tx) => {
       // Un proceso caído en el último intento se vuelve visible para revisión.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PayloadCipher } from './payload-cipher.js';
+import type { WorkerTelemetry } from './telemetry.js';
 import { WorkerRepository } from './worker.repository.js';
 
 export interface MailTransport {
@@ -16,6 +17,7 @@ export class WorkerService {
     readonly mail?: { cipher: PayloadCipher; transport: MailTransport },
     readonly now: () => Date = () => new Date(),
     readonly imageCleanup?: ImageCleanupScanner,
+    readonly telemetry?: WorkerTelemetry,
   ) {}
   async tick(): Promise<boolean> {
     let didWork = false;
@@ -67,6 +69,7 @@ export class WorkerService {
         await this.repository.finish(work, outbox, false, this.now());
       }
     }
+    await this.telemetry?.heartbeat(this.now(), () => this.repository.backlog());
     return didWork;
   }
 }

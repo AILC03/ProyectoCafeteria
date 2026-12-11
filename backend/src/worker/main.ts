@@ -4,6 +4,7 @@ import { workerPolling } from './backoff.js';
 import { WorkerRepository } from './worker.repository.js';
 import { WorkerService, type JobHandler } from './worker.service.js';
 import { WorkerRuntime, workerMail } from './runtime.js';
+import { WorkerTelemetry } from './telemetry.js';
 import { StripeRepository } from '../modules/payments/stripe.repository.js';
 import { StripeService } from '../modules/payments/stripe.service.js';
 import { ticketCipherConfiguration } from '../modules/tickets/tickets.cipher.js';
@@ -29,12 +30,14 @@ async function main() {
   const imageProvider = cloudinary ? new CloudinaryProvider(cloudinary) : undefined;
   const handlers: Record<string, JobHandler> = stripe.provider ? stripe.handlers() : {};
   if (imageProvider) handlers.CLOUDINARY_DELETE = createCloudinaryDeleteHandler(db, imageProvider);
+  const telemetry = new WorkerTelemetry((line) => process.stdout.write(`${line}\n`));
   const worker = new WorkerService(
     new WorkerRepository(db),
     handlers,
     mail,
     undefined,
     imageProvider ? { enqueue: (now) => enqueueExpiredImageDeletes(db, now) } : undefined,
+    telemetry,
   );
   const runtime = new WorkerRuntime({
     polling: workerPolling(env),
@@ -43,12 +46,20 @@ async function main() {
     disconnect: () => db.$disconnect(),
     onError: () => {
       // Evento saneado: nunca incluir error, query, payload ni credenciales.
-      process.stderr.write('worker_tick_error\n');
+      telemetry.error(new Date());
     },
   });
   process.once('SIGINT', () => runtime.stop());
   process.once('SIGTERM', () => runtime.stop());
-  await runtime.start();
+  telemetry.started(new Date());
+  try {
+    await runtime.start();
+  } catch (error) {
+    telemetry.error(new Date());
+    throw error;
+  } finally {
+    telemetry.stopped(new Date());
+  }
 }
 
 main().catch(() => {

@@ -112,4 +112,42 @@ describe.skipIf(!target)('leases y recuperación del worker con PostgreSQL real'
     expect(failed.lastError).toBe('HANDLER_FAILED');
     expect(failed.leaseToken).toBeNull();
   });
+
+  it('el backlog agrega jobs y outbox sin datos sensibles', async () => {
+    const before = await repository.backlog();
+    await db.job.create({
+      data: {
+        type: 'FIXTURE',
+        reference: 'pending-old',
+        availableAt: new Date(base.getTime() - 300000),
+      },
+    });
+    await db.job.create({
+      data: {
+        type: 'FIXTURE',
+        reference: 'failed',
+        status: 'FAILED',
+        availableAt: base,
+      },
+    });
+    await db.outboxMessage.create({
+      data: {
+        type: 'EMAIL',
+        reference: 'customer:secret-reference',
+        encryptedPayload: 'encrypted-fixture',
+        keyVersion: 'v1',
+        availableAt: base,
+      },
+    });
+
+    const after = await repository.backlog();
+
+    expect(after.pending).toBe(before.pending + 2);
+    expect(after.failed).toBe(before.failed + 1);
+    const expectedOldest = [before.oldestDue, new Date(base.getTime() - 300000).toISOString()]
+      .filter((value): value is string => value !== null)
+      .sort()[0];
+    expect(after.oldestDue).toBe(expectedOldest);
+    expect(JSON.stringify(after)).not.toContain('secret-reference');
+  });
 });
