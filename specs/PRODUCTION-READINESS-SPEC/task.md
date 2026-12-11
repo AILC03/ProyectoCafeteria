@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T20 completadas; T21–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T20 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T21 completadas; T22–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T21 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T20 están completadas. T21–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T21 están completadas. T22–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -342,9 +342,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** ampliar semántica de autenticación o debilitar revocación/controles para completar el formulario.
 
 ### T21 — Completar UI de verificación y recuperación de correo
-- [ ] T21 completada
+- [x] T21 completada
 - **Tipo:** LOCAL frontend, test-first; sin Brevo real.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; alta opcional de correo, verificación y recuperación con token de un solo uso, expirado/reutilizado, validación, antienumeración existente y limpieza de URL verificados en 7 pruebas de componente; sin envío real. Backend sin cambios.
 - **Objetivo:** completar alta/cambio de correo verificado y recuperación de NIP desde la UI, conservando tokens, expiración y antienumeración del contrato actual.
 - **RF/RNF:** RF02, RNF06, RNF10–RNF11; plan AUTH-01/WORK-03.
 - **Depende de:** T01, T20.
