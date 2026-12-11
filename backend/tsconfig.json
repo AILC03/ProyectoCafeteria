@@ -12,6 +12,7 @@
     "src/**/*.ts",
     "tests/**/*.ts",
     "scripts/**/*.ts",
+    ".railway/**/*.ts",
     "prisma.config.ts",
     "vitest.config.ts"
   ]

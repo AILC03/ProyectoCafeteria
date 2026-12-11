@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T22 completadas; T23–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T22 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T23 completadas; T24–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T23 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T22 están completadas. T23–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T23 están completadas. T24–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -370,9 +370,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** duplicados externos, pérdida de outbox o filtración de contenido/destinatario.
 
 ### T23 — Validar IaC Railway y comandos de build/start/migration
-- [ ] T23 completada
+- [x] T23 completada
 - **Tipo:** LOCAL backend/config; `plan` remoto solo tras autorización de lectura.
-- **Estado:** Pendiente.
+- **Estado:** Completada localmente el 2026-12-11; SDK `railway` 3.21.0, API/worker/PostgreSQL privado, Node 22.24, health `/api/v1/ready`, secrets `preserve()` por servicio, build con devDependencies y migración solo en predeploy API; import/typecheck en verde. `railway config plan` remoto no se ejecutó por requerir proyecto/autorización de lectura y queda como gate de T31/T32 (sin deletes verificados aún).
 - **Objetivo:** declarar API/worker/PostgreSQL en IaC TypeScript monorepo y definir comandos reproducibles por servicio.
 - **RF/RNF:** RF20/RF25, RNF01/RNF06/RNF08.
 - **Depende de:** T01, T08–T09, T11, T13.
