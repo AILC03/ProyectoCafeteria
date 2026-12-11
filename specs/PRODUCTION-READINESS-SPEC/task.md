@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T21 completadas; T22–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T21 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T22 completadas; T23–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T22 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T21 están completadas. T22–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T22 están completadas. T23–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -356,9 +356,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** introducir enumeración, tokens en URL/historial o estilos nuevos no aceptados.
 
 ### T22 — Asegurar transporte durable de correo y outbox
-- [ ] T22 completada
+- [x] T22 completada
 - **Tipo:** LOCAL backend/worker, test-first; proveedor simulado.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; éxito, timeout, 429, error de proveedor, payload vencido/corrupto, reintento y outbox sin transporte verificados en pruebas unitarias e integración PostgreSQL aislada; sin Brevo real ni log de destinatario/token.
 - **Objetivo:** conservar outbox, cifrado, leases, reintentos y fallo cerrado del transporte de correo sin enviar mensajes reales.
 - **RF/RNF:** RF02/RF18, RNF06/RNF09; plan WORK-03.
 - **Depende de:** T02, T13.

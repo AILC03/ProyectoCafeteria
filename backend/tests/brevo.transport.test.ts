@@ -51,6 +51,36 @@ describe('BrevoTransport', () => {
     await expect(transport.send(message)).rejects.toThrow('BREVO_SEND_FAILED_400');
   });
 
+  it('expone solo el código en 429 y mantiene la idempotencia para reintento', async () => {
+    const fetcher = vi.fn(
+      async () => new Response('{"message":"rate limit detalle"}', { status: 429 }),
+    );
+    const transport = new BrevoTransport(
+      'xkeysib-test-key-123',
+      'sender@example.com',
+      "Coffee's POS",
+      fetcher,
+    );
+
+    await expect(transport.send(message)).rejects.toThrow('BREVO_SEND_FAILED_429');
+    await expect(transport.send(message)).rejects.not.toThrow('rate limit detalle');
+  });
+
+  it('propaga un timeout sin incluir destinatario ni token en el error', async () => {
+    const fetcher = vi.fn(async () => {
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    });
+    const transport = new BrevoTransport(
+      'xkeysib-test-key-123',
+      'sender@example.com',
+      "Coffee's POS",
+      fetcher,
+    );
+
+    await expect(transport.send(message)).rejects.not.toThrow('qa@example.com');
+    await expect(transport.send(message)).rejects.not.toThrow('token=abc');
+  });
+
   it('rejects invalid local configuration', () => {
     expect(() => new BrevoTransport('short', 'sender@example.com')).toThrow('BREVO_API_KEY');
     expect(() => new BrevoTransport('xkeysib-test-key-123', 'not-an-email')).toThrow('MAIL_FROM');
