@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { parseEnvironment } from '../config/env.js';
 import { createDatabase } from '../config/database.js';
 import { mailConfiguration } from '../config/completion.js';
+import { WorkerLoop, workerPolling } from './backoff.js';
 import { WorkerRepository } from './worker.repository.js';
 import { WorkerService, type MailTransport } from './worker.service.js';
 import { LocalSmtpTransport } from './mail.transport.js';
@@ -49,10 +50,19 @@ async function main() {
   );
   try {
     await db.$connect();
-    while (!closing) {
-      await worker.tick();
-      if (!closing) await setTimeout(1000);
-    }
+    const loop = new WorkerLoop(
+      () => worker.tick(),
+      workerPolling(env),
+      async (ms) => {
+        await setTimeout(ms);
+      },
+      Math.random,
+      () => {
+        // Evento saneado: nunca incluir error, query, payload ni credenciales.
+        process.stderr.write('worker_tick_error\n');
+      },
+    );
+    await loop.run(() => closing);
   } finally {
     await db.$disconnect();
   }

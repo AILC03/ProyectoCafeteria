@@ -13,7 +13,8 @@ export class WorkerService {
     readonly mail?: { cipher: PayloadCipher; transport: MailTransport },
     readonly now: () => Date = () => new Date(),
   ) {}
-  async tick() {
+  async tick(): Promise<boolean> {
+    let didWork = false;
     await this.repository.maintenance(this.now());
     for (const outbox of [false, true]) {
       if (outbox && !this.mail) continue;
@@ -24,6 +25,7 @@ export class WorkerService {
         outbox ? ['EMAIL'] : Object.keys(this.handlers),
       );
       if (!work) continue;
+      didWork = true;
       try {
         if (outbox) {
           if (work.expiresAt && work.expiresAt <= this.now()) {
@@ -56,5 +58,6 @@ export class WorkerService {
         await this.repository.finish(work, outbox, false, this.now());
       }
     }
+    return didWork;
   }
 }

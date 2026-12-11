@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T10 completadas; T11–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T10 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T11 completadas; T12–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T11 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -202,9 +202,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** flag remoto reutilizable o túnel apuntando a otra DB; remote execution sigue gate separado.
 
 ### T11 — Implementar backoff del worker 1–15 s con TDD
-- [ ] T11 completada
+- [x] T11 completada
 - **Tipo:** LOCAL backend worker, test-first.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; backoff 1/2/4/8/15 s, reset al encontrar trabajo, backlog sin espera adicional, tolerancia a DB caída y validación 1–15 s verificados en 8 pruebas unitarias.
 - **Objetivo:** implementar espera progresiva configurable 1–15 s, reset al encontrar trabajo y validación de configuración.
 - **RF/RNF:** RF17–RF18, RNF03, CL04.
 - **Depende de:** T01.
