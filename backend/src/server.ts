@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { parseEnvironment } from './config/env.js';
+import { assertProductionEdgeSecret } from './config/edge.js';
 import pino from 'pino';
 import { createDatabase } from './config/database.js';
 import { PrismaCatalogRepository } from './modules/catalog/catalog.repository.js';
@@ -49,6 +50,8 @@ const logger = pino({
     'DATABASE_URL',
     'AUTH_JWT_SECRET',
     'AUTH_CSRF_SECRET',
+    'EDGE_PROXY_SECRET',
+    'x-edge-proxy-secret',
     'CLOUDINARY_API_SECRET',
     'TICKET_ENCRYPTION_KEY',
     'OUTBOX_ENCRYPTION_KEY',
@@ -58,6 +61,7 @@ const logger = pino({
 });
 async function main() {
   const env = parseEnvironment(process.env);
+  assertProductionEdgeSecret(env.NODE_ENV, env.EDGE_PROXY_SECRET);
   const publicFrontendOrigin = env.PUBLIC_FRONTEND_ORIGIN ?? env.FRONTEND_ORIGIN;
   const auth = authConfiguration(process.env, env.FRONTEND_ORIGIN, env.NODE_ENV === 'production');
   if (env.NODE_ENV === 'production' && (!auth || !env.FRONTEND_ORIGIN.startsWith('https://')))
@@ -88,6 +92,7 @@ async function main() {
     catalogRepository: new PrismaCatalogRepository(database),
     logger,
     frontendOrigin: env.FRONTEND_ORIGIN,
+    edgeProxySecret: env.EDGE_PROXY_SECRET,
     catalogRateLimit: env.CATALOG_RATE_LIMIT,
     authService,
     adminService,

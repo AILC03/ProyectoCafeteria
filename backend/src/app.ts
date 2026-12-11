@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import type { Logger } from 'pino';
 import { requestContext } from './middleware/request-context.js';
+import { edgeAuth } from './middleware/edge-auth.js';
 import { HttpProblem, notFound, problemHandler, unavailable } from './shared/http/problem.js';
 import { CatalogService } from './modules/catalog/catalog.service.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
@@ -40,6 +41,7 @@ type AppOptions = {
   catalogRepository?: CatalogRepository;
   logger?: Logger;
   frontendOrigin?: string;
+  edgeProxySecret?: string;
   catalogRateLimit?: number;
   authService?: AuthService;
   adminService?: AdminService;
@@ -64,6 +66,8 @@ export function createApp(options: AppOptions = {}) {
   app.set('query parser', 'simple');
   app.use(requestContext(options.logger));
   app.use(helmet());
+  // El borde autenticado debe preceder a cualquier router funcional.
+  if (options.edgeProxySecret) app.use(edgeAuth(options.edgeProxySecret));
   // Stripe firma bytes exactos: antes de CORS/JSON/limitadores de navegador.
   if (options.stripeService)
     app.post(

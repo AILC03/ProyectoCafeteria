@@ -31,6 +31,13 @@ const schema = z.object({
     originSchema.optional(),
   ),
   CATALOG_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(120),
+  EDGE_PROXY_SECRET: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[a-f0-9]{64}$/i)
+      .optional(),
+  ),
   DATABASE_URL: z
     .string()
     .url()
