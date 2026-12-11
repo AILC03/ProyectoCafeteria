@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-11.
-- Estado: **APROBADO CONDICIONADO — T01–T29 y T30-CORR completadas; T30 bloqueada hasta repetir la verificación; T31–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas originales + T30-CORR secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T29 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T30 y T30-CORR completadas; T31–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas originales + T30-CORR secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T30 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T29 y T30-CORR están completadas. T30 se repite tras la corrección; T31–T47 siguen **PENDIENTES** de autorización.
+- T01–T30 y T30-CORR están completadas. T31–T47 siguen **PENDIENTES** de autorización.
 
 ## 1. Reglas y autorizaciones
 
@@ -330,7 +330,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 ### T20 — Completar el cambio obligatorio de NIP
 - [x] T20 completada
 - **Tipo:** LOCAL frontend/backend, test-first; sin envío ni cambio de credenciales reales.
-- **Estado:** Completada funcionalmente el 2026-12-11; formulario obligatorio sobre `PATCH /auth/pin` existente, validación 4 dígitos/confirmación, CSRF, errores sin filtrar datos, revocación por contrato, foco/aria y retorno al login; 4 pruebas de componente y regresión de rutas en verde. Backend sin cambios. Capturas 1280/768/390 y aceptación visual humana se registran en T30.
+- **Estado:** Completada funcionalmente el 2026-12-11; formulario obligatorio sobre `PATCH /auth/pin` existente, validación 4 dígitos/confirmación, CSRF, errores sin filtrar datos, revocación por contrato, foco/aria y retorno al login; 4 pruebas de componente y regresión de rutas en verde. Backend sin cambios. Capturas 1280/768/390 en `evidence/t30/`; aceptación visual humana final en T47.
 - **Objetivo:** completar la ruta de cambio de NIP obligatorio desde login restringido hasta acceso permitido, respetando la sesión y contrato actuales.
 - **RF/RNF:** RF01, RNF06, RNF10–RNF11; plan AUTH-01.
 - **Depende de:** T01. No depende del contrato readiness T03.
@@ -468,9 +468,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** guía puede contener comandos destructivos; marcar explícitamente sólo QA/backup targets.
 
 ### T30 — Ejecutar verificación local completa
-- [ ] T30 completada
+- [x] T30 completada
 - **Tipo:** LOCAL con datos sintéticos.
-- **Estado:** BLOQUEADA el 2026-12-11 por deriva schema/migraciones detectada en `db:verify`; corregida por T30-CORR. Se repite la verificación completa tras el commit correctivo.
+- **Estado:** Completada el 2026-12-11 tras T30-CORR; BE/FE/Wrangler, integración, build, restore sintético y VIS 1024/1280/390 verdes. E2E completo conserva 84 fallos preexistentes documentados; aceptación humana final en T44/T47.
 - **Objetivo:** ejecutar matrices de backend, frontend, Wrangler, tests proxy/worker y restore local.
 - **RF/RNF:** Todos aplicables localmente; RNF01, RNF03, RNF10–RNF11.
 - **Depende de:** T06–T29.
@@ -790,5 +790,5 @@ Estimación orientativa: T01–T30 ≈15–19 h locales; T31–T46 ≈9–13 h e
 - [ ] Cobertura completa RF01–RF25 / RNF01–RNF11.
 - [ ] Tareas locales separadas de recursos/cuentas/credenciales/gastos/deploy.
 - [ ] Cada tarea tiene un criterio de cierre con un único commit local atómico, Conventional Commit en inglés y hash reportado después del commit.
-- [ ] T01–T29 completadas y T30–T47 pendientes; ninguna tarea pendiente se marca completada sin evidencia.
+- [ ] T01–T30 y T30-CORR completadas y T31–T47 pendientes; ninguna tarea pendiente se marca completada sin evidencia.
 - [ ] Aprobación explícita del usuario antes de comenzar a modificar código.

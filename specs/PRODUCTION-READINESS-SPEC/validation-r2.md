@@ -1,7 +1,7 @@
 # Validación R2 — evidencia local y gates remotos
 
 - Fecha: 2026-12-11.
-- Alcance: consolidado de evidencia local T01–T29 y T30-CORR. No abre producción ni sustituye T36/T37/T41–T46.
+- Alcance: consolidado de evidencia local T01–T30 y T30-CORR. No abre producción ni sustituye T36/T37/T41–T46.
 - Runbook: [runbook-r2.md](runbook-r2.md). Deuda E2E: [e2e-known-failures.md](e2e-known-failures.md).
 
 ## 1. Matriz de tareas locales
@@ -32,15 +32,19 @@
 | T28 | `operations-check.test.ts` | 6 verdes; gate off |
 | T29 | `runbook-r2.md`, `validation-r2.md` | Documentado |
 | T30-CORR | `prisma/schema.prisma`, migración `20261211_align_updated_at_defaults` | `db:verify` 22 OK; upgrade sintético |
-| T30 | Repetición completa pendiente tras corrección | Bloqueada hasta repetir |
+| T30 | Matriz BE/FE/Wrangler/restore/VIS | Completada con deuda E2E preexistente |
 
-## 2. Evidencia de ejecución local
+## 2. Evidencia de ejecución local (T30, ejecución `local-2026-12-11T23:07Z`)
 
-- Backend `npm test`: 333+ pruebas unitarias; integraciones PostgreSQL 17 con runner aislado.
-- Frontend `npm test`: ~990 pruebas; typecheck/build OK. Smoke E2E 9/9.
-- `npm run api:validate`, `db:validate`, lint/typecheck/build OK.
-- `git diff --check` sin errores. `format:check` mantiene un aviso preexistente ajeno en `docs/tasks/STORE-HOURS-01-order-hours.md`.
-- No se usaron secretos reales, R2, Brevo, Cloudinary, Stripe, Railway ni Cloudflare.
+- Backend (`local-2026-12-11T23:07Z`): `db:validate`, `db:verify:docker` (PostgreSQL 17.11, 22 comprobaciones, mutantes C01–C04), `typecheck`, `lint`, `api:validate`, `build` OK. Evidencia: [evidence/t30/corrections-results.json](evidence/t30/corrections-results.json).
+- Backend unitarias: **333 passed / 243 skipped** (misma ejecución).
+- Integración PostgreSQL 17 aislada: **17 archivos, 243 pruebas**, todas verdes (`local-2026-12-11T23:07Z`).
+- Frontend (`local-2026-12-11T23:09Z`): `lint`, `typecheck`, **990 unit/component**, `build`, `worker:types`, `worker:dry-run` OK.
+- E2E Smoke: **9/9** (`local-2026-12-11T23:09Z`). E2E completo: **40 passed / 84 failed** (`local-2026-12-11T23:20Z`), misma deuda preexistente en [e2e-known-failures.md](e2e-known-failures.md); no se declara verde.
+- Restore local (`local-2026-12-11T23:12Z`): `pg_dump -Fc` + `pg_restore --exit-on-error` sobre PostgreSQL 17 desechable con tabla sintética; restauración completada y consulta ejecutada.
+- VIS (`local-2026-12-11T23:19Z`): capturas del cambio obligatorio de NIP en [1280×800](evidence/t30/pin-change-1280x800.png), [768×1024](evidence/t30/pin-change-768x1024.png) y [390×844](evidence/t30/pin-change-390x844.png), axe sin violaciones. Aceptación visual humana final en T47.
+- `format:check` mantiene un aviso preexistente ajeno en `docs/tasks/STORE-HOURS-01-order-hours.md`.
+- `git diff --check` sin errores. No se usaron secretos reales, R2, Brevo, Cloudinary, Stripe, Railway ni Cloudflare. Ejecución local, sin run ID de GitHub Actions.
 
 ## 3. Deuda y límites
 
@@ -50,7 +54,7 @@
 - **T31–T46:** BLOCKED hasta autorización individual de cuenta, entorno, credenciales, gasto y dataset.
 - **T36:** una restauración puntual no acredita RPO/RTO.
 - **T37:** obligatorio para RPO≤24 h / RTO≤4 h sostenidos; si no se mide, registrar BLOCKED.
-- **VIS:** capturas 1280/768/390 y aceptación humana de T20/T21 quedan para T30/T44.
+- **VIS:** capturas 1280×800, 768×1024 y 390×844 en [evidence/t30/](evidence/t30/), axe sin violaciones; aceptación humana final en T47.
 
 ## 4. Criterio de aceptación
 

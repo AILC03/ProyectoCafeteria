@@ -53,4 +53,4 @@ Total: 84 fallos / 40 aprobadas / 124 ejecutadas.
 - Un fallo nuevo en Smoke o en unit/component/build/Worker bloquea CI y T24.
 - La deuda completa debe corregirse y la suite completa volver a ser bloqueante antes de aceptar el despliegue comercial.
 - No se corrigen funcionalidades ajenas en T24; el trabajo se vincula a T30 (verificación local completa) y T47 (revisión final).
-- Las capturas/aceptación visual humana de los cambios de T20/T21 siguen pendientes en T30.
+- Las capturas/aceptación visual humana de los cambios de T20/T21 tienen capturas en `evidence/t30/`; la aceptación humana final queda en T47.
