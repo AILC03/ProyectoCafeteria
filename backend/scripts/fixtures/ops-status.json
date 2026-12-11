@@ -1,0 +1,14 @@
+{
+  "apiReadyFailures": 0,
+  "workerHeartbeatAgeMinutes": 3,
+  "backlogOldestDueSeconds": 12,
+  "failedJobs": 0,
+  "backupLastSuccessAgeHours": 6,
+  "backupLastRunFailed": false,
+  "dbStoragePct": 40,
+  "dbConnectionsPct": 30,
+  "r2StoragePct": 20,
+  "workerRequestsPct": 15,
+  "actionsCreditPct": 25,
+  "railwayCreditPct": 20
+}

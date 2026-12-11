@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T27 completadas; T28–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T27 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T28 completadas; T29–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T28 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T27 están completadas. T28–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T28 están completadas. T29–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -440,9 +440,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** GitHub schedule se demora o falla, retries insuficientes, coste GHA compartido.
 
 ### T28 — Preparar operations-check con frescura RPO y alertas
-- [ ] T28 completada
+- [x] T28 completada
 - **Tipo:** LOCAL GitHub/observability config.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; evaluador saneado de readiness, worker, backlog, FAILED, frescura 20/24 h, último backup, PostgreSQL, R2, Worker y créditos; workflow horario con gate `OPS_MONITORING_ENABLED`, sin secretos ni red con gate off, verificado en 6 pruebas.
 - **Objetivo:** comprobar en fixtures worker/backlog, frescura 20/24 h, Railway/volumen y cuota Worker, con alertas de ejecuciones perdidas o fallidas según [monitoring-alerts.md](monitoring-alerts.md).
 - **RF/RNF:** RF18, RF22–RF25, RNF04–RNF06.
 - **Depende de:** T05, T15, T27.

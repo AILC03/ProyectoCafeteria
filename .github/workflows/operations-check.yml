@@ -1,0 +1,38 @@
+name: Operations check
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: operations-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Sanitized operations signals
+    if: vars.OPS_MONITORING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Evaluate fixtures/alerts without exposing PII
+        env:
+          OPS_FIXTURE_PATH: ${{ vars.OPS_FIXTURE_PATH || 'scripts/fixtures/ops-status.json' }}
+        run: npm run ops:check
+      - name: Alert on failure
+        if: failure()
+        run: echo "::error::Operations check falló o encontró un estado crítico; revisar runbook y señal saneada."

@@ -30,6 +30,7 @@
     "dev:docker": "node --env-file=.env.docker --import tsx --watch src/server.ts",
     "db:migrate": "prisma migrate dev",
     "db:verify": "node scripts/verify-database.mjs",
+    "ops:check": "tsx scripts/operations-check.ts",
     "db:diagram": "node scripts/generate-er.mjs",
     "api:validate": "node scripts/verify-contract.mjs",
     "db:prepare": "node scripts/prepare-development.mjs",
