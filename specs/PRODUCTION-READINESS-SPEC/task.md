@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T26 completadas; T27–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T26 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T27 completadas; T28–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T27 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T26 están completadas. T27–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T27 están completadas. T28–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -426,9 +426,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** lock incorrecto, lifecycle demorado o pérdida de slots mensuales por límites de calendario; no aplicar como parte de CI normal.
 
 ### T27 — Preparar workflow de backup con cadencia, retries y frescura
-- [ ] T27 completada
+- [x] T27 completada
 - **Tipo:** LOCAL GitHub Actions config; no secrets/trigger externo.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; workflow UTC 00/12 con gate `BACKUP_ENABLED`, credenciales R2 mapeadas a AWS CLI, `railway link`/SSH key para túnel capturado sin imprimir URL, dump/age, verificación `head-object` antes de `last-success`, retry 3×300 s incluyendo upload, rotación 7/4/3/1 y alerta de fallo; 5 pruebas estáticas. Sin ejecutar secrets, R2 ni schedule real; túnel real se valida en T35.
 - **Objetivo:** orquestar la cadencia B aprobada (12 h), retry ≤30 min, rotación GFS 15 objetos, alertas 20/24 h y marca de frescura sin activar recursos todavía.
 - **RF/RNF:** RF22–RF24, RNF05/RNF06/RNF10.
 - **Depende de:** T25–T26.

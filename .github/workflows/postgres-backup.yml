@@ -1,0 +1,204 @@
+name: PostgreSQL backup
+
+on:
+  schedule:
+    # Cadencia B aprobada: 00:00 y 12:00 UTC. Cambiar solo con nueva aprobación.
+    - cron: '0 0,12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postgres-backup
+  cancel-in-progress: false
+
+env:
+  BACKUP_CADENCE_HOURS: ${{ vars.BACKUP_CADENCE_HOURS || '12' }}
+
+jobs:
+  backup:
+    name: Encrypted PostgreSQL backup
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install backup tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age postgresql-client
+          npm install --global @railway/cli@5.80.3
+          aws --version
+
+      - name: Verify required settings without printing values
+        env:
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          AGE_PUBLIC_RECIPIENT: ${{ vars.AGE_PUBLIC_RECIPIENT }}
+          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+          RAILWAY_ENVIRONMENT: ${{ vars.RAILWAY_ENVIRONMENT }}
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          RAILWAY_SSH_PRIVATE_KEY: ${{ secrets.RAILWAY_SSH_PRIVATE_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          for name in R2_BUCKET R2_ENDPOINT AGE_PUBLIC_RECIPIENT RAILWAY_PROJECT_ID RAILWAY_ENVIRONMENT RAILWAY_API_TOKEN RAILWAY_SSH_PRIVATE_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Falta $name; backup no se ejecutó."
+              exit 1
+            fi
+          done
+
+      - name: Dump, encrypt, upload and verify
+        env:
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          AGE_PUBLIC_RECIPIENT: ${{ vars.AGE_PUBLIC_RECIPIENT }}
+          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+          RAILWAY_ENVIRONMENT: ${{ vars.RAILWAY_ENVIRONMENT }}
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          RAILWAY_SSH_PRIVATE_KEY: ${{ secrets.RAILWAY_SSH_PRIVATE_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          RUN_ID: ${{ github.run_id }}
+          BACKUP_CADENCE_HOURS: ${{ env.BACKUP_CADENCE_HOURS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$RAILWAY_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          ssh-keyscan -H ssh.railway.app >> "$HOME/.ssh/known_hosts" 2>/dev/null || true
+          railway link --project "$RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT"
+          TMP_DIR="$(mktemp -d)"
+          TUNNEL_LOG="$TMP_DIR/tunnel.log"
+          TUNNEL_PID=""
+          cleanup() {
+            if [ -n "$TUNNEL_PID" ]; then kill "$TUNNEL_PID" 2>/dev/null || true; fi
+            rm -rf "$TMP_DIR"
+          }
+          trap cleanup EXIT
+
+          upload_and_verify() {
+            local category="$1"
+            local key="postgres/${category}/$(date -u +%Y-%m-%dT%H-%M-%SZ)-${RUN_ID}.dump.age"
+            aws s3 cp "$TMP_DIR/backup.dump.age" "s3://${R2_BUCKET}/${key}" \
+              --endpoint-url "$R2_ENDPOINT" --only-show-errors \
+              --metadata "sha256=${SHA256},size=${SIZE},cadence=${BACKUP_CADENCE_HOURS}"
+            local remote_size remote_sha
+            remote_size="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" \
+              --endpoint-url "$R2_ENDPOINT" --query 'ContentLength' --output text)"
+            remote_sha="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" \
+              --endpoint-url "$R2_ENDPOINT" --query 'Metadata.sha256' --output text)"
+            if [ "$remote_size" != "$SIZE" ] || [ "$remote_sha" != "$SHA256" ]; then
+              echo "::error::El objeto ${category} no se verificó; no se actualiza last-success."
+              return 1
+            fi
+            echo "$key"
+          }
+
+          rotate_prefix() {
+            local category="$1"
+            local keep="$2"
+            local keys count key
+            keys="$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" \
+              --prefix "postgres/${category}/" --endpoint-url "$R2_ENDPOINT" \
+              --query 'Contents[].Key' --output text 2>/dev/null | tr '\t' '\n' | sort -r)"
+            count=0
+            for key in $keys; do
+              count=$((count + 1))
+              if [ "$count" -gt "$keep" ]; then
+                aws s3 rm "s3://${R2_BUCKET}/${key}" --endpoint-url "$R2_ENDPOINT" \
+                  --only-show-errors 2>/dev/null || \
+                  echo "::warning::No se pudo rotar ${key}; lock/lifecycle lo reintentará."
+              fi
+            done
+          }
+
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            echo "::group::Intento de backup ${attempt}/3"
+            rm -f "$TMP_DIR/backup.dump" "$TMP_DIR/backup.dump.age" "$TUNNEL_LOG"
+            railway connect postgres --tunnel-only >"$TUNNEL_LOG" 2>&1 &
+            TUNNEL_PID=$!
+            DATABASE_TUNNEL=""
+            for _ in $(seq 1 30); do
+              DATABASE_TUNNEL="$(grep -oE 'postgresql://[^[:space:]]+' "$TUNNEL_LOG" | head -n1 || true)"
+              [ -n "$DATABASE_TUNNEL" ] && break
+              sleep 2
+            done
+            if [ -z "$DATABASE_TUNNEL" ]; then
+              echo "::warning::Túnel no disponible en el intento ${attempt}."
+            else
+              if PGDATABASE="$DATABASE_TUNNEL" pg_dump --format=custom --no-owner --no-privileges \
+                --file "$TMP_DIR/backup.dump" >/dev/null 2>"$TMP_DIR/pg_dump.err" \
+                && [ "$(head -c 5 "$TMP_DIR/backup.dump" 2>/dev/null || true)" = "PGDMP" ]; then
+                age --encrypt --recipient "$AGE_PUBLIC_RECIPIENT" \
+                  --output "$TMP_DIR/backup.dump.age" "$TMP_DIR/backup.dump"
+                rm -f "$TMP_DIR/backup.dump"
+                SIZE="$(wc -c < "$TMP_DIR/backup.dump.age" | tr -d ' ')"
+                SHA256="$(sha256sum "$TMP_DIR/backup.dump.age" | awk '{print $1}')"
+                UPLOADED=""
+                UPLOAD_FAILED=0
+                HOUR="$(date -u +%H)"
+                HOUR_NUM=$((10#$HOUR))
+                DOW="$(date -u +%u)"
+                TOMORROW_DOM="$(date -u -d tomorrow +%d)"
+                try_upload() {
+                  local category="$1" key
+                  if key="$(upload_and_verify "$category")"; then
+                    UPLOADED="${UPLOADED} ${key}"
+                  else
+                    UPLOAD_FAILED=1
+                  fi
+                }
+                if [ "$HOUR_NUM" -lt 6 ]; then
+                  try_upload intraday
+                else
+                  try_upload daily
+                  if [ "$DOW" = "7" ]; then try_upload weekly; fi
+                  if [ "$TOMORROW_DOM" = "01" ]; then try_upload monthly; fi
+                fi
+                if [ "$UPLOAD_FAILED" -ne 0 ]; then
+                  echo "::warning::Upload/verificación falló; se reintentará sin avanzar last-success."
+                elif [ -z "$(echo "$UPLOADED" | tr -d ' ')" ]; then
+                  echo "::error::No hubo slot para esta ejecución."
+                  UPLOAD_FAILED=1
+                else
+                  rotate_prefix intraday 1 || true
+                  rotate_prefix daily 7 || true
+                  rotate_prefix weekly 4 || true
+                  rotate_prefix monthly 3 || true
+                  printf '{"updatedAt":"%s","cadenceHours":%s,"objects":"%s"}\n' \
+                    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$BACKUP_CADENCE_HOURS" "$(echo "$UPLOADED" | xargs)" \
+                    > "$TMP_DIR/last-success.json"
+                  aws s3 cp "$TMP_DIR/last-success.json" "s3://${R2_BUCKET}/state/last-success.json" \
+                    --endpoint-url "$R2_ENDPOINT" --only-show-errors
+                  echo "::endgroup::"
+                  exit 0
+                fi
+              fi
+            fi
+            echo "::endgroup::"
+            if [ -n "$TUNNEL_PID" ]; then
+              kill "$TUNNEL_PID" 2>/dev/null || true
+              wait "$TUNNEL_PID" 2>/dev/null || true
+              TUNNEL_PID=""
+            fi
+            attempt=$((attempt + 1))
+            if [ "$attempt" -le 3 ]; then sleep 300; fi
+          done
+          echo "::error::Backup falló tras 3 intentos; last-success no se actualizó."
+          exit 1
+
+      - name: Alert on failure
+        if: failure()
+        run: echo "::error::El respaldo falló o no se verificó. Revisar logs saneados y R2 QA."
