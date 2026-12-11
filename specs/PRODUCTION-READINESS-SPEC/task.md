@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T17 completadas; T18–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T17 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T18 completadas; T19–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T18 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T17 están completadas. T18–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T18 están completadas. T19–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -300,9 +300,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** alterar un 3xx legítimo o revelar el host upstream.
 
 ### T18 — Configurar Wrangler SPA/static assets y rutas profundas
-- [ ] T18 completada
+- [x] T18 completada
 - **Tipo:** LOCAL frontend config.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; Wrangler 4.150.0 (compatible con Node local 22.14), assets `dist`, SPA fallback, Worker solo en `/api/v1`, `worker:types` y dry-run sin deploy verificados; `wrangler dev` sirvió `/cliente`, `/terminal` y `/admin` como HTML y `/api/v1/health` por el Worker (502 esperado con API_ORIGIN placeholder).
 - **Objetivo:** servir `dist` con fallback SPA y ejecutar Worker solo en API.
 - **RF/RNF:** RF10–RF14, RNF07/RNF11.
 - **Depende de:** T16–T17.
