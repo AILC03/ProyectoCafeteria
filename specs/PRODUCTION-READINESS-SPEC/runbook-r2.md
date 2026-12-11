@@ -44,7 +44,7 @@ PostgreSQL: volumen máximo 0,5 GB en el plan de referencia; alertar a 70%/85% d
 5. Cloudflare Worker: `npm run build`, `npm run worker:types`, `npm run worker:dry-run`; desplegar solo con autorización T33.
 6. Configurar secretos por canal sealed; ejecutar smoke QA sintético.
 
-**Migraciones:** solo `prisma migrate deploy` desde predeploy API. Prohibidos `migrate reset`, `migrate dev`, `db:prepare` y restore sobre la base real.
+**Migraciones:** solo `prisma migrate deploy` desde predeploy API. Prohibidos `migrate reset`, `migrate dev`, `db:prepare` y restore sobre la base real. La migración correctiva `20261211_align_updated_at_defaults` solo retira defaults de `updated_at`; no altera tipos ni datos y se aplica igual en instalación limpia y upgrade.
 
 ## 4. Administrador inicial
 

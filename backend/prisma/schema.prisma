@@ -151,7 +151,7 @@ model PinRecoveryToken {
 }
 
 model StoreSettings {
-  id                    Int       @id @default(1)
+  id                    Int       @id @default(1) @db.SmallInt
   ordersPaused          Boolean   @default(false) @map("orders_paused")
   ordersPausedAt        DateTime? @map("orders_paused_at") @db.Timestamptz(6)
   clientBrandColor      String    @default("#143D2E") @map("client_brand_color") @db.Char(7)
@@ -164,10 +164,10 @@ model StoreSettings {
 }
 
 model StoreHour {
-  dayOfWeek    Int      @id @map("day_of_week")
+  dayOfWeek    Int      @id @map("day_of_week") @db.SmallInt
   isOpen       Boolean  @default(true) @map("is_open")
-  opensAtMinute Int     @map("opens_at_minute")
-  closesAtMinute Int    @map("closes_at_minute")
+  opensAtMinute Int     @default(0) @map("opens_at_minute") @db.SmallInt
+  closesAtMinute Int    @default(1440) @map("closes_at_minute") @db.SmallInt
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("store_hours")

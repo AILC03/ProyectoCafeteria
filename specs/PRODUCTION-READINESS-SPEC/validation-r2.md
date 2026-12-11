@@ -1,7 +1,7 @@
 # Validación R2 — evidencia local y gates remotos
 
 - Fecha: 2026-12-11.
-- Alcance: consolidado de evidencia local T01–T28. No abre producción ni sustituye T36/T37/T41–T46.
+- Alcance: consolidado de evidencia local T01–T29 y T30-CORR. No abre producción ni sustituye T36/T37/T41–T46.
 - Runbook: [runbook-r2.md](runbook-r2.md). Deuda E2E: [e2e-known-failures.md](e2e-known-failures.md).
 
 ## 1. Matriz de tareas locales
@@ -30,6 +30,9 @@
 | T26 | `retention-policy.test.ts` | 12 verdes |
 | T27 | `backup-workflow.test.ts` | 5 verdes; no ejecutado |
 | T28 | `operations-check.test.ts` | 6 verdes; gate off |
+| T29 | `runbook-r2.md`, `validation-r2.md` | Documentado |
+| T30-CORR | `prisma/schema.prisma`, migración `20261211_align_updated_at_defaults` | `db:verify` 22 OK; upgrade sintético |
+| T30 | Repetición completa pendiente tras corrección | Bloqueada hasta repetir |
 
 ## 2. Evidencia de ejecución local
 

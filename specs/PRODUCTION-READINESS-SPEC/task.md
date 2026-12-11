@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
-- Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T29 completadas; T30–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T29 revisadas; contrato readiness y cadencia B aprobados.
+- Fecha: 2026-12-11.
+- Estado: **APROBADO CONDICIONADO — T01–T29 y T30-CORR completadas; T30 bloqueada hasta repetir la verificación; T31–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas originales + T30-CORR secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T29 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T29 están completadas. T30–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T29 y T30-CORR están completadas. T30 se repite tras la corrección; T31–T47 siguen **PENDIENTES** de autorización.
 
 ## 1. Reglas y autorizaciones
 
@@ -470,7 +470,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 ### T30 — Ejecutar verificación local completa
 - [ ] T30 completada
 - **Tipo:** LOCAL con datos sintéticos.
-- **Estado:** Pendiente.
+- **Estado:** BLOQUEADA el 2026-12-11 por deriva schema/migraciones detectada en `db:verify`; corregida por T30-CORR. Se repite la verificación completa tras el commit correctivo.
 - **Objetivo:** ejecutar matrices de backend, frontend, Wrangler, tests proxy/worker y restore local.
 - **RF/RNF:** Todos aplicables localmente; RNF01, RNF03, RNF10–RNF11.
 - **Depende de:** T06–T29.
@@ -480,6 +480,18 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Pruebas requeridas:** comandos anteriores; no env real/proveedor externo.
 - **Hecho cuando:** evidencia local por RF/RNF aplicables con run IDs y ausencia de cambios en datos reales.
 - **Riesgos:** runner local apuntando a `.env`; confirmar TEST_DATABASE_URL aislada antes.
+
+### T30-CORR — Corregir deriva schema/migraciones detectada por T30
+- [x] T30-CORR completada
+- **Tipo:** LOCAL backend/database, correctiva de T30.
+- **Estado:** Completada el 2026-12-11; defaults `updated_at` alineados con `@updatedAt`, tipos `SMALLINT` y defaults 0/1440 de `store_hours` documentados en schema, migración correctiva no destructiva y verificación limpia + upgrade sintético.
+- **Depende de:** T30 (bloqueo), T29.
+- **Causa raíz:** migraciones `20261209_preparation_areas` y `20261210_store_hours` añadieron `DEFAULT CURRENT_TIMESTAMP` a `updated_at`, que Prisma `@updatedAt` no declara; `store_hours` y `store_settings` se crearon como `SMALLINT` mientras `schema.prisma` usaba `Int`; `store_hours.opens_at_minute`/`closes_at_minute` tenían defaults 0/1440 no reflejados en schema.
+- **Archivos:** `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261211_align_updated_at_defaults/migration.sql`.
+- **Migración:** retira solo los defaults de `updated_at` en `preparation_areas`, `store_hours` y `store_settings`; no altera tipos, filas ni constraints. No se editaron migraciones históricas.
+- **Pruebas:** `db:validate`; `db:verify:docker` (22 comprobaciones, mutantes C01–C04); instalación limpia vía runner; upgrade sintético desde migraciones previas con conteos preservados; unitarias 333; integración PostgreSQL 17; typecheck/build.
+- **Riesgo residual:** defaults de `opens_at_minute`/`closes_at_minute` se conservan intencionalmente para el estado 24/7 inicial; documentados en schema.
+- **Hecho cuando:** `prisma migrate diff` vacío, `db:verify` verde, actualización sin pérdida y commit atómico.
 
 ### T31 — Provisionar Railway QA (EXTERNA: requiere autorización)
 - [ ] T31 completada
@@ -773,7 +785,7 @@ Estimación orientativa: T01–T30 ≈15–19 h locales; T31–T46 ≈9–13 h e
 
 ## 7. Aprobación del backlog
 
-- [ ] Identificadores únicos, 47 tareas secuenciales y dependencias válidas.
+- [ ] Identificadores únicos, 47 tareas originales + T30-CORR y dependencias válidas.
 - [ ] Cada unidad RED/GREEN relacionada está agrupada y su commit deja pruebas obligatorias en verde.
 - [ ] Cobertura completa RF01–RF25 / RNF01–RNF11.
 - [ ] Tareas locales separadas de recursos/cuentas/credenciales/gastos/deploy.
