@@ -42,6 +42,7 @@ type AppOptions = {
   logger?: Logger;
   frontendOrigin?: string;
   edgeProxySecret?: string;
+  allowLocalOrigins?: boolean;
   catalogRateLimit?: number;
   authService?: AuthService;
   adminService?: AdminService;
@@ -97,7 +98,9 @@ export function createApp(options: AppOptions = {}) {
   );
 
   const origin = options.frontendOrigin ?? 'http://localhost:5173';
-  const allowedOrigins = [origin, 'http://localhost:5174'];
+  const localOrigins =
+    options.allowLocalOrigins === false ? [] : ['http://localhost:5173', 'http://localhost:5174'];
+  const allowedOrigins = [...new Set([origin, ...localOrigins])];
   app.use((request, _response, next) => {
     if (request.headers.origin && !allowedOrigins.includes(request.headers.origin))
       return next(new HttpProblem(403, 'ORIGIN_NOT_ALLOWED', 'Origen no permitido'));

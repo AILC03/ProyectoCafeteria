@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T06 completadas; T07–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T06 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T07 completadas; T08–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T07 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -146,9 +146,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** excepción de rutas demasiado amplia o pérdida/filtración del secreto. El webhook directo de Stripe queda detrás del edge gate; Stripe está deshabilitado en el piloto, pero antes de habilitarlo debe enrutarse por el Worker o aprobarse una excepción autenticada explícita.
 
 ### T07 — Limitar CORS/Origin/CSRF por entorno
-- [ ] T07 completada
+- [x] T07 completada
 - **Tipo:** LOCAL backend/security, test-first.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-10; evidencia en `backend/tests/cors-csrf.test.ts`.
 - **Objetivo:** usar origen exacto Cloudflare en prod y conservar localhost solo en dev/test, sin relajar CSRF.
 - **RF/RNF:** RF14–RF16, RN03/RNF06.
 - **Depende de:** T06.

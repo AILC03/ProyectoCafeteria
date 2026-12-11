@@ -93,6 +93,7 @@ async function main() {
     logger,
     frontendOrigin: env.FRONTEND_ORIGIN,
     edgeProxySecret: env.EDGE_PROXY_SECRET,
+    allowLocalOrigins: env.NODE_ENV !== 'production',
     catalogRateLimit: env.CATALOG_RATE_LIMIT,
     authService,
     adminService,
