@@ -1,5 +1,6 @@
 import { useSession } from '../../../shared/auth/SessionProvider';
 import { isDesktopTerminalOnly } from '../../../app/desktop';
+import { apiBaseUrl } from '../../../shared/api/base';
 
 const ROLE_LABELS: Record<string, string> = {
   CAJERO: 'Cajero',
@@ -13,7 +14,7 @@ export function SessionSettings() {
     return <p role="status">La sesión no está disponible.</p>;
   }
   const actor = session.actor;
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+  const apiBase = apiBaseUrl();
 
   return (
     <section aria-labelledby="admin-settings-title" className="admin-settings">

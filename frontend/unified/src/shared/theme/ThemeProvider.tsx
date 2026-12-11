@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '../api/client';
+import { apiBaseUrl } from '../api/base';
 import {
   APPEARANCE_DEFAULTS,
   parseTheme,
@@ -44,8 +45,7 @@ async function fetchTheme(signal?: AbortSignal): Promise<AppearanceTheme> {
 }
 
 function themeEventsUrl(): string {
-  const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
-  return `${base}/theme/events`;
+  return `${apiBaseUrl()}/theme/events`;
 }
 
 /** Aplica el tema global y lo actualiza por SSE, sin recargar ni reiniciar sesión. */

@@ -1,3 +1,5 @@
+import { apiBaseUrl } from './base';
+
 export interface ProblemDetails {
   type?: string;
   title?: string;
@@ -37,7 +39,7 @@ export interface ApiFetchOptions extends Omit<RequestInit, 'body' | 'method'> {
   skipCsrf?: boolean;
 }
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+const apiBase = apiBaseUrl();
 const mutationMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 let csrfToken: string | null = null;
