@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-11.
-- Estado: **APROBADO CONDICIONADO — T01–T30 y T30-CORR completadas; T31–T47 pendientes de autorización.**
+- Estado: **APROBADO CONDICIONADO — T01–T30, T30-CORR y T47 completadas; T31–T46 bloqueadas por autorización externa. Veredicto T47: NO APROBADO PARA PRODUCCIÓN.**
 - Validación estructural: 47 tareas originales + T30-CORR secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T30 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T30 y T30-CORR están completadas. T31–T47 siguen **PENDIENTES** de autorización.
+- T01–T30, T30-CORR y T47 están completadas. T31–T46 permanecen **BLOQUEADAS** por autorización externa y no se marcan exitosas.
 
 ## 1. Reglas y autorizaciones
 
@@ -718,9 +718,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** endpoint check keeps a free Railway service awake or goes to wrong origin; don't create without approval.
 
 ### T47 — Final revisión y reporte de aceptación
-- [ ] T47 completada
+- [x] T47 completada
 - **Tipo:** LOCAL documentation/review after all evidence.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11 con veredicto **NO APROBADO PARA PRODUCCIÓN**; reporte en [final-acceptance-report.md](final-acceptance-report.md). T31–T46 bloqueadas, T37 sin RPO/RTO sostenido y E2E con deuda; no se abre producción.
 - **Objetivo:** consolidate spec/plan traceability, risk, actual costs/evidence, blocked tests and state; no production opening.
 - **RF/RNF:** RF01–RF25, RNF01–RNF11.
 - **Depende de:** all tasks applicable; external tasks may be recorded blocked only with reason, never marked successful.
@@ -790,5 +790,5 @@ Estimación orientativa: T01–T30 ≈15–19 h locales; T31–T46 ≈9–13 h e
 - [ ] Cobertura completa RF01–RF25 / RNF01–RNF11.
 - [ ] Tareas locales separadas de recursos/cuentas/credenciales/gastos/deploy.
 - [ ] Cada tarea tiene un criterio de cierre con un único commit local atómico, Conventional Commit en inglés y hash reportado después del commit.
-- [ ] T01–T30 y T30-CORR completadas y T31–T47 pendientes; ninguna tarea pendiente se marca completada sin evidencia.
+- [ ] T01–T30 y T30-CORR completadas y T31–T46 pendientes/bloqueadas; ninguna tarea pendiente se marca completada sin evidencia.
 - [ ] Aprobación explícita del usuario antes de comenzar a modificar código.
