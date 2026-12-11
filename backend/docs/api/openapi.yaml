@@ -13,22 +13,58 @@ info:
 paths:
   /api/v1/health:
     get:
-      summary: Comprobar disponibilidad HTTP
+      tags:
+        - Health
+      summary: Liveness del proceso HTTP
+      description: No verifica PostgreSQL ni servicios externos.
       operationId: getHealth
+      security: []
       responses:
         '200':
-          description: API disponible; no verifica PostgreSQL.
+          description: Proceso HTTP disponible.
+          headers:
+            Cache-Control:
+              description: Respuesta no almacenable.
+              schema:
+                type: string
+                example: no-store
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - status
-                properties:
-                  status:
-                    type: string
-                    enum:
-                      - ok
+                $ref: '#/components/schemas/HealthStatus'
+  /api/v1/ready:
+    get:
+      tags:
+        - Health
+      summary: Readiness con verificación acotada de PostgreSQL
+      description: Ejecuta SELECT 1 con timeout máximo de 2 s; no revela detalles de la base ni configuración.
+      operationId: getReadiness
+      security: []
+      responses:
+        '200':
+          description: API lista para recibir tráfico.
+          headers:
+            Cache-Control:
+              description: Respuesta no almacenable.
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyStatus'
+        '503':
+          description: PostgreSQL no disponible o timeout; respuesta genérica.
+          headers:
+            Cache-Control:
+              description: Respuesta no almacenable.
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnavailableStatus'
   /api/v1/categories:
     get:
       tags:
@@ -12139,6 +12175,36 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    HealthStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+    ReadyStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+    UnavailableStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - unavailable
     ReportInstant:
       type: string
       format: date-time

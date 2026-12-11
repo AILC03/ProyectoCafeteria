@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { parseEnvironment } from './config/env.js';
 import { assertProductionEdgeSecret } from './config/edge.js';
+import { DatabaseReadinessProbe } from './config/readiness.js';
 import pino from 'pino';
 import { createDatabase } from './config/database.js';
 import { PrismaCatalogRepository } from './modules/catalog/catalog.repository.js';
@@ -88,12 +89,15 @@ async function main() {
   const adminService = new AdminService(new AdminRepository(database));
   const cashRepository = new CashRepository(database);
   const authService = auth ? new AuthService(new AuthRepository(database), auth) : undefined;
+  const readinessProbe = new DatabaseReadinessProbe(env.DATABASE_URL);
+  const readinessCheck = () => readinessProbe.check();
   const app = createApp({
     catalogRepository: new PrismaCatalogRepository(database),
     logger,
     frontendOrigin: env.FRONTEND_ORIGIN,
     edgeProxySecret: env.EDGE_PROXY_SECRET,
     allowLocalOrigins: env.NODE_ENV !== 'production',
+    readinessCheck,
     catalogRateLimit: env.CATALOG_RATE_LIMIT,
     authService,
     adminService,
@@ -143,6 +147,7 @@ async function main() {
       server.closeAllConnections();
     }, 10_000);
     timeout.unref();
+    void readinessProbe.close();
     server.close(() => {
       database
         .$disconnect()

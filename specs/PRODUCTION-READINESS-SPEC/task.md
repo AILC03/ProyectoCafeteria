@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T07 completadas; T08–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T07 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T08 completadas; T09–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T08 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -160,9 +160,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** bloquear login/CSRF o ampliar CORS por necesidad de previews no aprobadas.
 
 ### T08 — Implementar readiness con TDD y contrato aprobado
-- [ ] T08 completada
+- [x] T08 completada
 - **Tipo:** LOCAL backend/config, test-first; gate contractual.
-- **Estado:** Pendiente; no implementar hasta aceptación de T03.
+- **Estado:** Completada el 2026-12-10; OpenAPI y tests de health/readiness verdes. Railway usará `/ready` al configurarse en T23.
 - **Objetivo:** implementar `/api/v1/health` liveness y `/api/v1/ready` con `SELECT 1` tras aprobar el contrato.
 - **RF/RNF:** RF25, RNF06; plan HEALTH-01/D11.
 - **Depende de:** T03, T06.

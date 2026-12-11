@@ -43,6 +43,7 @@ type AppOptions = {
   frontendOrigin?: string;
   edgeProxySecret?: string;
   allowLocalOrigins?: boolean;
+  readinessCheck?: () => Promise<void>;
   catalogRateLimit?: number;
   authService?: AuthService;
   adminService?: AdminService;
@@ -69,6 +70,20 @@ export function createApp(options: AppOptions = {}) {
   app.use(helmet());
   // El borde autenticado debe preceder a cualquier router funcional.
   if (options.edgeProxySecret) app.use(edgeAuth(options.edgeProxySecret));
+  // Salud pública: queda fuera de CORS/Origin, rate limit y cookies por contrato.
+  app.get('/api/v1/health', (_request, response) => {
+    response.set('Cache-Control', 'no-store').json({ status: 'ok' });
+  });
+  app.get('/api/v1/ready', async (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    if (!options.readinessCheck) return response.status(503).json({ status: 'unavailable' });
+    try {
+      await options.readinessCheck();
+      return response.json({ status: 'ready' });
+    } catch {
+      return response.status(503).json({ status: 'unavailable' });
+    }
+  });
   // Stripe firma bytes exactos: antes de CORS/JSON/limitadores de navegador.
   if (options.stripeService)
     app.post(
@@ -121,11 +136,6 @@ export function createApp(options: AppOptions = {}) {
     }),
   );
   app.use(express.json({ limit: '256kb' }));
-
-  // Solo comprueba HTTP, no la conexión a PostgreSQL.
-  app.get('/api/v1/health', (_request, response) => {
-    response.json({ status: 'ok' });
-  });
 
   app.use(
     '/api/v1',

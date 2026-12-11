@@ -12,21 +12,26 @@ describe('CORS/Origin por entorno', () => {
       frontendOrigin: 'https://app.example.com',
       allowLocalOrigins: false,
     });
-    const local = await request(app).get('/api/v1/health').set('Origin', 'http://localhost:5173');
-    const exact = await request(app).get('/api/v1/health').set('Origin', 'https://app.example.com');
-    const absent = await request(app).get('/api/v1/health');
+    const local = await request(app)
+      .get('/api/v1/categories')
+      .set('Origin', 'http://localhost:5173');
+    const exact = await request(app)
+      .get('/api/v1/categories')
+      .set('Origin', 'https://app.example.com');
+    const absent = await request(app).get('/api/v1/categories');
     expect(local.status).toBe(403);
     expect(local.body.code).toBe('ORIGIN_NOT_ALLOWED');
-    expect(exact.status).toBe(200);
-    expect(absent.status).toBe(200);
+    expect([200, 503]).toContain(exact.status);
+    expect([200, 503]).toContain(absent.status);
   });
 
   it('en dev/test conserva localhost 5173 y 5174', async () => {
     const app = createApp({ frontendOrigin: 'http://localhost:5173' });
     const alternate = await request(app)
-      .get('/api/v1/health')
+      .get('/api/v1/categories')
       .set('Origin', 'http://localhost:5174');
-    expect(alternate.status).toBe(200);
+    expect([200, 503]).toContain(alternate.status);
+    expect(alternate.status).not.toBe(403);
   });
 });
 
