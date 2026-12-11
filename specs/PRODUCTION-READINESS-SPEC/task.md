@@ -1,8 +1,8 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T09 completadas; T10–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T09 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T10 completadas; T11–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T10 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
@@ -188,9 +188,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** saturación de pool o conexiones/memoria en DB 0,5 GB; ajustar tras baseline.
 
 ### T10 — Asegurar la herramienta de administrador inicial
-- [ ] T10 completada
+- [x] T10 completada
 - **Tipo:** LOCAL backend/ops tool.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; guardas local/`--remote` loopback, confirmación explícita, TTY, Argon2id y no modificación de usuario existente verificadas en 11 pruebas unitarias.
 - **Objetivo:** permitir una creación única de admin por operator TTY sobre túnel autorizado sin password por argumentos/archivo.
 - **RF/RNF:** RF21, RN03.
 - **Depende de:** T01.
