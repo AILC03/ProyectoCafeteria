@@ -1,12 +1,12 @@
 # TASK-PROD-001 — Backlog de preparación remota, revisión 2
 
 - Fecha: 2026-12-10.
-- Estado: **APROBADO CONDICIONADO — T01–T24 completadas; T25–T47 pendientes de autorización.**
-- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T24 revisadas; contrato readiness y cadencia B aprobados.
+- Estado: **APROBADO CONDICIONADO — T01–T25 completadas; T26–T47 pendientes de autorización.**
+- Validación estructural: 47 tareas secuenciales, sin dependencias inválidas; cobertura RF01–RF25/RNF01–RNF11 y `git diff --check` sin errores. T01–T25 revisadas; contrato readiness y cadencia B aprobados.
 - Spec normativa: [SPEC-PROD-001 revisión 2](spec.md), estado APROBADA, SHA-256 `1F199C106505CBF43FF5DD13C25BA4689CC55053A14B7E1D9642B32A6F7312B0`.
 - Plan normativo: [PLAN-PROD-001 revisión 2](plan.md), estado APROBADO, SHA-256 `34DC971CB4F02E8B4032B50FC986EAE883736E46419126D6F8ABDF185B69BE98`.
 - Backlog anterior: [task-v1-2026-11-28.md](task-v1-2026-11-28.md), archivado sin importar estados a esta revisión.
-- T01–T24 están completadas. T25–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
+- T01–T25 están completadas. T26–T47 comienzan **PENDIENTES**; ejecutor/revisor nominal por designar antes de ejecutar.
 
 ## 1. Reglas y autorizaciones
 
@@ -398,9 +398,9 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 - **Riesgos:** workflows disparados por PR/forks no reciben secrets; no ponerlos como requisito live.
 
 ### T25 — Implementar utilidades de backup/cifrado testeables sin R2
-- [ ] T25 completada
+- [x] T25 completada
 - **Tipo:** LOCAL, workflow helper.
-- **Estado:** Pendiente.
+- **Estado:** Completada el 2026-12-11; dump custom por `PGDATABASE` sin URL en args, validación `PGDMP`, cifrado age con `AGE_PUBLIC_RECIPIENT`, headers age, SHA-256/tamaño, manifest sin secretos, permisos temporales, borrado del plaintext antes del upload y cleanup en éxito/fallo verificados en 10 pruebas; sin túnel ni R2 reales.
 - **Objetivo:** capturar dump desde túnel, cifrar, verificar hash y preparar upload/manifest R2 sin servicios live.
 - **RF/RNF:** RF22–RF24, RNF05/RNF06/RNF10.
 - **Depende de:** T01, T04.
