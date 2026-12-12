@@ -510,7 +510,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 ### T32 — Desplegar API/worker y migrar Railway QA
 - [ ] T32 completada
 - **Tipo:** EXTERNA / deployment QA.
-- **Estado:** Pendiente de autorización separada.
+- **Estado:** BLOQUEADA — preparación local de IaC, secretos por referencia y rama `release/qa` completada el 2026-12-12; pendiente provisión remota de secretos, origen Cloudflare y autorización por fases. Evidencia: [t32-preparation.md](t32-preparation.md).
 - **Objetivo:** validar Node22, build/start, secret edge, DB private pool, una migración y worker production mode en QA.
 - **RF/RNF:** RF15–RF21, RNF01–RNF06.
 - **Depende de:** T03 approval, T23–T31.
