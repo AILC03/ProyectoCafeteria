@@ -67,7 +67,7 @@ export default defineRailway((ctx) => {
     image: 'ghcr.io/railwayapp-templates/postgres-ssl:17',
     output: 'DATABASE_URL',
     defaultMountPath: '/var/lib/postgresql/data',
-    volume: { sizeMB: 512 },
+    volume: { sizeMB: 500 },
   });
 
   // Único ejecutor de migraciones: solo el preDeploy de la API ejecuta
