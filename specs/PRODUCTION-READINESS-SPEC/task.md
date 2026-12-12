@@ -496,7 +496,7 @@ Cada tarea termina con el **cierre obligatorio de §1**: un único commit local 
 ### T31 — Provisionar Railway QA (EXTERNA: requiere autorización)
 - [ ] T31 completada
 - **Tipo:** EXTERNA / recursos y gasto potencial.
-- **Estado:** BLOQUEADA — corrección local de IaC y verificación de cuenta completadas el 2026-12-12; pendiente crear proyecto/entorno, revisar el plan remoto y aprobar la creación de infraestructura. Evidencia: [t31-local-iac-qa.md](t31-local-iac-qa.md).
+- **Estado:** BLOQUEADA — corrección local, verificación de cuenta, proyecto/entorno QA y plan remoto completados el 2026-12-12; servicios API/worker no creados; pendiente T32 y aprobación de su procedimiento. Evidencia: [t31-local-iac-qa.md](t31-local-iac-qa.md).
 - **Objetivo:** crear un ambiente Railway QA sintético con Postgres privado y servicios API/worker dentro de límites aprobados.
 - **RF/RNF:** RF20–RF21, RNF04–RNF06.
 - **Depende de:** T20–T30; permiso que indique proyecto, entorno, budget y destino.

@@ -1,9 +1,9 @@
-# T31 — Corrección local de IaC Railway QA
+# T31 — Corrección local y verificación remota de IaC Railway QA
 
 - Fecha: 2026-12-12.
 - Tarea: T31 de [task.md](task.md).
-- Estado: **BLOQUEADA**. Corrección local y verificación de cuenta completadas; la creación de proyecto/entorno, el plan remoto y la aprobación de `apply` siguen pendientes.
-- Alcance ejecutado hasta este commit: corrección de `backend/.railway/railway.ts`, comprobaciones locales y consultas de solo lectura a la cuenta autenticada. No se ejecutó `railway config plan/apply`, no se creó ningún recurso, no se desplegó, no se migró ninguna base remota y no se realizó `push` ni `merge`.
+- Estado: **BLOQUEADA**. Proyecto, entorno y plan remoto verificados; los servicios API/worker aún no se han creado.
+- Alcance ejecutado: corrección de `backend/.railway/railway.ts`, comprobaciones locales, consultas de solo lectura, creación del proyecto/entorno QA y `railway config plan`. No se ejecutó `apply`, no se crearon servicios, volúmenes ni buckets, no se desplegó, no se migró ninguna base remota y no se realizó `push` ni `merge`.
 
 ## 1. Configuración corregida
 
@@ -12,7 +12,7 @@
 | Proyecto | `coffees-pos-qa` |
 | Entorno declarado | `qa` |
 | Repositorio / rama / raíz | `AILC03/ProyectoCafeteria` / `dev` / `backend` |
-| Servicios | `api`, `worker`, `postgres` |
+| Servicios previstos | `api`, `worker`, `postgres` |
 | PostgreSQL | Imagen `ghcr.io/railwayapp-templates/postgres-ssl:17`, volumen de 500 MB |
 | Exposición PostgreSQL | Sin TCP Proxy ni `DATABASE_PUBLIC_URL` declarados |
 | Migraciones | Solo `npx prisma migrate deploy` en el `preDeploy` de `api`; el worker no migra |
@@ -28,7 +28,7 @@ La configuración anterior declaraba el proyecto `cafeteria-produccion` y usaba 
 
 ## 3. Verificación de cuenta (solo lectura)
 
-| Dato | Valor observado |
+| Dato | Valor observado antes de crear el proyecto |
 |---|---|
 | Plan informado | `HOBBY` |
 | Estado real | Trial activo, sin suscripción pagada (`subscriptions: []`) |
@@ -46,7 +46,40 @@ La configuración anterior declaraba el proyecto `cafeteria-produccion` y usaba 
 
 No hay suscripción de pago ni debe asumirse continuidad Hobby después del trial. Con presupuesto adicional de USD 0, solo sería admisible el plan Free.
 
-## 4. Verificaciones locales ejecutadas
+## 4. Resultados remotos posteriores al commit de corrección
+
+La creación se hizo después del commit `0ccb71ac62b70991487fd4a7fc35cde6992a2400`.
+
+| Elemento | Resultado |
+|---|---|
+| Proyecto | `coffees-pos-qa` |
+| Project ID | `e5e37664-f92a-47b9-9e41-545aed30cfaa` |
+| Entorno | `qa` |
+| Environment ID | `a9f0f908-b955-4945-91c6-0b0da5ae7860` |
+| Otros entornos | Ninguno; no se creó `production` |
+| Servicios | 0 |
+| Volúmenes | 0 |
+| Buckets | 0 |
+| CLI vinculada | Proyecto `coffees-pos-qa`, entorno `qa` |
+| Consumo tras la creación | USD 0.00 |
+| Crédito restante | USD 5.00 |
+
+### Plan remoto
+
+```text
+railway config plan --project coffees-pos-qa --environment qa
+
+Plan: 3 to add, 2 to change, 0 to destroy
+  + Create service api
+  + Create service worker
+  + Create database postgres
+  ~ Set postgres volume
+  ~ Set postgres source during creation
+```
+
+Diagnósticos: ninguno. El grafo deseado confirma PostgreSQL `postgres-ssl:17`, volumen 500 MB, `networking: null` para PostgreSQL y `preDeploy` de migración solo en API. El plan no se aplicó.
+
+## 5. Verificaciones locales ejecutadas
 
 | Comprobación | Comando/método | Resultado |
 |---|---|---|
@@ -63,19 +96,21 @@ No hay suscripción de pago ni debe asumirse continuidad Hobby después del tria
 | Entorno incorrecto | Evaluación con `coffees-pos-qa`/`production` | Rechazado |
 | `apply` sin proyecto | Evaluación con proyecto indefinido | Rechazado |
 | CLI Railway | `railway --version` | `5.81.1`, compatible con el mínimo 5.42.1 del SDK |
-| Diff | `git diff --check` | Sin errores; aviso de normalización LF/CRLF |
 
-## 5. Pendiente antes de apply
+## 6. Criterios de aceptación de T31
 
-1. Crear el proyecto `coffees-pos-qa` y el entorno `qa` con autorización expresa y sin servicios.
-2. Vincular explícitamente la CLI al destino QA.
-3. Ejecutar `railway config plan --project coffees-pos-qa --environment qa` sin aplicar.
-4. Revisar recursos, privacidad, migraciones, límites y consumo estimado del plan.
-5. Obtener aprobación separada para `apply` y para la creación de servicios.
+- [x] Proyecto `coffees-pos-qa` y entorno `qa` existen y están vinculados.
+- [x] Plan de infraestructura generado sin aplicar y sin cambios destructivos.
+- [x] PostgreSQL previsto privado, sin TCP Proxy público.
+- [x] Límites, crédito y consumo documentados.
+- [ ] Servicios API/worker creados y verificados.
+- [ ] Inicialización y migración QA verificadas.
 
-## 6. Límites
+T31 **no se cierra**: la creación de servicios y la inicialización remota pertenecen a T32 y aún no están autorizadas ni ejecutadas.
 
-- No se creó ni modificó ningún recurso remoto hasta este commit.
+## 7. Límites
+
 - No se ejecutaron migraciones, despliegues, `apply`, `push` ni `merge`.
-- T31 permanece **BLOQUEADA** hasta completar el plan remoto y recibir aprobación de creación de infraestructura.
+- No se crearon servicios, volúmenes ni buckets.
+- T31 permanece **BLOQUEADA** hasta completar T32.
 - T32 y T33 requieren autorizaciones independientes.
