@@ -21,6 +21,8 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:check": "tsx scripts/check-database.ts",
+    "monitor:external": "tsx scripts/monitor.ts",
+    "monitor:live": "tsx scripts/monitor-live.ts",
     "db:env": "node scripts/local-database.mjs env",
     "db:up": "node scripts/local-database.mjs up",
     "db:stop": "node scripts/local-database.mjs stop",

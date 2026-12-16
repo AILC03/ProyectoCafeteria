@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "now": "2026-12-15T12:10:00.000Z",
+  "expectBackups": true,
+  "heartbeat": {
+    "body": {
+      "version": 1,
+      "updatedAt": "2026-12-15T12:08:00.000Z",
+      "workerStartedAt": "2026-12-14T00:00:00.000Z",
+      "backlog": {
+        "pending": 0,
+        "failed": 0,
+        "oldestDue": null,
+        "processing": 0,
+        "expiredLeases": 0
+      },
+      "lastBackup": {
+        "event": "backup_succeeded",
+        "backupId": "b0000000-0000-4000-8000-000000000003",
+        "at": "2026-12-15T00:01:00.000Z",
+        "trigger": "scheduled",
+        "code": null,
+        "durationMs": 9000,
+        "objects": 1,
+        "capturedAt": "2026-12-15T00:00:20.000Z",
+        "delayMs": 20000,
+        "omittedSlotCount": 0
+      },
+      "scheduler": {
+        "enabled": true,
+        "scheduleEnabled": true,
+        "windowStartAt": "2026-12-14T00:00:00.000Z",
+        "windowEndAt": "2026-12-21T00:00:00.000Z",
+        "cadenceHours": 12,
+        "lastSlot": "2026-12-15T00:00:00.000Z",
+        "lastTrigger": "scheduled",
+        "lastCapturedAt": "2026-12-15T00:00:20.000Z"
+      },
+      "storage": {
+        "status": "OK",
+        "provider": "graphql",
+        "bucketBytes": 5700,
+        "currentEstimateBytes": 5700,
+        "projectedBytes": 6840,
+        "measuredAt": "2026-12-15T12:05:00.000Z"
+      },
+      "resources": {
+        "rssBytes": 320000000,
+        "heapUsedBytes": 120000000,
+        "cgroupAvailable": true,
+        "cgroupLimitBytes": 1000000000,
+        "cgroupUsageBytes": 310000000
+      }
+    }
+  },
+  "lastSuccess": {
+    "body": {
+      "updatedAt": "2026-12-15T00:01:00.000Z",
+      "backupId": "b0000000-0000-4000-8000-000000000003",
+      "jobReference": "scheduled:2026-12-15T00:00:00.000Z",
+      "capturedAt": "2026-12-15T00:00:20.000Z",
+      "originalSlot": "2026-12-15T00:00:00.000Z",
+      "trigger": "scheduled",
+      "cadenceHours": 12,
+      "manifestKey": "state/manifests/b0000000-0000-4000-8000-000000000003.json",
+      "sizeBytes": 1000,
+      "objects": [
+        {
+          "key": "postgres/daily/2026-12-15T00-00-20-000Z-b0000000-0000-4000-8000-000000000003.dump.age",
+          "category": "daily",
+          "sizeBytes": 1000,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "omittedSlots": []
+    }
+  },
+  "manifests": [
+    {
+      "key": "state/manifests/b0000000-0000-4000-8000-000000000001.json",
+      "body": {
+        "version": 1,
+        "backupId": "b0000000-0000-4000-8000-000000000001",
+        "jobReference": "scheduled:2026-12-14T00:00:00.000Z",
+        "trigger": "scheduled",
+        "originalSlot": "2026-12-14T00:00:00.000Z",
+        "capturedAt": "2026-12-14T00:00:20.000Z",
+        "createdAt": "2026-12-14T00:00:00.000Z",
+        "omittedSlots": [],
+        "dumpBytes": 950,
+        "encryptedBytes": 1000,
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "encryption": "age",
+        "dumpFormat": "pg_dump-custom",
+        "categories": ["intraday"],
+        "objects": [
+          {
+            "key": "postgres/intraday/2026-12-14T00-00-20-000Z-b0000000-0000-4000-8000-000000000001.dump.age",
+            "category": "intraday",
+            "sizeBytes": 1000,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "verified": true
+          }
+        ],
+        "status": "published",
+        "stateKey": "state/last-success.json",
+        "manifestUpdatedAt": "2026-12-14T00:01:00.000Z"
+      }
+    },
+    {
+      "key": "state/manifests/b0000000-0000-4000-8000-000000000002.json",
+      "body": {
+        "version": 1,
+        "backupId": "b0000000-0000-4000-8000-000000000002",
+        "jobReference": "scheduled:2026-12-14T12:00:00.000Z",
+        "trigger": "scheduled",
+        "originalSlot": "2026-12-14T12:00:00.000Z",
+        "capturedAt": "2026-12-14T12:00:20.000Z",
+        "createdAt": "2026-12-14T12:00:00.000Z",
+        "omittedSlots": [],
+        "dumpBytes": 950,
+        "encryptedBytes": 1000,
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "encryption": "age",
+        "dumpFormat": "pg_dump-custom",
+        "categories": ["daily"],
+        "objects": [
+          {
+            "key": "postgres/daily/2026-12-14T12-00-20-000Z-b0000000-0000-4000-8000-000000000002.dump.age",
+            "category": "daily",
+            "sizeBytes": 1000,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "verified": true
+          }
+        ],
+        "status": "published",
+        "stateKey": "state/last-success.json",
+        "manifestUpdatedAt": "2026-12-14T12:01:00.000Z"
+      }
+    },
+    {
+      "key": "state/manifests/b0000000-0000-4000-8000-000000000003.json",
+      "body": {
+        "version": 1,
+        "backupId": "b0000000-0000-4000-8000-000000000003",
+        "jobReference": "scheduled:2026-12-15T00:00:00.000Z",
+        "trigger": "scheduled",
+        "originalSlot": "2026-12-15T00:00:00.000Z",
+        "capturedAt": "2026-12-15T00:00:20.000Z",
+        "createdAt": "2026-12-15T00:00:00.000Z",
+        "omittedSlots": [],
+        "dumpBytes": 950,
+        "encryptedBytes": 1000,
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "encryption": "age",
+        "dumpFormat": "pg_dump-custom",
+        "categories": ["daily"],
+        "objects": [
+          {
+            "key": "postgres/daily/2026-12-15T00-00-20-000Z-b0000000-0000-4000-8000-000000000003.dump.age",
+            "category": "daily",
+            "sizeBytes": 1000,
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "verified": true
+          }
+        ],
+        "status": "published",
+        "stateKey": "state/last-success.json",
+        "manifestUpdatedAt": "2026-12-15T00:01:00.000Z"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "key": "postgres/intraday/2026-12-14T00-00-20-000Z-b0000000-0000-4000-8000-000000000001.dump.age",
+      "size": 1000
+    },
+    {
+      "key": "postgres/daily/2026-12-14T12-00-20-000Z-b0000000-0000-4000-8000-000000000002.dump.age",
+      "size": 1000
+    },
+    {
+      "key": "postgres/daily/2026-12-15T00-00-20-000Z-b0000000-0000-4000-8000-000000000003.dump.age",
+      "size": 1000
+    },
+    { "key": "state/manifests/b0000000-0000-4000-8000-000000000001.json", "size": 800 },
+    { "key": "state/manifests/b0000000-0000-4000-8000-000000000002.json", "size": 800 },
+    { "key": "state/manifests/b0000000-0000-4000-8000-000000000003.json", "size": 800 },
+    { "key": "state/last-success.json", "size": 300 }
+  ],
+  "usage": {
+    "provider": "graphql",
+    "bucketBytesNow": 5700,
+    "ownBucketGraphQLBytes": 5700,
+    "otherBucketsRawBytes": 0,
+    "safetyMarginPct": 20,
+    "measuredAt": "2026-12-15T12:05:00.000Z"
+  },
+  "downloadChecks": [
+    {
+      "key": "postgres/daily/2026-12-15T00-00-20-000Z-b0000000-0000-4000-8000-000000000003.dump.age",
+      "sha256Ok": true,
+      "ageHeaderOk": true,
+      "checkedAt": "2026-12-15T12:09:00.000Z"
+    }
+  ]
+}
