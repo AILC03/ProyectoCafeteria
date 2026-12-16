@@ -1,0 +1,85 @@
+name: T37 external monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Modo fixture (sin credenciales) o live (requiere habilitación)"
+        type: choice
+        default: fixture
+        options:
+          - fixture
+          - live
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t37-external-monitor
+  cancel-in-progress: false
+
+jobs:
+  fixture:
+    name: Fixture monitor without credentials
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'fixture'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies for monitor
+        working-directory: backend
+        run: npm ci
+
+      - name: Evaluate fixture without credentials
+        working-directory: backend
+        run: npm run monitor:external -- --mode fixture --fixture scripts/fixtures/t37-monitor-status.json
+
+  live:
+    name: Live monitor with read-only token and Healthchecks
+    # Live solo en la rama predeterminada y con habilitacion explicita. Fixture
+    # y live estan separados para que fixture no tenga environment ni secretos.
+    if: |
+      github.ref == 'refs/heads/main' &&
+      vars.T37_MONITOR_LIVE_ENABLED == 'true' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.mode == 'live') ||
+        (github.event_name == 'schedule' && vars.T37_MONITOR_ENABLED == 'true')
+      )
+    environment: qa-monitor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies for monitor
+        working-directory: backend
+        run: npm ci
+
+      - name: Evaluate live R2 state with read-only token and Healthchecks signal
+        working-directory: backend
+        env:
+          T37_MONITOR_LIVE_ENABLED: ${{ vars.T37_MONITOR_LIVE_ENABLED || 'false' }}
+          T37_MONITOR_EXPECT_BACKUPS: ${{ vars.T37_MONITOR_EXPECT_BACKUPS || 'false' }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_READONLY_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_READONLY_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_R2_METRICS_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_METRICS_API_TOKEN }}
+          HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_PING_URL }}
+        run: npm run monitor:live
