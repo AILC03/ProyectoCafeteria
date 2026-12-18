@@ -130,18 +130,28 @@ export function parseScheduledSlotUtc(
 export function resolveScheduledSlot(
   scheduledTime: number,
 ): { ok: true; slot: ScheduledSlot } | { ok: false; code: string } {
-  if (!Number.isSafeInteger(scheduledTime)) {
+  if (
+    !Number.isSafeInteger(scheduledTime) ||
+    scheduledTime < 0
+  ) {
     return { ok: false, code: "INVALID_SCHEDULED_TIME" };
   }
   const date = new Date(scheduledTime);
   if (
     !Number.isFinite(date.getTime()) ||
-    date.getUTCSeconds() !== 0 ||
-    date.getUTCMilliseconds() !== 0
+    date.getTime() !== scheduledTime
   ) {
     return { ok: false, code: "INVALID_SCHEDULED_TIME" };
   }
-  return parseScheduledSlotUtc(date.toISOString().replace(".000Z", "Z"));
+  // Cloudflare puede entregar scheduledTime con los segundos reales del
+  // disparo dentro del minuto programado. Se trunca al inicio del mismo
+  // minuto UTC; nunca se redondea al slot más cercano ni se corrige el minuto.
+  const normalizedMs = Math.floor(scheduledTime / 60_000) * 60_000;
+  const normalizedDate = new Date(normalizedMs);
+  if (!Number.isFinite(normalizedDate.getTime())) {
+    return { ok: false, code: "INVALID_SCHEDULED_TIME" };
+  }
+  return parseScheduledSlotUtc(normalizedDate.toISOString().replace(".000Z", "Z"));
 }
 
 export function buildDispatchPayload(
@@ -304,9 +314,12 @@ export async function runScheduledDispatch(
     return finish({ outcome: "failed", code: slotResult.code });
   }
   const slot = slotResult.slot;
+  const observedScheduledTime = new Date(options.controller.scheduledTime);
   const logContext = {
     scheduled_slot_utc: slot.slotUtc,
     correlation_id: slot.correlationId,
+    scheduled_time_ms: options.controller.scheduledTime,
+    scheduled_time_utc: observedScheduledTime.toISOString(),
   };
 
   const token = options.env.GITHUB_DISPATCH_TOKEN?.trim();
