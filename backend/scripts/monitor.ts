@@ -13,7 +13,11 @@ import {
   type BackupManifestRecord,
   type LastSuccessReference,
 } from '../src/worker/backup/manifest.js';
-import { AwsCliR2Client, fetchCloudflareR2GraphqlUsage } from '../src/worker/backup/r2-client.js';
+import {
+  AwsCliR2Client,
+  fetchCloudflareR2GraphqlUsage,
+  type R2Client,
+} from '../src/worker/backup/r2-client.js';
 import { WORKER_STATUS_KEY } from '../src/worker/status.js';
 
 export type MonitorSeverity = 'warning' | 'critical' | 'unknown';
@@ -49,6 +53,33 @@ export type MonitorUsageSnapshot = {
   errorCode?: string | null;
 };
 
+export type MonitorBackupCategory = 'daily' | 'intraday' | 'weekly' | 'monthly';
+export type MonitorRetentionRule = { lockDays: number; lifecycleDays: number };
+export type MonitorRetentionPolicy = {
+  version: 1;
+  rules: Record<MonitorBackupCategory, MonitorRetentionRule>;
+};
+export type MonitorInventorySnapshot = {
+  complete: boolean;
+  collectedAt: string;
+  durationMs?: number;
+};
+
+/**
+ * Politica aprobada en T34/T37-CORR-6A. Se exige explicita en el snapshot para
+ * que una politica desconocida o incompatible nunca habilite la clasificacion
+ * historica. El monitor no modifica lifecycle ni locks.
+ */
+export const APPROVED_T37_RETENTION_POLICY: MonitorRetentionPolicy = {
+  version: 1,
+  rules: {
+    daily: { lockDays: 7, lifecycleDays: 8 },
+    intraday: { lockDays: 1, lifecycleDays: 2 },
+    weekly: { lockDays: 28, lifecycleDays: 35 },
+    monthly: { lockDays: 90, lifecycleDays: 120 },
+  },
+};
+
 export type MonitorSnapshot = {
   version: 1;
   now: string;
@@ -63,6 +94,8 @@ export type MonitorSnapshot = {
   usage?: MonitorUsageSnapshot | null;
   downloadChecks?: MonitorDownloadCheck[];
   jobStatusByReference?: Record<string, string>;
+  inventory?: MonitorInventorySnapshot | null;
+  retentionPolicy?: MonitorRetentionPolicy | null;
 };
 
 export type MonitorMetrics = {
@@ -74,6 +107,11 @@ export type MonitorMetrics = {
   omittedSlots: string[];
   publishedManifests: number;
   objects: number;
+  lastSuccessState?:
+    'NONE' | 'RECOVERABLE' | 'HISTORICAL_EXPIRATION_EXPECTED' | 'MISSING' | 'UNKNOWN';
+  historicalLastSuccessKey?: string | null;
+  recoverableBackupKey?: string | null;
+  removalCauseConfirmed?: boolean;
 };
 
 export type MonitorEvaluation = {
@@ -93,6 +131,19 @@ const HEARTBEAT_CRITICAL_MIN = 15;
 const FRESHNESS_WARNING_H = 20;
 const FRESHNESS_CRITICAL_H = 24;
 const DEFAULT_SAFETY_MARGIN_PCT = 20;
+const DAY_MS = 24 * HOUR_MS;
+const INVENTORY_MAX_AGE_MS = 5 * MINUTE_MS;
+const TIMESTAMP_SKEW_MS = 5 * MINUTE_MS;
+const KEY_TIMESTAMP_CONSISTENCY_MS = 24 * HOUR_MS;
+const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+const LEGACY_BACKUP_KEY_PATTERN =
+  /^postgres\/(daily|intraday|weekly|monthly)\/(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.dump\.age$/;
+const RETENTION_CATEGORIES: readonly MonitorBackupCategory[] = [
+  'daily',
+  'intraday',
+  'weekly',
+  'monthly',
+];
 
 type WorkerStatusBody = {
   updatedAt: string;
@@ -188,6 +239,223 @@ function referencesFromLastSuccess(state: LastSuccessBody | null): LastSuccessRe
   };
 }
 
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+export function isValidRetentionPolicy(value: unknown): value is MonitorRetentionPolicy {
+  const record = asObject(value);
+  if (!record || record.version !== 1) return false;
+  const rules = asObject(record.rules);
+  if (!rules) return false;
+  for (const category of RETENTION_CATEGORIES) {
+    const rule = asObject(rules[category]);
+    if (!rule) return false;
+    if (!isPositiveInteger(rule.lockDays) || !isPositiveInteger(rule.lifecycleDays)) return false;
+    if (rule.lifecycleDays <= rule.lockDays) return false;
+  }
+  return true;
+}
+
+export function isApprovedRetentionPolicy(value: unknown): value is MonitorRetentionPolicy {
+  if (!isValidRetentionPolicy(value)) return false;
+  return RETENTION_CATEGORIES.every((category) => {
+    const rule = value.rules[category];
+    const approved = APPROVED_T37_RETENTION_POLICY.rules[category];
+    return rule.lockDays === approved.lockDays && rule.lifecycleDays === approved.lifecycleDays;
+  });
+}
+
+function parseLegacyBackupKey(
+  key: string,
+): { category: MonitorBackupCategory; timestampMs: number } | null {
+  const match = LEGACY_BACKUP_KEY_PATTERN.exec(key);
+  if (!match) return null;
+  const category = match[1] as MonitorBackupCategory;
+  const iso = `${match[2]}T${match[3]}:${match[4]}:${match[5]}.${match[6]}Z`;
+  const timestampMs = Date.parse(iso);
+  if (!Number.isFinite(timestampMs) || new Date(timestampMs).toISOString() !== iso) return null;
+  return { category, timestampMs };
+}
+
+/**
+ * Formato historico T35 documentado: last-success previo a manifiestos T37.
+ * No se generaliza a respaldos nuevos con backupId/capturedAt/manifiesto.
+ */
+function isLegacyT35LastSuccessFormat(body: unknown): boolean {
+  const record = asObject(body);
+  if (!record) return false;
+  for (const field of [
+    'capturedAt',
+    'backupId',
+    'jobReference',
+    'manifestKey',
+    'trigger',
+    'originalSlot',
+  ]) {
+    if (record[field] !== undefined && record[field] !== null) return false;
+  }
+  if (!isoValid(record.updatedAt)) return false;
+  if (!isPositiveInteger(record.cadenceHours) || !isPositiveInteger(record.sizeBytes)) return false;
+  if (!Array.isArray(record.objects) || record.objects.length !== 1) return false;
+  const item = asObject(record.objects[0]);
+  if (!item) return false;
+  if (typeof item.key !== 'string' || !isPositiveInteger(item.sizeBytes)) return false;
+  if (item.sizeBytes !== record.sizeBytes) return false;
+  if (typeof item.sha256 !== 'string' || !SHA256_PATTERN.test(item.sha256)) return false;
+  return true;
+}
+
+function hasCompleteFreshInventory(snapshot: MonitorSnapshot, now: Date): boolean {
+  const inventory = snapshot.inventory;
+  if (!inventory || inventory.complete !== true || !isoValid(inventory.collectedAt)) return false;
+  if (
+    inventory.durationMs !== undefined &&
+    (!Number.isSafeInteger(inventory.durationMs) ||
+      inventory.durationMs < 0 ||
+      inventory.durationMs > INVENTORY_MAX_AGE_MS)
+  ) {
+    return false;
+  }
+  const collectedMs = Date.parse(inventory.collectedAt);
+  if (!Number.isFinite(collectedMs)) return false;
+  if (collectedMs > now.getTime() + TIMESTAMP_SKEW_MS) return false;
+  if (now.getTime() - collectedMs > INVENTORY_MAX_AGE_MS) return false;
+  if (snapshot.r2ReadError) return false;
+  return true;
+}
+
+function hasValidatedMonitoringUsage(snapshot: MonitorSnapshot, now: Date): boolean {
+  const usage = snapshot.usage;
+  if (!usage || usage.errorCode || !isoValid(usage.measuredAt)) return false;
+  const measuredMs = Date.parse(usage.measuredAt);
+  if (!Number.isFinite(measuredMs)) return false;
+  if (measuredMs > now.getTime() + TIMESTAMP_SKEW_MS) return false;
+  if (now.getTime() - measuredMs > 24 * HOUR_MS) return false;
+  for (const field of [
+    'bucketBytesNow',
+    'ownBucketGraphQLBytes',
+    'otherBucketsRawBytes',
+    'accountRawBytes',
+  ] as const) {
+    const value = usage[field];
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) return false;
+  }
+  if (
+    usage.safetyMarginPct !== undefined &&
+    (!Number.isInteger(usage.safetyMarginPct) ||
+      usage.safetyMarginPct < 0 ||
+      usage.safetyMarginPct > 100)
+  ) {
+    return false;
+  }
+  const objects = snapshot.objects ?? [];
+  const bucketBytesNow =
+    usage.bucketBytesNow ?? objects.reduce((total, object) => total + object.size, 0);
+  const hasBreakdown =
+    typeof usage.ownBucketGraphQLBytes === 'number' &&
+    typeof usage.otherBucketsRawBytes === 'number';
+  try {
+    // Ejecuta las mismas validaciones aritmeticas que el evaluador de almacenamiento.
+    evaluateStorage({
+      bucketBytes: bucketBytesNow,
+      ...(hasBreakdown
+        ? {
+            ownBucketGraphQLBytes: usage.ownBucketGraphQLBytes,
+            otherBucketsEstimatedBytes: usage.otherBucketsRawBytes,
+          }
+        : { accountUsageRawBytes: usage.accountRawBytes ?? 0 }),
+      plannedBytes: 0,
+      safetyMarginPct: usage.safetyMarginPct ?? DEFAULT_SAFETY_MARGIN_PCT,
+      measuredAt: usage.measuredAt,
+    });
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+type HistoricalExpirationClassification =
+  | { applies: true; key: string; threshold: string }
+  | { applies: false; key: string | null; threshold: null };
+
+function classifyHistoricalLastSuccessExpiration(input: {
+  snapshot: MonitorSnapshot;
+  now: Date;
+  standby: boolean;
+  expectationValid: boolean;
+  expectBackups: boolean;
+  scheduleEnabled: boolean;
+  schedulerDisabledConfirmed: boolean;
+  lastSuccessState: LastSuccessBody | null;
+}): HistoricalExpirationClassification {
+  const { snapshot, now, standby, lastSuccessState } = input;
+  const no = (key: string | null = null): HistoricalExpirationClassification => ({
+    applies: false,
+    key,
+    threshold: null,
+  });
+
+  if (
+    !standby ||
+    !input.expectationValid ||
+    input.expectBackups ||
+    input.scheduleEnabled ||
+    !input.schedulerDisabledConfirmed
+  ) {
+    return no();
+  }
+  if (!lastSuccessState || snapshot.lastSuccess?.readError) return no();
+  if (!hasCompleteFreshInventory(snapshot, now)) return no();
+  if (!isLegacyT35LastSuccessFormat(snapshot.lastSuccess?.body)) return no();
+  if ((snapshot.manifests ?? []).length > 0) return no();
+  const objects = snapshot.objects ?? [];
+  if (objects.some((object) => object.key.startsWith('state/manifests/'))) return no();
+  const policy = snapshot.retentionPolicy;
+  if (!isApprovedRetentionPolicy(policy)) return no();
+
+  const legacyItem = asObject((lastSuccessState.objects as unknown[])[0]);
+  const key = typeof legacyItem?.key === 'string' ? legacyItem.key : null;
+  if (!key) return no();
+  const parsedKey = parseLegacyBackupKey(key);
+  if (!parsedKey) return no(key);
+  const rule = policy.rules[parsedKey.category];
+  if (!rule) return no(key);
+
+  // Ausencia confirmada por inventario completo/reciente: si esta presente no clasifica.
+  if (objects.some((object) => object.key === key)) return no(key);
+
+  // Cualquier error/indicio de corrupcion sobre el objeto referenciado bloquea la clasificacion.
+  for (const check of snapshot.downloadChecks ?? []) {
+    if (check.key !== key) continue;
+    if (check.errorCode || check.sha256Ok === false || check.ageHeaderOk === false) return no(key);
+  }
+  if (snapshot.heartbeat?.readError && snapshot.heartbeat.readError !== 'not_found') return no(key);
+  if (!hasValidatedMonitoringUsage(snapshot, now)) return no(key);
+
+  const updatedAt = lastSuccessState.updatedAt;
+  if (!isoValid(updatedAt)) return no(key);
+  const keyMs = parsedKey.timestampMs;
+  const updatedMs = Date.parse(updatedAt);
+  const nowMs = now.getTime();
+  const inventoryMs = Date.parse(snapshot.inventory!.collectedAt);
+  if (!Number.isFinite(keyMs) || !Number.isFinite(updatedMs) || !Number.isFinite(inventoryMs)) {
+    return no(key);
+  }
+  if (keyMs > nowMs + TIMESTAMP_SKEW_MS || updatedMs > nowMs + TIMESTAMP_SKEW_MS) return no(key);
+  if (updatedMs < keyMs - TIMESTAMP_SKEW_MS) return no(key);
+  if (updatedMs - keyMs > KEY_TIMESTAMP_CONSISTENCY_MS) return no(key);
+
+  // La antiguedad se corrobora con updatedAt de last-success, no solo con la fecha del nombre.
+  // La ausencia se confirma en inventory.collectedAt: no puede clasificarse una
+  // ausencia observada antes del vencimiento aunque la evaluacion sea posterior.
+  const referenceMs = Math.max(keyMs, updatedMs);
+  if (inventoryMs < referenceMs + rule.lockDays * DAY_MS) return no(key);
+  if (inventoryMs < referenceMs + rule.lifecycleDays * DAY_MS) return no(key);
+
+  return { applies: true, key, threshold: `${rule.lifecycleDays}d` };
+}
+
 function alignedSlots(start: Date, endExclusive: Date, cadenceHours: number): Date[] {
   const slotMs = cadenceHours * HOUR_MS;
   const result: Date[] = [];
@@ -225,6 +493,10 @@ export function evaluateMonitorSnapshot(snapshot: MonitorSnapshot): MonitorEvalu
     omittedSlots: [],
     publishedManifests: 0,
     objects: Array.isArray(snapshot.objects) ? snapshot.objects.length : 0,
+    lastSuccessState: 'UNKNOWN',
+    historicalLastSuccessKey: null,
+    recoverableBackupKey: null,
+    removalCauseConfirmed: false,
   };
 
   let mode: MonitorMode = 'OPERATIONAL';
@@ -398,6 +670,11 @@ export function evaluateMonitorSnapshot(snapshot: MonitorSnapshot): MonitorEvalu
   // STANDBY solo aplica con expectativa valida false y scheduler deshabilitado.
   const scheduler = parsedHeartbeat?.scheduler;
   const scheduleEnabled = scheduler?.scheduleEnabled === true;
+  const schedulerDisabledConfirmed =
+    parsedHeartbeat !== null &&
+    scheduler !== undefined &&
+    scheduler.enabled === false &&
+    scheduler.scheduleEnabled === false;
   const standby = expectationValid && !expectBackups && !scheduleEnabled;
   if (standby) {
     mode = 'STANDBY';
@@ -477,6 +754,29 @@ export function evaluateMonitorSnapshot(snapshot: MonitorSnapshot): MonitorEvalu
     if (manifest?.status === 'published') publishedManifests.push(manifest);
   }
   metrics.publishedManifests = publishedManifests.length;
+
+  const historicalExpiration = classifyHistoricalLastSuccessExpiration({
+    snapshot,
+    now,
+    standby,
+    expectationValid,
+    expectBackups,
+    scheduleEnabled,
+    schedulerDisabledConfirmed,
+    lastSuccessState,
+  });
+  if (historicalExpiration.applies) {
+    add(
+      'warning',
+      'HISTORICAL_LAST_SUCCESS_EXPIRATION_EXPECTED',
+      'Objeto referenciado por last-success ausente fuera de la ventana de retencion; expiracion esperada no confirmada.',
+      historicalExpiration.key,
+      historicalExpiration.threshold,
+    );
+  }
+  const expectedHistoricalMissingKeys = historicalExpiration.applies
+    ? new Set([historicalExpiration.key])
+    : undefined;
 
   if (lastSuccessState) {
     const capturedAt = isoValid(lastSuccessState.capturedAt)
@@ -559,6 +859,7 @@ export function evaluateMonitorSnapshot(snapshot: MonitorSnapshot): MonitorEvalu
       objects,
       lastSuccess: lastSuccessRef,
       jobStatusByReference: snapshot.jobStatusByReference,
+      expectedHistoricalMissingKeys,
     })) {
       add(
         finding.severity,
@@ -718,6 +1019,43 @@ export function evaluateMonitorSnapshot(snapshot: MonitorSnapshot): MonitorEvalu
     }
   }
 
+  // Separacion explicita de estados del ultimo respaldo referenciado.
+  if (!lastSuccessState || snapshot.lastSuccess?.readError) {
+    metrics.lastSuccessState = 'UNKNOWN';
+  } else {
+    const referencedObjects = lastSuccessRef?.objects ?? [];
+    const referencedKey = referencedObjects[0]?.key ?? null;
+    metrics.historicalLastSuccessKey = referencedKey;
+    if (!referencedKey || referencedObjects.length === 0) {
+      metrics.lastSuccessState = 'NONE';
+    } else {
+      const inventory = new Map(objects.map((object) => [object.key, object.size]));
+      const missingAny = referencedObjects.some((object) => !inventory.has(object.key));
+      if (missingAny) {
+        metrics.lastSuccessState = historicalExpiration.applies
+          ? 'HISTORICAL_EXPIRATION_EXPECTED'
+          : 'MISSING';
+      } else {
+        const allRecoverable = referencedObjects.every((referenced) => {
+          const inventorySize = inventory.get(referenced.key);
+          if (inventorySize === undefined) return false;
+          const sizeMatches =
+            referenced.sizeBytes === undefined || inventorySize === referenced.sizeBytes;
+          const check = (snapshot.downloadChecks ?? []).find((item) => item.key === referenced.key);
+          return (
+            sizeMatches &&
+            check !== undefined &&
+            !check.errorCode &&
+            check.sha256Ok === true &&
+            check.ageHeaderOk === true
+          );
+        });
+        metrics.lastSuccessState = allRecoverable ? 'RECOVERABLE' : 'UNKNOWN';
+        metrics.recoverableBackupKey = allRecoverable ? referencedKey : null;
+      }
+    }
+  }
+
   return finish();
 }
 
@@ -755,9 +1093,16 @@ export function resolveExpectBackupsExpectation(value: string | undefined): bool
   return 'invalid';
 }
 
+export type LiveMonitorCollectorDeps = {
+  client?: Pick<R2Client, 'listObjects' | 'getObject'>;
+  fetchUsage?: typeof fetchCloudflareR2GraphqlUsage;
+  monotonicNow?: () => number;
+};
+
 export async function collectLiveMonitorSnapshot(
   env: Record<string, string | undefined> = process.env,
   now: Date = new Date(),
+  deps: LiveMonitorCollectorDeps = {},
 ): Promise<MonitorSnapshot> {
   if (env.T37_MONITOR_LIVE_ENABLED !== 'true') {
     throw new Error('MONITOR_LIVE_DISABLED');
@@ -769,13 +1114,22 @@ export async function collectLiveMonitorSnapshot(
   if (!bucket || !endpoint || !accessKeyId || !secretAccessKey) {
     throw new Error('MONITOR_LIVE_CONFIG_INVALID');
   }
-  const client = new AwsCliR2Client({
-    bucket,
-    endpoint,
-    accessKeyId,
-    secretAccessKey,
-    timeoutMs: 30_000,
-  });
+  const client =
+    deps.client ??
+    new AwsCliR2Client({
+      bucket,
+      endpoint,
+      accessKeyId,
+      secretAccessKey,
+      timeoutMs: 30_000,
+    });
+  const fetchUsage = deps.fetchUsage ?? fetchCloudflareR2GraphqlUsage;
+  const monotonic = deps.monotonicNow ?? (() => performance.now());
+  const measureElapsed = (startedMs: number): number => {
+    const elapsed = monotonic() - startedMs;
+    return Number.isFinite(elapsed) && elapsed >= 0 ? Math.ceil(elapsed) : -1;
+  };
+  const collectionStartedMs = monotonic();
   const snapshot: MonitorSnapshot = {
     version: 1,
     now: now.toISOString(),
@@ -788,7 +1142,18 @@ export async function collectLiveMonitorSnapshot(
     snapshot.r2ReadError = safeReadError(error);
     return snapshot;
   }
+  const inventoryDurationMs = measureElapsed(collectionStartedMs);
+  const inventoryCollectedAt =
+    inventoryDurationMs >= 0
+      ? new Date(now.getTime() + inventoryDurationMs).toISOString()
+      : now.toISOString();
   snapshot.objects = objects;
+  snapshot.inventory = {
+    complete: true,
+    collectedAt: inventoryCollectedAt,
+    durationMs: inventoryDurationMs,
+  };
+  snapshot.retentionPolicy = APPROVED_T37_RETENTION_POLICY;
   const inventory = new Set(objects.map((object) => object.key));
 
   const readJson = async (
@@ -818,7 +1183,7 @@ export async function collectLiveMonitorSnapshot(
   const metricsToken = env.CLOUDFLARE_R2_METRICS_API_TOKEN?.trim();
   if (accountId && metricsToken) {
     try {
-      const usage = await fetchCloudflareR2GraphqlUsage({
+      const usage = await fetchUsage({
         accountId,
         apiToken: metricsToken,
         now: () => now,
@@ -851,7 +1216,10 @@ export async function collectLiveMonitorSnapshot(
   const ref = referencesFromLastSuccess(lastState);
   const firstObject = ref?.objects?.[0];
   snapshot.downloadChecks = [];
-  if (firstObject) {
+  // La ausencia ya establecida por un inventario completo se evalua sin GET
+  // redundante. Si la clave figuraba en el inventario y desaparece antes de la
+  // descarga, el fallo se conserva como error de lectura/desconocido.
+  if (firstObject && inventory.has(firstObject.key)) {
     const metadata = Array.isArray(lastState?.objects)
       ? lastState.objects.find((item) => asObject(item)?.key === firstObject.key)
       : undefined;
@@ -875,6 +1243,9 @@ export async function collectLiveMonitorSnapshot(
         errorCode: safeReadError(error),
       });
     }
+  }
+  if (snapshot.inventory) {
+    snapshot.inventory.durationMs = measureElapsed(collectionStartedMs);
   }
   return snapshot;
 }

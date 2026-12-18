@@ -38,6 +38,31 @@ export type AwsCliR2Options = {
 const DEFAULT_MAX_LIST_PAGES = 100;
 const DEFAULT_PAGE_SIZE = 1000;
 
+/**
+ * Clasificacion conservadora de fallos de AWS CLI. Nunca transforma un error
+ * generico en una ausencia confirmada: solo separa causas utiles para logs y
+ * validacion de estado; el evaluador mantiene los errores de lectura como
+ * UNKNOWN y solo el inventario completo confirma ausencia.
+ */
+export function classifyAwsCliFailure(stderr: Buffer | Uint8Array | string): string {
+  const text = typeof stderr === 'string' ? stderr : Buffer.from(stderr).toString('utf8');
+  if (/\(NoSuchKey\)|\(NotFound\)|\b404\b|Not Found/i.test(text)) return 'R2_OBJECT_NOT_FOUND';
+  if (/\(AccessDenied\)|\(AllAccessDisabled\)|\(Forbidden\)|\b403\b/i.test(text)) {
+    return 'R2_ACCESS_DENIED';
+  }
+  if (/\(TooManyRequests\)|\(SlowDown\)|\(Throttling\)|\b429\b/i.test(text)) {
+    return 'R2_RATE_LIMITED';
+  }
+  if (
+    /\(InternalError\)|\(ServiceUnavailable\)|\(BadGateway\)|\(RequestTimeout\)|\b50[0-9]\b|\b5\d\d\b/i.test(
+      text,
+    )
+  ) {
+    return 'R2_PROVIDER_UNAVAILABLE';
+  }
+  return 'R2_OPERATION_FAILED';
+}
+
 function runProcess(
   command: string,
   args: string[],
@@ -53,7 +78,7 @@ function runProcess(
       if (settled) return;
       settled = true;
       child.kill('SIGTERM');
-      reject(new Error(`${command} timeout`));
+      reject(new Error('R2_TIMEOUT'));
     }, timeoutMs);
     timer.unref?.();
     child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk));
@@ -62,7 +87,7 @@ function runProcess(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      reject(new Error(`${command} no disponible`));
+      reject(new Error('R2_NETWORK_ERROR'));
     });
     child.once('close', (code) => {
       if (settled) return;
@@ -114,7 +139,7 @@ export class AwsCliR2Client implements R2Client {
 
   private async aws(args: string[]): Promise<Buffer> {
     const result = await this.execute(args, this.env(), this.timeoutMs);
-    if (result.code !== 0) throw new Error('R2_OPERATION_FAILED');
+    if (result.code !== 0) throw new Error(classifyAwsCliFailure(result.stderr));
     return result.stdout;
   }
 
