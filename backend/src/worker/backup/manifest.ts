@@ -236,6 +236,12 @@ export function detectBackupInconsistencies(input: {
   objects: BucketObject[];
   lastSuccess?: LastSuccessReference | null;
   jobStatusByReference?: Record<string, string>;
+  /**
+   * Claves de last-success ya clasificadas de forma explicita como ausencia
+   * historica esperada por el evaluador (solo STANDBY y con todas sus
+   * condiciones). No afecta manifiestos ni otros objetos referenciados.
+   */
+  expectedHistoricalMissingKeys?: ReadonlySet<string>;
 }): BackupInconsistency[] {
   const findings: BackupInconsistency[] = [];
   const inventory = new Map(input.objects.map((object) => [object.key, object.size]));
@@ -288,11 +294,13 @@ export function detectBackupInconsistencies(input: {
       lastSuccessReferenced.add(object.key);
       const size = inventory.get(object.key);
       if (size === undefined) {
-        findings.push({
-          code: 'LAST_SUCCESS_OBJECT_MISSING',
-          severity: 'critical',
-          key: object.key,
-        });
+        if (!input.expectedHistoricalMissingKeys?.has(object.key)) {
+          findings.push({
+            code: 'LAST_SUCCESS_OBJECT_MISSING',
+            severity: 'critical',
+            key: object.key,
+          });
+        }
       } else if (object.sizeBytes !== undefined && size !== object.sizeBytes) {
         findings.push({
           code: 'LAST_SUCCESS_OBJECT_SIZE_MISMATCH',
