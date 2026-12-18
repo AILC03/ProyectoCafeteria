@@ -1,8 +1,10 @@
 name: T37 external monitor
+run-name: "T37 external monitor ${{ inputs.scheduled_slot_utc || 'manual' }}"
 
+# El schedule nativo de GitHub se retiró para la transición a T37-C5-CORR-5C:
+# un Cloudflare Worker Cron Trigger externo solicita el dispatch por API.
+# La publicación remota de este cambio requiere autorización independiente.
 on:
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -12,6 +14,28 @@ on:
         options:
           - fixture
           - live
+      dispatch_source:
+        description: "Origen informativo del dispatch (manual o external_scheduler; no es prueba criptográfica)"
+        type: choice
+        default: manual
+        options:
+          - manual
+          - external_scheduler
+      scheduled_slot_utc:
+        description: "Slot UTC determinista del scheduler externo (YYYY-MM-DDTHH:07:00Z o :37:00Z)"
+        type: string
+        required: false
+        default: ""
+      correlation_id:
+        description: "Identificador determinista del slot (t37-YYYYMMDDTHHMMZ)"
+        type: string
+        required: false
+        default: ""
+      dispatched_at_utc:
+        description: "Timestamp UTC de la solicitud de dispatch del Worker"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -23,7 +47,10 @@ concurrency:
 jobs:
   fixture:
     name: Fixture monitor without credentials
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'fixture'
+    if: |
+      github.event_name == 'workflow_dispatch' &&
+      inputs.dispatch_source == 'manual' &&
+      inputs.mode == 'fixture'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -45,14 +72,19 @@ jobs:
 
   live:
     name: Live monitor with read-only token and Healthchecks
-    # Live solo en la rama predeterminada y con habilitacion explicita. Fixture
-    # y live estan separados para que fixture no tenga environment ni secretos.
+    # Live solo en main y con habilitacion explicita. Fixture y live estan
+    # separados para que fixture no tenga environment ni secretos. El dispatch
+    # externo exige ademas el gate T37_MONITOR_ENABLED=true. El origen declarado
+    # en inputs es trazabilidad, no autenticacion: la seguridad depende de los
+    # permisos reales de GitHub y del Environment protegido qa-monitor.
     if: |
       github.ref == 'refs/heads/main' &&
       vars.T37_MONITOR_LIVE_ENABLED == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'live' &&
       (
-        (github.event_name == 'workflow_dispatch' && inputs.mode == 'live') ||
-        (github.event_name == 'schedule' && vars.T37_MONITOR_ENABLED == 'true')
+        inputs.dispatch_source == 'manual' ||
+        (inputs.dispatch_source == 'external_scheduler' && vars.T37_MONITOR_ENABLED == 'true')
       )
     environment: qa-monitor
     runs-on: ubuntu-latest
@@ -70,11 +102,27 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Validate external scheduler dispatch metadata
+        if: inputs.dispatch_source == 'external_scheduler'
+        working-directory: backend
+        env:
+          T37_MONITOR_DISPATCH_SOURCE: ${{ inputs.dispatch_source }}
+          T37_SCHEDULED_SLOT_UTC: ${{ inputs.scheduled_slot_utc }}
+          T37_CORRELATION_ID: ${{ inputs.correlation_id }}
+          T37_DISPATCHED_AT_UTC: ${{ inputs.dispatched_at_utc }}
+          T37_GITHUB_REF: ${{ github.ref }}
+          T37_MONITOR_LIVE_ENABLED: ${{ vars.T37_MONITOR_LIVE_ENABLED || 'false' }}
+          T37_MONITOR_ENABLED: ${{ vars.T37_MONITOR_ENABLED || 'false' }}
+        run: npm run monitor:validate-dispatch
+
       - name: Evaluate live R2 state with read-only token and Healthchecks signal
         working-directory: backend
         env:
           T37_MONITOR_LIVE_ENABLED: ${{ vars.T37_MONITOR_LIVE_ENABLED || 'false' }}
           T37_MONITOR_EXPECT_BACKUPS: ${{ vars.T37_MONITOR_EXPECT_BACKUPS || 'false' }}
+          T37_MONITOR_DISPATCH_SOURCE: ${{ inputs.dispatch_source || 'manual' }}
+          T37_MONITOR_SCHEDULED_SLOT_UTC: ${{ inputs.scheduled_slot_utc }}
+          T37_MONITOR_CORRELATION_ID: ${{ inputs.correlation_id }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
           R2_READONLY_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

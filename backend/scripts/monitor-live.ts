@@ -11,6 +11,7 @@ import {
   type HealthchecksResult,
   type HealthchecksSignal,
 } from './healthchecks.js';
+import { parseScheduledSlotUtc } from '../../workers/t37-monitor-dispatcher/src/dispatcher.js';
 
 export type RunLiveMonitorOptions = {
   env?: Record<string, string | undefined>;
@@ -28,6 +29,32 @@ function safeSignalResult(result: HealthchecksResult): HealthchecksResult {
     code,
     attempts: Number.isSafeInteger(result.attempts) ? result.attempts : 0,
     ...(Number.isSafeInteger(result.status) ? { status: result.status } : {}),
+  };
+}
+
+export type MonitorDispatchContext =
+  | { source: 'manual' }
+  | { source: 'external_scheduler'; scheduledSlotUtc: string; correlationId: string }
+  | { source: 'external_scheduler'; contextValid: false };
+
+/**
+ * Identifica el origen y el slot solo para trazabilidad de logs. No concede
+ * permisos ni sustituye los gates/Environment del workflow.
+ */
+export function readMonitorDispatchContext(
+  env: Record<string, string | undefined>,
+): MonitorDispatchContext {
+  if (env.T37_MONITOR_DISPATCH_SOURCE !== 'external_scheduler') {
+    return { source: 'manual' };
+  }
+  const parsedSlot = parseScheduledSlotUtc(env.T37_MONITOR_SCHEDULED_SLOT_UTC);
+  if (!parsedSlot.ok || env.T37_MONITOR_CORRELATION_ID !== parsedSlot.slot.correlationId) {
+    return { source: 'external_scheduler', contextValid: false };
+  }
+  return {
+    source: 'external_scheduler',
+    scheduledSlotUtc: parsedSlot.slot.slotUtc,
+    correlationId: parsedSlot.slot.correlationId,
   };
 }
 
@@ -71,6 +98,13 @@ export async function runLiveMonitor(options: RunLiveMonitorOptions = {}): Promi
     return result;
   };
 
+  log(
+    JSON.stringify({
+      event: 'monitor_dispatch_context',
+      at: now().toISOString(),
+      ...readMonitorDispatchContext(env),
+    }),
+  );
   await emitSignal('start');
 
   let evaluation: MonitorEvaluation;
