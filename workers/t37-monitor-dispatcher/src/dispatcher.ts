@@ -240,7 +240,10 @@ async function fetchWithTimeout(
       fetchImpl(url, {
         ...init,
         signal: controller.signal,
-        redirect: "error",
+        // "manual" es compatible con compatibility_date 2026-12-17 sin el
+        // flag fetch_redirect_error; las respuestas 3xx se rechazan por los
+        // gates de status existentes sin seguirlas ni leer su cuerpo.
+        redirect: "manual",
         cache: "no-store",
       }),
       timeout,
