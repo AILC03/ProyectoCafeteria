@@ -8,6 +8,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
 const TEST_TOKEN = "github_pat_LOCAL_CERTIFICATION_ONLY";
 const SLOT_MS = Date.parse("2026-12-17T04:07:00Z");
+const OBSERVED_SCHEDULED_TIME_MS = 1797572233000;
+const OBSERVED_NORMALIZED_SLOT = "2026-12-18T05:37:00Z";
+const OBSERVED_CORRELATION_ID = "t37-20261218T053700Z";
 
 function loadConfig() {
   const raw = readFileSync(join(root, "wrangler.jsonc"), "utf8");
@@ -18,6 +21,7 @@ async function runScenario({
   scenario,
   cron = "7,37 * * * *",
   scriptPath = "dist-local/local-entry.js",
+  scheduledTime = SLOT_MS,
 }) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
@@ -32,10 +36,44 @@ async function runScenario({
   );
   try {
     const worker = await mf.getWorker();
-    const scheduled = await worker.scheduled({ cron, scheduledTime: SLOT_MS });
+    const scheduled = await worker.scheduled({ cron, scheduledTime });
     const response = await worker.fetch("https://local.invalid/state");
     const state = await response.json();
     return { scheduled, state };
+  } finally {
+    await mf.dispose();
+  }
+}
+
+async function runSequentialSameSlot() {
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      modules: true,
+      scriptPath: join(root, "dist-local/local-entry.js"),
+      compatibilityDate: "2026-12-17",
+      bindings: {
+        GITHUB_DISPATCH_TOKEN: TEST_TOKEN,
+        LOCAL_SCENARIO: "sequential_same_slot",
+      },
+    }),
+  );
+  try {
+    const worker = await mf.getWorker();
+    const scheduled1 = await worker.scheduled({
+      cron: "7,37 * * * *",
+      scheduledTime: OBSERVED_SCHEDULED_TIME_MS,
+    });
+    const state1 = await (
+      await worker.fetch("https://local.invalid/state")
+    ).json();
+    const scheduled2 = await worker.scheduled({
+      cron: "7,37 * * * *",
+      scheduledTime: OBSERVED_SCHEDULED_TIME_MS,
+    });
+    const state2 = await (
+      await worker.fetch("https://local.invalid/state")
+    ).json();
+    return { scheduled1, state1, scheduled2, state2 };
   } finally {
     await mf.dispose();
   }
@@ -118,6 +156,62 @@ check("accepted_200_dispatch", () => {
   assert.match(logs, /"code":"DISPATCH_ACCEPTED"/);
   assert.equal(logs.includes(TEST_TOKEN), false);
   assert.equal(logs.includes("hc-ping"), false);
+});
+
+const observedScheduledTime = await runScenario({
+  scenario: "accepted_200",
+  scheduledTime: OBSERVED_SCHEDULED_TIME_MS,
+});
+check("observed_scheduled_time_normalized_dispatch", () => {
+  assert.deepEqual(observedScheduledTime.scheduled, {
+    outcome: "ok",
+    noRetry: false,
+  });
+  assert.equal(observedScheduledTime.state.run.calls.length, 2);
+  const [preflight, dispatch] = observedScheduledTime.state.run.calls;
+  assert.equal(preflight.method, "GET");
+  assert.equal(dispatch.method, "POST");
+  const body = JSON.parse(dispatch.body);
+  assert.equal(body.ref, "main");
+  assert.equal(body.inputs.mode, "live");
+  assert.equal(body.inputs.dispatch_source, "external_scheduler");
+  assert.equal(body.inputs.scheduled_slot_utc, OBSERVED_NORMALIZED_SLOT);
+  assert.equal(body.inputs.correlation_id, OBSERVED_CORRELATION_ID);
+  assert.match(
+    body.inputs.dispatched_at_utc,
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+  );
+  const logs = observedScheduledTime.state.run.logs.join("\n");
+  assert.match(logs, /"outcome":"accepted"/);
+  assert.match(logs, /"code":"DISPATCH_ACCEPTED"/);
+  assert.match(logs, new RegExp(`"scheduled_slot_utc":"${OBSERVED_NORMALIZED_SLOT}"`));
+  assert.match(logs, /"scheduled_time_ms":1797572233000/);
+  assert.match(logs, /"scheduled_time_utc":"2026-12-18T05:37:13.000Z"/);
+  assert.equal(logs.includes(TEST_TOKEN), false);
+});
+
+const sequentialSameSlot = await runSequentialSameSlot();
+check("sequential_same_slot_no_duplicate", () => {
+  assert.deepEqual(sequentialSameSlot.scheduled1, {
+    outcome: "ok",
+    noRetry: false,
+  });
+  assert.deepEqual(sequentialSameSlot.scheduled2, {
+    outcome: "ok",
+    noRetry: false,
+  });
+  assert.equal(sequentialSameSlot.state1.run.calls.length, 2);
+  assert.equal(sequentialSameSlot.state1.run.calls[1].method, "POST");
+  assert.match(
+    sequentialSameSlot.state1.run.logs.join("\n"),
+    /"outcome":"accepted"/,
+  );
+  assert.equal(sequentialSameSlot.state2.run.calls.length, 1);
+  assert.equal(sequentialSameSlot.state2.run.calls[0].method, "GET");
+  const logs2 = sequentialSameSlot.state2.run.logs.join("\n");
+  assert.match(logs2, /"outcome":"deduplicated"/);
+  assert.match(logs2, /"existing_run_id":9001/);
+  assert.equal(logs2.includes(TEST_TOKEN), false);
 });
 
 const accepted204 = await runScenario({ scenario: "accepted_204" });
@@ -206,6 +300,9 @@ console.log(
       checks,
       scenario_calls: {
         accepted_200: accepted200.state.run.calls.length,
+        observed_scheduled_time: observedScheduledTime.state.run.calls.length,
+        sequential_same_slot_first: sequentialSameSlot.state1.run.calls.length,
+        sequential_same_slot_second: sequentialSameSlot.state2.run.calls.length,
         accepted_204: accepted204.state.run.calls.length,
         deduplicated: deduplicated.state.run.calls.length,
         preflight_429: preflight429.state.run.calls.length,

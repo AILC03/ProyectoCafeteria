@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DISPATCHER_API_VERSION,
   DISPATCHER_CRON,
+  buildDispatchPayload,
   buildDispatchUrl,
   buildWorkflowRunsUrl,
   parseScheduledSlotUtc,
@@ -186,9 +187,12 @@ describe('T37-C5-CORR-5B Worker independiente de dispatch', () => {
     expect(badMinute.calls).toHaveLength(0);
     expect(badMinute.outcome).toMatchObject({ outcome: 'failed', code: 'INVALID_SCHEDULED_SLOT' });
 
-    const badSeconds = await pureRun({ scheduledTime: SLOT_MS + 500 });
-    expect(badSeconds.calls).toHaveLength(0);
-    expect(badSeconds.outcome).toMatchObject({ outcome: 'failed', code: 'INVALID_SCHEDULED_TIME' });
+    const badTimestamp = await pureRun({ scheduledTime: Number.NaN });
+    expect(badTimestamp.calls).toHaveLength(0);
+    expect(badTimestamp.outcome).toMatchObject({
+      outcome: 'failed',
+      code: 'INVALID_SCHEDULED_TIME',
+    });
 
     const noToken = await pureRun({ env: {} });
     expect(noToken.calls).toHaveLength(0);
@@ -366,9 +370,271 @@ describe('T37-C5-CORR-5B Worker independiente de dispatch', () => {
       ok: false,
       code: 'INVALID_SCHEDULED_SLOT',
     });
-    expect(resolveScheduledSlot(SLOT_MS + 1000)).toEqual({
+    expect(resolveScheduledSlot(SLOT_MS + 1000)).toMatchObject({
+      ok: true,
+      slot: { slotUtc: SLOT, correlationId: 't37-20261217T040700Z' },
+    });
+  });
+});
+
+describe('T37-C5-CORR-5C5-CORR-01 normalización de scheduledTime', () => {
+  const OBSERVED_MS = 1797572233000;
+  const OBSERVED_SLOT = '2026-12-18T05:37:00Z';
+  const OBSERVED_CORRELATION = 't37-20261218T053700Z';
+
+  it('acepta el timestamp real observado y lo normaliza al inicio de su minuto', () => {
+    expect(resolveScheduledSlot(OBSERVED_MS)).toEqual({
+      ok: true,
+      slot: {
+        slotUtc: OBSERVED_SLOT,
+        correlationId: OBSERVED_CORRELATION,
+        displayTitle: `T37 external monitor ${OBSERVED_SLOT}`,
+        minute: 37,
+      },
+    });
+  });
+
+  it.each([
+    ['2026-12-18T05:07:00.000Z', '2026-12-18T05:07:00Z'],
+    ['2026-12-18T05:07:13.000Z', '2026-12-18T05:07:00Z'],
+    ['2026-12-18T05:07:14.000Z', '2026-12-18T05:07:00Z'],
+    ['2026-12-18T05:07:59.999Z', '2026-12-18T05:07:00Z'],
+    ['2026-12-18T05:37:00.000Z', '2026-12-18T05:37:00Z'],
+    ['2026-12-18T05:37:13.000Z', '2026-12-18T05:37:00Z'],
+    ['2026-12-18T05:37:14.000Z', '2026-12-18T05:37:00Z'],
+    ['2026-12-18T05:37:59.999Z', '2026-12-18T05:37:00Z'],
+    ['2026-12-18T00:07:14.000Z', '2026-12-18T00:07:00Z'],
+    ['2026-12-18T23:37:59.999Z', '2026-12-18T23:37:00Z'],
+    ['2026-11-30T23:37:59.999Z', '2026-11-30T23:37:00Z'],
+    ['2026-12-31T23:37:59.999Z', '2026-12-31T23:37:00Z'],
+    ['2027-01-01T00:07:14.000Z', '2027-01-01T00:07:00Z'],
+    ['2024-02-29T23:37:59.999Z', '2024-02-29T23:37:00Z'],
+  ])('normaliza timestamp válido %s sin redondear al slot vecino', (input, expected) => {
+    const result = resolveScheduledSlot(Date.parse(input));
+    expect(result).toEqual({
+      ok: true,
+      slot: {
+        slotUtc: expected,
+        correlationId: `t37-${expected.replace(/[-:]/g, '')}`,
+        displayTitle: `T37 external monitor ${expected}`,
+        minute: Number(expected.slice(14, 16)),
+      },
+    });
+  });
+
+  it.each([
+    ['2026-12-18T05:06:59.999Z'],
+    ['2026-12-18T05:08:00.000Z'],
+    ['2026-12-18T05:36:59.999Z'],
+    ['2026-12-18T05:38:00.000Z'],
+    ['2026-12-18T05:00:00.000Z'],
+    ['2026-12-18T05:30:00.000Z'],
+  ])('rechaza minuto no programado %s sin convertirlo en minuto válido', (input) => {
+    expect(resolveScheduledSlot(Date.parse(input))).toEqual({
+      ok: false,
+      code: 'INVALID_SCHEDULED_SLOT',
+    });
+  });
+
+  it.each([
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['-Infinity', Number.NEGATIVE_INFINITY],
+    ['negativo -1', -1],
+    ['negativo -60000', -60_000],
+    ['fecha fuera de rango', 8_640_000_000_000_001],
+    ['MAX_SAFE_INTEGER', Number.MAX_SAFE_INTEGER],
+    ['no entero', OBSERVED_MS + 0.5],
+    ['string', String(OBSERVED_MS)],
+    ['null', null],
+    ['undefined', undefined],
+    ['objeto', {}],
+    ['array', []],
+  ])('rechaza timestamp inválido (%s) antes de cualquier solicitud', (_label, value) => {
+    expect(resolveScheduledSlot(value as number)).toEqual({
       ok: false,
       code: 'INVALID_SCHEDULED_TIME',
+    });
+  });
+
+  it('mantiene el mismo slot, correlación, display title y clave de deduplicación dentro del minuto', () => {
+    const timestamps = [
+      '2026-12-18T05:37:00.000Z',
+      '2026-12-18T05:37:13.000Z',
+      '2026-12-18T05:37:14.000Z',
+      '2026-12-18T05:37:59.999Z',
+    ].map((value) => resolveScheduledSlot(Date.parse(value)));
+    for (const resolved of timestamps) {
+      expect(resolved).toEqual({
+        ok: true,
+        slot: {
+          slotUtc: OBSERVED_SLOT,
+          correlationId: OBSERVED_CORRELATION,
+          displayTitle: `T37 external monitor ${OBSERVED_SLOT}`,
+          minute: 37,
+        },
+      });
+    }
+    const otherSlot = resolveScheduledSlot(Date.parse('2026-12-18T05:07:59.999Z'));
+    expect(otherSlot).toMatchObject({
+      ok: true,
+      slot: {
+        slotUtc: '2026-12-18T05:07:00Z',
+        correlationId: 't37-20261218T050700Z',
+        displayTitle: 'T37 external monitor 2026-12-18T05:07:00Z',
+      },
+    });
+    expect(timestamps[0]).not.toEqual(otherSlot);
+  });
+
+  it('dispatchea el evento real normalizado y registra el timestamp original separado del slot', async () => {
+    const { calls, outcome, logs } = await pureRun({
+      scheduledTime: OBSERVED_MS,
+      now: new Date('2026-12-18T05:37:14.000Z'),
+      responses: [jsonResponse({ workflow_runs: [] }), jsonResponse({ workflow_run_id: 555 }, 200)],
+    });
+    expect(outcome).toMatchObject({
+      outcome: 'accepted',
+      code: 'DISPATCH_ACCEPTED',
+      scheduledSlotUtc: OBSERVED_SLOT,
+      correlationId: OBSERVED_CORRELATION,
+      dispatchedAtUtc: '2026-12-18T05:37:14.000Z',
+      workflowRunId: 555,
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.init?.method).toBe('GET');
+    expect(calls[1]!.init?.method).toBe('POST');
+    expect(JSON.parse(String(calls[1]!.init?.body))).toMatchObject({
+      ref: 'main',
+      inputs: {
+        mode: 'live',
+        dispatch_source: 'external_scheduler',
+        scheduled_slot_utc: OBSERVED_SLOT,
+        correlation_id: OBSERVED_CORRELATION,
+        dispatched_at_utc: '2026-12-18T05:37:14.000Z',
+      },
+    });
+    const logEntry = JSON.parse(logs[0]!) as Record<string, unknown>;
+    expect(logEntry).toMatchObject({
+      event: 't37_monitor_dispatch',
+      outcome: 'accepted',
+      scheduled_slot_utc: OBSERVED_SLOT,
+      correlation_id: OBSERVED_CORRELATION,
+      scheduled_time_ms: OBSERVED_MS,
+      scheduled_time_utc: '2026-12-18T05:37:13.000Z',
+    });
+    expect(logs.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('deduplica si ya existe un run con el título del slot normalizado', async () => {
+    const existing = {
+      id: 888,
+      event: 'workflow_dispatch',
+      head_branch: 'main',
+      display_title: `T37 external monitor ${OBSERVED_SLOT}`,
+    };
+    const { calls, outcome, logs } = await pureRun({
+      scheduledTime: OBSERVED_MS,
+      now: new Date('2026-12-18T05:37:14.000Z'),
+      responses: [jsonResponse({ workflow_runs: [existing] })],
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init?.method).toBe('GET');
+    expect(outcome).toMatchObject({
+      outcome: 'deduplicated',
+      code: 'DISPATCH_ALREADY_REQUESTED',
+      existingRunId: 888,
+      scheduledSlotUtc: OBSERVED_SLOT,
+      correlationId: OBSERVED_CORRELATION,
+    });
+    expect(logs.join('\n')).toContain('"deduplicated":true');
+    expect(logs.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('respeta la tolerancia futura y la antigüedad máxima de 25 minutos', () => {
+    const baseEnv: Record<string, string | undefined> = {
+      T37_MONITOR_DISPATCH_SOURCE: 'external_scheduler',
+      T37_GITHUB_REF: 'refs/heads/main',
+      T37_MONITOR_LIVE_ENABLED: 'true',
+      T37_MONITOR_ENABLED: 'true',
+      T37_SCHEDULED_SLOT_UTC: OBSERVED_SLOT,
+      T37_CORRELATION_ID: OBSERVED_CORRELATION,
+      T37_DISPATCHED_AT_UTC: '2026-12-18T05:37:13.500Z',
+    };
+    const checkAt = (nowIso: string, overrides: Record<string, string | undefined> = {}) =>
+      validateExternalDispatch({ ...baseEnv, ...overrides }, new Date(nowIso));
+
+    expect(checkAt('2026-12-18T05:37:14.000Z')).toMatchObject({
+      ok: true,
+      context: {
+        scheduledSlotUtc: OBSERVED_SLOT,
+        correlationId: OBSERVED_CORRELATION,
+        dispatchedAtUtc: '2026-12-18T05:37:13.500Z',
+      },
+    });
+    expect(checkAt('2026-12-18T06:02:00.000Z')).toMatchObject({ ok: true });
+    expect(checkAt('2026-12-18T06:02:00.001Z')).toEqual({
+      ok: false,
+      code: 'DISPATCH_SLOT_STALE',
+    });
+    expect(
+      checkAt('2026-12-18T05:36:00.000Z', {
+        T37_DISPATCHED_AT_UTC: '2026-12-18T05:36:30.000Z',
+      }),
+    ).toMatchObject({ ok: true });
+    expect(
+      checkAt('2026-12-18T05:35:59.999Z', {
+        T37_DISPATCHED_AT_UTC: '2026-12-18T05:36:30.000Z',
+      }),
+    ).toEqual({ ok: false, code: 'DISPATCH_SLOT_IN_FUTURE' });
+    expect(
+      checkAt('2026-12-18T05:37:14.000Z', {
+        T37_DISPATCHED_AT_UTC: '2026-12-18T05:35:59.999Z',
+      }),
+    ).toEqual({ ok: false, code: 'DISPATCH_TIMESTAMP_OUT_OF_RANGE' });
+    expect(
+      checkAt('2026-12-18T05:37:14.000Z', {
+        T37_DISPATCHED_AT_UTC: '2026-12-18T05:38:15.000Z',
+      }),
+    ).toEqual({ ok: false, code: 'DISPATCH_TIMESTAMP_OUT_OF_RANGE' });
+  });
+
+  it('la metadata generada desde el slot normalizado es aceptada por el contrato del workflow', () => {
+    const resolved = resolveScheduledSlot(OBSERVED_MS);
+    expect(resolved.ok).toBe(true);
+    if (!resolved.ok) return;
+    const dispatchedAt = '2026-12-18T05:37:13.500Z';
+    const payload = buildDispatchPayload(resolved.slot, dispatchedAt);
+    const validation = validateExternalDispatch(
+      {
+        T37_MONITOR_DISPATCH_SOURCE: payload.inputs.dispatch_source,
+        T37_GITHUB_REF: 'refs/heads/main',
+        T37_MONITOR_LIVE_ENABLED: 'true',
+        T37_MONITOR_ENABLED: 'true',
+        T37_SCHEDULED_SLOT_UTC: payload.inputs.scheduled_slot_utc,
+        T37_CORRELATION_ID: payload.inputs.correlation_id,
+        T37_DISPATCHED_AT_UTC: payload.inputs.dispatched_at_utc,
+      },
+      new Date('2026-12-18T05:37:14.000Z'),
+    );
+    expect(payload).toEqual({
+      ref: 'main',
+      inputs: {
+        mode: 'live',
+        dispatch_source: 'external_scheduler',
+        scheduled_slot_utc: OBSERVED_SLOT,
+        correlation_id: OBSERVED_CORRELATION,
+        dispatched_at_utc: dispatchedAt,
+      },
+    });
+    expect(validation).toEqual({
+      ok: true,
+      context: {
+        triggerSource: 'external_scheduler',
+        scheduledSlotUtc: OBSERVED_SLOT,
+        correlationId: OBSERVED_CORRELATION,
+        dispatchedAtUtc: dispatchedAt,
+      },
     });
   });
 });
