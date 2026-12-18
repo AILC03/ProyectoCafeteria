@@ -163,6 +163,111 @@ describe('T37-C5-CORR-5B Worker independiente de dispatch', () => {
     expect(logs.join('\n')).not.toContain('hc-ping');
   });
 
+  it('usa redirect manual en reconciliación y dispatch y mantiene el dispatch aceptado', async () => {
+    const { calls, outcome } = await pureRun({
+      responses: [
+        jsonResponse({ workflow_runs: [] }),
+        jsonResponse({ workflow_run_id: 12345 }, 200),
+      ],
+    });
+    expect(outcome).toMatchObject({ outcome: 'accepted', code: 'DISPATCH_ACCEPTED' });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.init).toMatchObject({ method: 'GET', redirect: 'manual' });
+    expect(calls[1]!.init).toMatchObject({ method: 'POST', redirect: 'manual' });
+    expect(calls[0]!.init?.redirect).toBe('manual');
+    expect(calls[1]!.init?.redirect).toBe('manual');
+  });
+
+  const redirectStatuses = [301, 302, 303, 307, 308] as const;
+  const redirectLocations: Array<[string, string | undefined]> = [
+    [
+      'mismo dominio',
+      'https://api.github.com/repos/AILC03/ProyectoCafeteria/actions/workflows/t37-external-monitor.yml/runs?event=workflow_dispatch&branch=main&per_page=100',
+    ],
+    ['dominio externo', 'https://evil.example/redirect-target'],
+    [
+      'ruta distinta',
+      'https://api.github.com/repos/AILC03/ProyectoCafeteria/actions/workflows/other-workflow.yml/runs',
+    ],
+    ['location ausente', undefined],
+    ['location relativa', '/redirected-target'],
+    ['location inválida', 'http://[::1'],
+  ];
+  const redirectMatrix = redirectStatuses.flatMap((status) =>
+    redirectLocations.map(([label, location]) => ({ status, label, location })),
+  );
+  const responseForRedirect = (status: number, location: string | undefined): Response =>
+    new Response(null, {
+      status,
+      ...(location !== undefined ? { headers: { Location: location } } : {}),
+    });
+
+  it.each(redirectMatrix)(
+    'rechaza preflight $status ($label) sin seguir Location ni hacer POST',
+    async ({ status, location }) => {
+      const { calls, outcome, logs } = await pureRun({
+        responses: [responseForRedirect(status, location)],
+      });
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.init).toMatchObject({ method: 'GET', redirect: 'manual' });
+      expect(outcome).toMatchObject({
+        outcome: 'failed',
+        code: 'PREFLIGHT_UNEXPECTED_STATUS',
+        httpStatus: status,
+      });
+      expect('ambiguous' in outcome ? outcome.ambiguous : undefined).toBeUndefined();
+      expect(logs.join('\n')).not.toContain(TOKEN);
+    },
+  );
+
+  it.each(redirectMatrix)(
+    'rechaza dispatch $status ($label) tras reconciliación sin seguir Location ni reintentar',
+    async ({ status, location }) => {
+      const { calls, outcome, logs } = await pureRun({
+        responses: [jsonResponse({ workflow_runs: [] }), responseForRedirect(status, location)],
+      });
+      expect(calls).toHaveLength(2);
+      expect(calls.map((call) => call.init?.method)).toEqual(['GET', 'POST']);
+      expect(calls.every((call) => call.init?.redirect === 'manual')).toBe(true);
+      expect(outcome).toMatchObject({
+        outcome: 'failed',
+        code: 'DISPATCH_UNEXPECTED_STATUS',
+        httpStatus: status,
+      });
+      expect('ambiguous' in outcome ? outcome.ambiguous : undefined).toBeUndefined();
+      expect(logs.join('\n')).not.toContain(TOKEN);
+    },
+  );
+
+  it('cancela el cuerpo de una respuesta 3xx sin leerlo', async () => {
+    let pulls = 0;
+    let canceled = false;
+    const stream = new ReadableStream(
+      {
+        pull() {
+          pulls += 1;
+        },
+        cancel() {
+          canceled = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const response = new Response(stream, {
+      status: 302,
+      headers: { Location: 'https://evil.example/redirect-target' },
+    });
+    const { calls, outcome } = await pureRun({ responses: [response] });
+    expect(calls).toHaveLength(1);
+    expect(outcome).toMatchObject({
+      outcome: 'failed',
+      code: 'PREFLIGHT_UNEXPECTED_STATUS',
+      httpStatus: 302,
+    });
+    expect(pulls).toBe(0);
+    expect(canceled).toBe(true);
+  });
+
   it('acepta HTTP 204 sin interpretarlo como éxito del monitor y no envía Healthchecks', async () => {
     const { calls, outcome, logs } = await pureRun({
       responses: [jsonResponse({ workflow_runs: [] }), new Response(null, { status: 204 })],

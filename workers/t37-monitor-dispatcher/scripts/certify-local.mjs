@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { runNativeWorkerdCertification } from "./certify-native.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
@@ -268,6 +269,11 @@ check("unexpected_cron_no_dispatch", () => {
   );
 });
 
+// Construye el bundle real con Wrangler y ejecuta la certificación nativa en
+// Miniflare/workerd con fetch nativo y outboundService interceptado.
+const native = await runNativeWorkerdCertification();
+checks.push(...native.checks);
+
 const production = new Miniflare(
   convertV4MiniflareOptions({
     modules: true,
@@ -297,6 +303,12 @@ console.log(
       event: "t37_corr_5b_miniflare_certification",
       outcome: "PASS",
       runtime: "miniflare-local",
+      native_runtime: "workerd with native fetch + intercepted outboundService",
+      native_bundle: {
+        entrypoint: "dist/index.js",
+        bytes: native.bundle.bytes,
+        sha256: native.bundle.sha256,
+      },
       checks,
       scenario_calls: {
         accepted_200: accepted200.state.run.calls.length,
